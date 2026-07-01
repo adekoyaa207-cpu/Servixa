@@ -1,0 +1,135 @@
+﻿@{
+    ViewData["Title"] = "Messages";
+}
+
+<style>
+    .msg-layout {
+        position: fixed;
+        top: 0;
+        left: 72px;
+        right: 0;
+        height: 100vh;
+        display: flex;
+    }
+
+   .msg-sidebar {
+    width: 420px;
+    border-right: 1px solid #262626;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    flex-shrink: 0;
+}
+
+    .msg-sidebar-header {
+        padding: 20px 20px 16px;
+        font-size: 16px;
+        font-weight: 700;
+        border-bottom: 1px solid #262626;
+    }
+
+    .conversation {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 20px;
+        text-decoration: none;
+        color: white;
+        transition: background 0.15s;
+    }
+
+    .conversation:hover { background: #0a0a0a; }
+
+    .conv-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #333;
+        flex-shrink: 0;
+    }
+
+    .conv-info { flex: 1; min-width: 0; }
+    .conv-name { font-weight: 600; font-size: 14px; }
+    .conv-last {
+        font-size: 13px;
+        color: #a8a8a8;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .msg-main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 16px;
+        color: #555;
+        background: #000;
+    }
+
+    .msg-main svg { opacity: 0.3; }
+    .msg-main p { font-size: 15px; color: #a8a8a8; }
+
+    .empty { text-align:center; color:#555; margin-top:40px; font-size:14px; }
+</style>
+
+<div class="msg-layout">
+    <div class="msg-sidebar">
+       <div class="msg-sidebar-header">Messages</div>
+<div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+         stroke="#555" stroke-width="2"
+         style="position:absolute; left:22px; top:50%; transform:translateY(-50%);">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input type="text" id="convSearch" placeholder="Search"
+           oninput="filterConversations(this.value)"
+           style="width:100%; background:#1a1a1a; border:none; border-radius:22px;
+                  padding:8px 12px 8px 36px; color:white; font-size:14px; outline:none;" />
+           <script>
+    function filterConversations(val) {
+        const convs = document.querySelectorAll('.conversation');
+        const lower = val.toLowerCase();
+        convs.forEach(conv => {
+            const name = conv.querySelector('.conv-name')?.textContent.toLowerCase() ?? '';
+            conv.style.display = name.includes(lower) ? 'flex' : 'none';
+        });
+    }
+</script>
+</div>
+
+        @if (ViewBag.Conversations == null ||
+             !((IEnumerable<dynamic>)ViewBag.Conversations).Any())
+        {
+            <div class="empty">No messages yet</div>
+        }
+        else
+        {
+            @foreach (var conv in (IEnumerable<dynamic>)ViewBag.Conversations)
+            {
+                <a class="conversation" href="/Message/Chat/@conv.OtherUserId">
+                    <img class="conv-avatar"
+                         src="@conv.OtherUserAvatar"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="conv-info">
+                        <div class="conv-name">@conv.OtherUserName</div>
+                        <div class="conv-last">@conv.LastMessage</div>
+                    </div>
+                </a>
+            }
+        }
+    </div>
+
+    <div class="msg-main">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none"
+             stroke="white" stroke-width="1.5">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+        <p>Select a conversation to start messaging</p>
+    </div>
+</div>

@@ -1,0 +1,176 @@
+﻿@{
+    var artisan = ViewBag.Artisan as Servixa.Models.Data.User;
+    var services = ViewBag.Services as List<Servixa.Models.Data.Service>
+                   ?? new List<Servixa.Models.Data.Service>();
+}
+
+<style>
+    .booking-wrapper {
+        max-width: 480px;
+        margin: 40px auto;
+    }
+
+    .booking-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #222;
+    }
+
+    .booking-avatar {
+        width: 52px; height: 52px;
+        border-radius: 50%; object-fit: cover;
+        background: #333;
+    }
+
+    .booking-name { font-size: 18px; font-weight: bold; }
+    .booking-meta { font-size: 13px; color: #aaa; margin-top: 2px; }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label {
+        display: block;
+        color: #aaa;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 12px;
+        color: white;
+        font-size: 14px;
+        outline: none;
+        direction: ltr;
+        box-sizing: border-box;
+    }
+
+    .form-group textarea { resize: none; }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: #0095f6; }
+
+    .info-box {
+        background: #001a33;
+        border: 1px solid #0095f6;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: #66bbff;
+        margin-bottom: 20px;
+    }
+
+    .book-submit-btn {
+        width: 100%;
+        padding: 13px;
+        background: #0095f6;
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .book-submit-btn:hover { background: #1877f2; }
+
+    .back-link {
+        display: block;
+        text-align: center;
+        margin-top: 14px;
+        color: #aaa;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .error-msg {
+        background: #2a0000;
+        border: 1px solid #ff4444;
+        border-radius: 8px;
+        padding: 10px;
+        color: #ff6666;
+        margin-bottom: 16px;
+        font-size: 13px;
+    }
+    .warning-box {
+    background: #1a0000;
+    border: 1px solid #ff4444;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #ff6666;
+    margin-bottom: 20px;
+}
+
+</style>
+
+<div class="booking-wrapper">
+
+    <div class="booking-header">
+        <img class="booking-avatar"
+             src="@artisan?.ProfileImageUrl"
+             onerror="this.src='/images/default.png'" />
+        <div>
+            <div class="booking-name">@artisan?.Name</div>
+            <div class="booking-meta">
+                @artisan?.Skill
+                @if (!string.IsNullOrEmpty(artisan?.LGA))
+                {
+                    <span> • @artisan.LGA</span>
+                }
+                &nbsp;|&nbsp; Trust: @artisan?.TrustScore
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="error-msg">⚠️ @TempData["Error"]</div>
+    }
+
+   <div class="info-box">
+    ℹ️ Describe your job and send the request. The artisan will set a price and you'll pay through the app only.
+</div>
+
+<div class="warning-box">
+    ⚠️ <strong>Never pay any artisan directly</strong> through cash, bank transfer or any other method. All payments must go through Servixa. Your money is held securely and only released to the artisan after you confirm the job is done.
+</div>
+
+    <form method="post" action="/Booking/Create">
+        <input type="hidden" name="artisanId" value="@artisan?.Id" />
+
+        @if (services.Any())
+        {
+            <div class="form-group">
+                <label>Select Service</label>
+                <select name="description">
+                    @foreach (var s in services)
+                    {
+                        <option value="@s.Title">@s.Title</option>
+                    }
+                    <option value="Other">Other (describe below)</option>
+                </select>
+            </div>
+        }
+
+        <div class="form-group">
+            <label>Describe what you need</label>
+            <textarea name="description" rows="4"
+                      placeholder="e.g. Fix leaking pipe in my kitchen..."></textarea>
+        </div>
+
+        <button type="submit" class="book-submit-btn">
+            📅 Send Booking Request
+        </button>
+    </form>
+
+    <a class="back-link" href="/Profile/View/@artisan?.Id">← Back to profile</a>
+</div>

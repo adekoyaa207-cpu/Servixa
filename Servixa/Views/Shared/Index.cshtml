@@ -1,0 +1,23 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Servixa</title>
+</head>
+<body style="display:flex; font-family:Arial;">
+
+    <div style="width:200px; background:black; color:white; height:100vh; padding:20px;">
+        <h2>Servixa</h2>
+
+        <a href="/Customer/Index" style="color:white; display:block;">Home</a>
+        <a href="/Search" style="color:white; display:block;">Search</a>
+        <a href="/Customer/Index" style="color:white; display:block;">Messages</a>
+        <a href="/Admin/Dashboard" style="color:white; display:block;">Notifications</a>
+        <a href="/Profile" style="color:white; display:block;">Profile</a>
+    </div>
+
+    <div style="flex:1; padding:20px;">
+        @RenderBody()
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,775 @@
+﻿@{
+    ViewData["Title"] = "Create Post";
+}
+
+<style>
+    * { box-sizing: border-box; }
+
+    .cp-wrap {
+        max-width: 520px;
+        margin: 24px auto 80px;
+        padding: 0 16px;
+    }
+
+    .cp-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 28px;
+    }
+
+    .cp-header h2 {
+        font-size: 22px;
+        font-weight: 700;
+        color: #f5f5f5;
+        margin: 0;
+    }
+
+    .cp-header-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #0095f6, #1877f2);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* ── Tab Switcher ── */
+    .cp-tabs {
+        display: flex;
+        background: #161616;
+        border: 1px solid #222;
+        border-radius: 14px;
+        padding: 4px;
+        margin-bottom: 20px;
+        gap: 4px;
+    }
+
+    .cp-tab {
+        flex: 1;
+        padding: 10px;
+        border-radius: 10px;
+        border: none;
+        background: transparent;
+        color: #666;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .cp-tab.active {
+        background: #0095f6;
+        color: white;
+        box-shadow: 0 2px 12px rgba(0,149,246,0.35);
+    }
+
+    /* ── Upload Zone ── */
+    .cp-upload-zone {
+        width: 100%;
+        aspect-ratio: 1;
+        background: #0d0d0d;
+        border: 2px dashed #2a2a2a;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        cursor: pointer;
+        position: relative;
+        transition: border-color 0.2s, background 0.2s;
+        margin-bottom: 16px;
+    }
+
+    .cp-upload-zone:hover {
+        border-color: #0095f6;
+        background: #0d1520;
+    }
+
+    .cp-upload-zone img,
+    .cp-upload-zone video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .cp-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        pointer-events: none;
+    }
+
+    .cp-placeholder-icon {
+        width: 72px;
+        height: 72px;
+        background: #1a1a1a;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #2a2a2a;
+    }
+
+    .cp-placeholder p {
+        color: #555;
+        font-size: 14px;
+        margin: 0;
+        text-align: center;
+        line-height: 1.5;
+    }
+
+    .cp-placeholder strong {
+        color: #0095f6;
+        display: block;
+        font-size: 15px;
+        margin-bottom: 2px;
+    }
+
+    .cp-change-btn {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        background: rgba(0,0,0,0.7);
+        border: 1px solid #333;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 20px;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        display: none;
+    }
+
+    input[type="file"] { display: none; }
+
+    /* ── Filter Strip ── */
+    .cp-filters {
+        display: none;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 4px 2px 18px;
+        scrollbar-width: none;
+        margin-bottom: 4px;
+    }
+    .cp-filters::-webkit-scrollbar { display: none; }
+    .cp-filters.active { display: flex; }
+
+    .cp-filter-item {
+        flex-shrink: 0;
+        text-align: center;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 0.15s;
+    }
+    .cp-filter-item:hover { opacity: 1; }
+    .cp-filter-item.selected { opacity: 1; }
+
+    .cp-filter-thumb {
+        width: 62px;
+        height: 62px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 2px solid transparent;
+        display: block;
+        margin-bottom: 5px;
+        transition: border-color 0.15s;
+    }
+    .cp-filter-item.selected .cp-filter-thumb { border-color: #0095f6; }
+    .cp-filter-name { font-size: 10px; color: #777; font-weight: 500; }
+    .cp-filter-item.selected .cp-filter-name { color: #0095f6; font-weight: 700; }
+
+    /* ── Form Fields ── */
+    .cp-field {
+        background: #111;
+        border: 1px solid #222;
+        border-radius: 14px;
+        padding: 14px 16px;
+        color: white;
+        font-size: 14px;
+        width: 100%;
+        outline: none;
+        transition: border-color 0.2s;
+        resize: none;
+        font-family: inherit;
+    }
+    .cp-field:focus { border-color: #0095f6; }
+    .cp-field::placeholder { color: #444; }
+
+    .cp-field-wrap {
+        position: relative;
+        margin-bottom: 12px;
+    }
+
+    .cp-field-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #555;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .cp-char-count {
+        position: absolute;
+        bottom: 12px;
+        right: 14px;
+        font-size: 11px;
+        color: #444;
+        pointer-events: none;
+    }
+
+    /* ── Location ── */
+    .cp-location-wrap {
+        position: relative;
+        margin-bottom: 12px;
+    }
+    .cp-location-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        stroke: #444;
+        pointer-events: none;
+    }
+    .cp-location-wrap .cp-field {
+        padding-left: 42px;
+        padding-right: 70px;
+    }
+    .cp-detect-btn {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #0095f6;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 4px 0;
+    }
+
+    /* ── Tag Dropdown ── */
+    .cp-tag-dropdown {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #161616;
+        border: 1px solid #2a2a2a;
+        border-radius: 12px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 50;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    /* ── Advanced Settings ── */
+    .cp-settings {
+        background: #111;
+        border: 1px solid #222;
+        border-radius: 14px;
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+
+    .cp-settings-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 16px;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .cp-settings-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .cp-settings-icon {
+        width: 32px;
+        height: 32px;
+        background: #1a1a1a;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #2a2a2a;
+    }
+
+    .cp-settings-title { font-size: 14px; font-weight: 600; color: #ddd; }
+    .cp-settings-chevron { stroke: #555; transition: transform 0.2s; }
+    .cp-settings-header.open .cp-settings-chevron { transform: rotate(180deg); }
+
+    .cp-settings-body { display: none; border-top: 1px solid #1a1a1a; }
+    .cp-settings-body.open { display: block; }
+
+    .cp-setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid #161616;
+        gap: 16px;
+    }
+    .cp-setting-row:last-child { border-bottom: none; }
+
+    .cp-setting-label { font-size: 14px; color: #ccc; font-weight: 500; }
+    .cp-setting-sub { font-size: 12px; color: #555; margin-top: 3px; line-height: 1.4; }
+
+    .cp-toggle {
+        position: relative;
+        display: inline-block;
+        width: 46px;
+        height: 27px;
+        flex-shrink: 0;
+    }
+    .cp-toggle input { opacity: 0; width: 0; height: 0; }
+    .cp-toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background: #2a2a2a;
+        border-radius: 27px;
+        transition: 0.2s;
+    }
+    .cp-toggle-slider::before {
+        content: "";
+        position: absolute;
+        height: 21px;
+        width: 21px;
+        left: 3px;
+        bottom: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: 0.2s;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .cp-toggle input:checked + .cp-toggle-slider { background: #0095f6; }
+    .cp-toggle input:checked + .cp-toggle-slider::before { transform: translateX(19px); }
+
+    /* ── Upload Progress ── */
+    .cp-progress {
+        display: none;
+        background: #111;
+        border: 1px solid #222;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+        text-align: center;
+    }
+
+    .cp-progress-bar-wrap {
+        height: 4px;
+        background: #222;
+        border-radius: 4px;
+        margin-top: 10px;
+        overflow: hidden;
+    }
+
+    .cp-progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #0095f6, #1877f2);
+        border-radius: 4px;
+        width: 0%;
+        animation: progressAnim 3s ease forwards;
+    }
+
+    
+
+    .cp-progress p {
+        color: #888;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    /* ── Share Button ── */
+    .cp-share-btn {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #0095f6, #1877f2);
+        border: none;
+        border-radius: 14px;
+        color: white;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.1s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        letter-spacing: 0.3px;
+        box-shadow: 0 4px 20px rgba(0,149,246,0.3);
+    }
+    .cp-share-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .cp-share-btn:active { transform: translateY(0); }
+    .cp-share-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+</style>
+
+<div class="cp-wrap">
+    <div class="cp-header">
+        <div class="cp-header-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="9" cy="9" r="2"/>
+                <path d="M21 15l-5-5L5 21"/>
+            </svg>
+        </div>
+        <h2>New Post</h2>
+    </div>
+
+    <form method="post" action="/Post/Create" enctype="multipart/form-data" id="createPostForm">
+
+        <!-- Tab Switcher -->
+        <div class="cp-tabs">
+            <button type="button" class="cp-tab active" id="tab-photo" onclick="switchTab('photo')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="M21 15l-5-5L5 21"/>
+                </svg>
+                Photo
+            </button>
+            <button type="button" class="cp-tab" id="tab-video" onclick="switchTab('video')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polygon points="23 7 16 12 23 17 23 7"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2"/>
+                </svg>
+                Video
+            </button>
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="cp-upload-zone" id="uploadZone" onclick="triggerUpload()">
+            <img id="previewImg" src="" style="display:none;" />
+            <video id="previewVideo" style="display:none;" muted playsinline loop></video>
+            <div class="cp-placeholder" id="placeholder">
+                <div class="cp-placeholder-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <p><strong id="placeholderTitle">Tap to upload photo</strong>JPG, PNG, WEBP supported</p>
+            </div>
+            <button type="button" class="cp-change-btn" id="changeBtn" onclick="event.stopPropagation(); triggerUpload()">
+                Change
+            </button>
+        </div>
+
+        <input type="file" id="imageInput" name="image" accept="image/*" />
+        <input type="file" id="videoInput" name="video" accept="video/*" />
+
+        <!-- Filter Strip -->
+        <div class="cp-filters" id="filterStrip"></div>
+        <input type="hidden" name="cssFilter" id="cssFilterInput" value="none" />
+
+       <!-- Caption -->
+<div class="cp-field-wrap" style="margin-bottom:12px;">
+    <label class="cp-field-label">Caption</label>
+    <div style="position:relative;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <button class="emoji-trigger-btn" type="button"
+                    onclick="openEmojiPicker(this, 'captionInput')"
+                    title="Add emoji">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
+    <circle cx="9" cy="9" r="1" fill="currentColor"/>
+    <circle cx="15" cy="9" r="1" fill="currentColor"/>
+</svg>
+            </button>
+            <span style="font-size:12px;color:#555;">Add emoji</span>
+        </div>
+        <textarea class="cp-field" name="caption" id="captionInput" rows="3" maxlength="2200"></textarea>
+        <span class="cp-char-count" id="charCount">0 / 2200</span>
+        <div class="cp-tag-dropdown" id="tagDropdown"></div>
+    </div>
+</div>
+
+        <!-- Service description -->
+        <div class="cp-field-wrap" style="margin-bottom:12px;">
+            <label class="cp-field-label">Service Description</label>
+            <textarea class="cp-field" name="content" rows="2" placeholder="Describe your service..."></textarea>
+        </div>
+
+        <!-- Location -->
+        <div class="cp-field-wrap">
+            <label class="cp-field-label">Location</label>
+            <div class="cp-location-wrap">
+                <svg class="cp-location-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <input class="cp-field" type="text" name="location" id="locationInput" placeholder="Add location" />
+                <button type="button" class="cp-detect-btn" id="detectLocationBtn" onclick="detectLocation()">Detect</button>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="cp-progress" id="uploadProgress">
+            <p>⏳ Uploading to cloud... please wait</p>
+            <div class="cp-progress-bar-wrap">
+                <div class="cp-progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- Advanced Settings -->
+        <div class="cp-settings">
+            <div class="cp-settings-header" id="settingsHeader" onclick="toggleSettings()">
+                <div class="cp-settings-header-left">
+                    <div class="cp-settings-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                        </svg>
+                    </div>
+                    <span class="cp-settings-title">Advanced Settings</span>
+                </div>
+                <svg class="cp-settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="cp-settings-body" id="settingsBody">
+                <div class="cp-setting-row">
+                    <div>
+                        <div class="cp-setting-label">Turn off commenting</div>
+                        <div class="cp-setting-sub">People won't be able to comment on this post.</div>
+                    </div>
+                    <label class="cp-toggle">
+                        <input type="checkbox" name="commentsDisabled" value="true" />
+                        <span class="cp-toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="cp-setting-row">
+                    <div>
+                        <div class="cp-setting-label">Hide like count</div>
+                        <div class="cp-setting-sub">Only you will see how many likes this post gets.</div>
+                    </div>
+                    <label class="cp-toggle">
+                        <input type="checkbox" name="hideLikeCount" value="true" />
+                        <span class="cp-toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="cp-share-btn" id="shareBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            Share Post
+        </button>
+
+    </form>
+</div>
+
+<script>
+    const AT_SYMBOL = String.fromCharCode(64);
+    const captionInput = document.getElementById('captionInput');
+    captionInput.placeholder = "Write a caption... use " + AT_SYMBOL + " to tag";
+
+    let currentTab = 'photo';
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tab-photo').classList.toggle('active', tab === 'photo');
+        document.getElementById('tab-video').classList.toggle('active', tab === 'video');
+        document.getElementById('placeholderTitle').textContent = tab === 'photo' ? 'Tap to upload photo' : 'Tap to upload video';
+        document.getElementById('previewImg').style.display = 'none';
+        document.getElementById('previewVideo').style.display = 'none';
+        document.getElementById('placeholder').style.display = 'flex';
+        document.getElementById('changeBtn').style.display = 'none';
+        document.getElementById('filterStrip').classList.remove('active');
+        document.getElementById('filterStrip').innerHTML = '';
+    }
+
+    function triggerUpload() {
+        if (currentTab === 'photo') document.getElementById('imageInput').click();
+        else document.getElementById('videoInput').click();
+    }
+
+    // ── Image preview + filters ──
+    const FILTERS = [
+        { name: 'Normal', css: 'none' },
+        { name: 'Mono',   css: 'grayscale(1)' },
+        { name: 'Fade',   css: 'contrast(0.85) brightness(1.1) saturate(0.8)' },
+        { name: 'Warm',   css: 'sepia(0.35) saturate(1.3) brightness(1.05)' },
+        { name: 'Vivid',  css: 'saturate(1.6) contrast(1.1)' },
+        { name: 'Noir',   css: 'grayscale(1) contrast(1.3) brightness(0.9)' },
+        { name: 'Bright', css: 'brightness(1.25) contrast(0.95)' }
+    ];
+
+    document.getElementById('imageInput').addEventListener('change', () => {
+        const file = document.getElementById('imageInput').files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = document.getElementById('previewImg');
+            img.src = e.target.result;
+            img.style.display = 'block';
+            img.style.filter = 'none';
+            document.getElementById('previewVideo').style.display = 'none';
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('changeBtn').style.display = 'block';
+            buildFilterStrip(e.target.result);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('videoInput').addEventListener('change', () => {
+        const file = document.getElementById('videoInput').files[0];
+        if (!file) return;
+        if (file.size > 100 * 1024 * 1024) {
+            alert('Video must be under 100MB.');
+            document.getElementById('videoInput').value = '';
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        const vid = document.getElementById('previewVideo');
+        vid.src = url;
+        vid.style.display = 'block';
+        document.getElementById('previewImg').style.display = 'none';
+        document.getElementById('placeholder').style.display = 'none';
+        document.getElementById('changeBtn').style.display = 'block';
+        document.getElementById('filterStrip').classList.remove('active');
+    });
+
+    function buildFilterStrip(imgSrc) {
+        const strip = document.getElementById('filterStrip');
+        strip.innerHTML = '';
+        FILTERS.forEach((f, i) => {
+            const opt = document.createElement('div');
+            opt.className = 'cp-filter-item' + (i === 0 ? ' selected' : '');
+            opt.innerHTML =
+                '<img class="cp-filter-thumb" src="' + imgSrc + '" style="filter:' + f.css + '" />' +
+                '<div class="cp-filter-name">' + f.name + '</div>';
+            opt.addEventListener('click', () => {
+                document.getElementById('previewImg').style.filter = f.css;
+                document.getElementById('cssFilterInput').value = f.css;
+                document.querySelectorAll('.cp-filter-item').forEach((el, j) => el.classList.toggle('selected', j === i));
+            });
+            strip.appendChild(opt);
+        });
+        strip.classList.add('active');
+    }
+
+    // ── Char count ──
+    captionInput.addEventListener('input', () => {
+        document.getElementById('charCount').textContent = captionInput.value.length + ' / 2200';
+        handleMentionAutocomplete();
+    });
+
+    // ── Submit ──
+    document.getElementById('createPostForm').addEventListener('submit', () => {
+        const hasMedia = document.getElementById('imageInput').files.length > 0 ||
+                         document.getElementById('videoInput').files.length > 0;
+        if (hasMedia) {
+            document.getElementById('uploadProgress').style.display = 'block';
+            const btn = document.getElementById('shareBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Uploading...';
+        }
+    });
+
+    // Spinner animation
+    const spinStyle = document.createElement('style');
+    spinStyle.textContent = '@@keyframes spin { to { transform: rotate(360deg); } }';
+    document.head.appendChild(spinStyle);
+
+    // ── Settings toggle ──
+    function toggleSettings() {
+        document.getElementById('settingsHeader').classList.toggle('open');
+        document.getElementById('settingsBody').classList.toggle('open');
+    }
+
+    // ── Location detect ──
+    function detectLocation() {
+        const btn = document.getElementById('detectLocationBtn');
+        const input = document.getElementById('locationInput');
+        if (!navigator.geolocation) { alert('Location not supported.'); return; }
+        const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3';
+        btn.textContent = '...';
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                const { latitude, longitude } = pos.coords;
+                try {
+                    const res = await fetch(`https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`);
+                    if (!res.ok) throw new Error();
+                    const data = await res.json();
+                    const addr = data.address || {};
+                    const area = addr.suburb || addr.neighbourhood || addr.quarter || '';
+                    const lga  = addr.county || addr.city_district || addr.city || '';
+                    const state = addr.state || '';
+                    if (area && lga && state) input.value = `${area}, ${lga}, ${state}`;
+                    else if (lga && state) input.value = `${lga}, ${state}`;
+                    else input.value = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                } catch {
+                    input.value = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                }
+                btn.textContent = 'Detect';
+            },
+            () => { alert('Could not get location.'); btn.textContent = 'Detect'; },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    }
+
+    // ── @@mention autocomplete ──
+    const tagDropdown = document.getElementById('tagDropdown');
+    let mentionStart = -1;
+
+    function handleMentionAutocomplete() {
+        const val = captionInput.value;
+        const cursor = captionInput.selectionStart;
+        let at = -1;
+        for (let i = cursor - 1; i >= 0; i--) {
+            if (val[i] === AT_SYMBOL) { at = i; break; }
+            if (val[i] === ' ' || val[i] === '\n') break;
+        }
+        if (at === -1) { tagDropdown.style.display = 'none'; return; }
+        const query = val.substring(at + 1, cursor);
+        mentionStart = at;
+        if (!query.length) { tagDropdown.style.display = 'none'; return; }
+        fetch('/Post/SearchUsers?q=' + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(users => {
+                if (!users.length) { tagDropdown.style.display = 'none'; return; }
+                tagDropdown.innerHTML = users.map(u =>
+                    '<div onclick="selectTag(\'' + u.handle + '\')" ' +
+                    'style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;color:white;font-size:14px;" ' +
+                    'onmouseover="this.style.background=\'#1a1a1a\'" onmouseout="this.style.background=\'transparent\'">' +
+                    '<img src="' + u.avatar + '" onerror="this.src=\'/images/default.png\'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />' +
+                    '<div><div style="font-weight:600;font-size:13px;">' + u.handle + '</div><div style="color:#555;font-size:12px;">' + u.name + '</div></div></div>'
+                ).join('');
+                tagDropdown.style.display = 'block';
+            });
+    }
+
+    function selectTag(handle) {
+        const val = captionInput.value;
+        const cursor = captionInput.selectionStart;
+        captionInput.value = val.substring(0, mentionStart) + AT_SYMBOL + handle + ' ' + val.substring(cursor);
+        tagDropdown.style.display = 'none';
+        captionInput.focus();
+    }
+
+    document.addEventListener('click', e => {
+        if (e.target !== captionInput) tagDropdown.style.display = 'none';
+    });
+</script>

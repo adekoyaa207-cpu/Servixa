@@ -1,0 +1,112 @@
+﻿@{
+    var artisan = ViewBag.Artisan as Servixa.Models.Data.User;
+    var job = ViewBag.Job as Servixa.Models.Data.Job;
+}
+
+<style>
+    .confirm-wrapper {
+        max-width: 480px;
+        margin: 60px auto;
+        text-align: center;
+    }
+
+    .confirm-icon {
+        font-size: 60px;
+        margin-bottom: 20px;
+    }
+
+    .confirm-title {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .confirm-sub {
+        color: #aaa;
+        font-size: 14px;
+        margin-bottom: 30px;
+    }
+
+    .confirm-card {
+        background: #111;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 24px;
+        text-align: left;
+    }
+
+    .confirm-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #1a1a1a;
+        font-size: 14px;
+    }
+
+    .confirm-row:last-child { border-bottom: none; }
+    .confirm-row .label { color: #aaa; }
+    .confirm-row .value { color: white; font-weight: bold; }
+
+    .btn {
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-blue  { background:#0095f6; color:white; }
+    .btn-green { background:#00c853; color:white; }
+    .btn-outline { background:transparent; color:white; border:1px solid #444; }
+
+    .action-btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+</style>
+
+<div class="confirm-wrapper">
+    <div class="confirm-icon">✅</div>
+    <div class="confirm-title">Booking Confirmed!</div>
+    <div class="confirm-sub">Your job has been created successfully.</div>
+
+    <div class="confirm-card">
+        <div class="confirm-row">
+            <span class="label">Artisan</span>
+            <span class="value">@artisan?.Name</span>
+        </div>
+        <div class="confirm-row">
+            <span class="label">Job #</span>
+            <span class="value">@job?.Id</span>
+        </div>
+        <div class="confirm-row">
+            <span class="label">Description</span>
+            <span class="value">@job?.Description</span>
+        </div>
+        <div class="confirm-row">
+            <span class="label">Agreed Price</span>
+            <span class="value">₦@job?.AgreedPrice.ToString("N0")</span>
+        </div>
+        <div class="confirm-row">
+            <span class="label">Status</span>
+            <span class="value" style="color:#f5a623;">@job?.Status</span>
+        </div>
+    </div>
+
+    <div class="action-btns">
+        <a class="btn btn-blue" href="/Message/Chat/@artisan?.Id">
+            💬 Message Artisan
+        </a>
+        <a class="btn btn-green" href="/Wallet/Index">
+            💰 Pay Now
+        </a>
+        <a class="btn btn-outline" href="/Job/History">
+            📋 View Jobs
+        </a>
+    </div>
+</div>

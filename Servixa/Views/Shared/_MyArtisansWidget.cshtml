@@ -1,0 +1,177 @@
+﻿@{
+    var currentRole = ViewBag.Role as string ?? Context.Session.GetString("UserRole");
+}
+
+@if (currentRole == "Customer")
+{
+    <div class="my-artisans-pill" id="myArtisansPill" onclick="toggleArtisansPanel(event)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>My Artisans</span>
+        <div class="pill-avatars" id="pillAvatars"></div>
+    </div>
+
+    <div class="my-artisans-panel" id="myArtisansPanel">
+        <div class="panel-header">
+            <span>My Artisans</span>
+            <button onclick="toggleArtisansPanel(event)" class="panel-close">✕</button>
+        </div>
+        <div class="panel-list" id="panelList">
+            <div class="panel-empty">Loading...</div>
+        </div>
+    </div>
+
+    <style>
+        .my-artisans-pill {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #181818;
+            border: 1px solid #2a2a2a;
+            border-radius: 30px;
+            padding: 10px 16px 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: #e5e5e5;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            z-index: 200;
+            transition: transform 0.1s;
+        }
+
+        .my-artisans-pill:hover { transform: translateY(-2px); }
+
+        .pill-avatars { display: flex; margin-left: 4px; }
+
+        .pill-avatars img {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #181818;
+            margin-left: -10px;
+            background: #333;
+        }
+
+        .pill-avatars img:first-child { margin-left: 0; }
+
+        .my-artisans-panel {
+            display: none;
+            position: fixed;
+            bottom: 78px;
+            right: 24px;
+            width: 300px;
+            max-height: 420px;
+            background: #181818;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+            z-index: 200;
+            overflow: hidden;
+            flex-direction: column;
+        }
+
+        .my-artisans-panel.show { display: flex; }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #262626;
+            font-size: 15px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .panel-close { background: none; border: none; color: #888; cursor: pointer; font-size: 14px; padding: 4px; }
+        .panel-close:hover { color: white; }
+
+        .panel-list { overflow-y: auto; flex: 1; padding: 6px 0; }
+
+        .panel-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            text-decoration: none;
+            color: white;
+            transition: background 0.15s;
+            position: relative;
+        }
+
+        .panel-item:hover { background: #222; }
+        .panel-item:hover .panel-item-more { opacity: 1; }
+
+        .panel-item img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #333;
+            flex-shrink: 0;
+        }
+
+        .panel-item-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+        .panel-item-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .panel-item-skill { font-size: 12px; color: #888; }
+
+        .panel-item-more {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            opacity: 0;
+            transition: opacity 0.15s, background 0.15s;
+            flex-shrink: 0;
+        }
+
+        .panel-item-more:hover { background: #2a2a2a; color: white; }
+
+        .panel-empty { text-align: center; color: #666; font-size: 13px; padding: 30px 16px; }
+
+        .pin-icon { font-size: 12px; color: #f5c518; }
+
+        .item-dropdown {
+            display: none;
+            position: absolute;
+            right: 12px;
+            top: 48px;
+            background: #1f1f1f;
+            border: 1px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 300;
+            min-width: 170px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.8);
+        }
+
+        .item-dropdown.show { display: block; }
+
+        .item-dropdown button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 14px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 13.5px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .item-dropdown button:hover { background: #2a2a2a; }
+        .item-dropdown button.danger { color: #ff6b6b; }
+    </style>
+}

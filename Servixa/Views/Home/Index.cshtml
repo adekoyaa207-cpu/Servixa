@@ -1,0 +1,1309 @@
+﻿@model List<Servixa.Models.Data.Post>
+@{
+    ViewData["Title"] = "Home";
+    var myId = (int)(ViewBag.CurrentUserId ?? 0);
+    var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+   Func<string, string> renderCaption = (caption) => 
+{
+    if (string.IsNullOrEmpty(caption)) return "";
+    var escaped = System.Net.WebUtility.HtmlEncode(caption);
+    return System.Text.RegularExpressions.Regex.Replace(
+        escaped,
+        "@(\\w+)",
+        m => "<a href=\"/Profile/Search/" + m.Groups[1].Value +
+             "\" style=\"color:#0095f6; font-weight:600; text-decoration:none;\">@" +
+             m.Groups[1].Value + "</a>"
+
+    );
+};
+Func<string, string> renderCommentText = (text) =>
+{
+    if (string.IsNullOrEmpty(text)) return "";
+    var escaped = System.Net.WebUtility.HtmlEncode(text);
+    return System.Text.RegularExpressions.Regex.Replace(
+        escaped,
+        "@(\\w+)",
+        m => "<a href=\"/Profile/Search/" + m.Groups[1].Value +
+             "\" style=\"color:#0095f6; font-weight:600; text-decoration:none;\">@" +
+             m.Groups[1].Value + "</a>"
+    );
+};
+}
+
+<style>
+    .post {
+        background-color: #111;
+        border-radius: 0;
+        margin-bottom: 24px;
+        border-bottom: 1px solid #262626;
+        overflow: hidden;
+        padding-bottom: 8px;
+    }
+
+    .post-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px 14px;
+    }
+
+    .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: gray;
+        flex-shrink: 0;
+    }
+
+    .username {
+        font-weight: 600;
+        color: white;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+        .username:hover {
+            text-decoration: underline;
+        }
+
+    .post-image {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: #000;
+    }
+
+    .post-actions {
+        padding: 8px 12px 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .actions-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+    }
+
+    .actions-right {
+        display: flex;
+        align-items: center;
+        margin-left: auto;
+    }
+
+    .action-btn {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        border-radius: 50%;
+        transition: opacity 0.15s;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+        .action-btn:hover {
+            opacity: 0.6;
+        }
+
+        .action-btn.liked svg path,
+        .action-btn.liked svg {
+            fill: #ed4956;
+            stroke: #ed4956;
+        }
+
+    .like-count,
+    .comment-count {
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        margin-left: 2px;
+        min-width: 18px;
+    }
+
+    .caption {
+        padding: 2px 16px 8px;
+        color: #ccc;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .book-btn-inline {
+        background: none;
+        border: none;
+        color: #0095f6;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: opacity 0.15s;
+    }
+
+        .book-btn-inline:hover {
+            opacity: 0.7;
+        }
+
+    .comment-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.7);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+
+        .comment-overlay.active {
+            display: flex;
+        }
+
+    .comment-modal {
+        display: flex;
+        width: 900px;
+        max-width: 95vw;
+        height: 85vh;
+        background: #111;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .comment-image-side {
+        flex: 1;
+        background: #000;
+    }
+
+        .comment-image-side img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+    .comment-right-side {
+        width: 380px;
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid #222;
+    }
+
+    .comment-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px;
+        border-bottom: 1px solid #222;
+        flex-shrink: 0;
+    }
+
+        .comment-header img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .comment-header strong {
+            font-size: 14px;
+        }
+
+    .close-btn {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+    .comments-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px;
+    }
+
+    .comment-item {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+        align-items: flex-start;
+    }
+
+        .comment-item img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+    .comment-body {
+        flex: 1;
+    }
+
+        .comment-body a {
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+            .comment-body a:hover {
+                text-decoration: underline;
+            }
+
+        .comment-body p {
+            font-size: 14px;
+            color: #ddd;
+            margin: 2px 0 4px;
+        }
+
+    .edited-label {
+        font-size: 11px;
+        color: #888;
+        font-style: italic;
+        margin-bottom: 2px;
+    }
+
+    .comment-actions-row {
+        display: flex;
+        gap: 12px;
+        font-size: 12px;
+        color: #aaa;
+    }
+
+        .comment-actions-row button {
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0;
+        }
+
+            .comment-actions-row button:hover {
+                color: white;
+            }
+
+    .comment-input-area {
+        border-top: 1px solid #222;
+        padding: 12px;
+        flex-shrink: 0;
+    }
+
+    .emoji-bar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+
+    .emoji-btn {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 2px;
+        border-radius: 4px;
+    }
+
+        .emoji-btn:hover {
+            background: #222;
+        }
+
+    .comment-input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+        .comment-input-row input {
+            flex: 1;
+            background: #1a1a1a;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 14px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            direction: ltr;
+        }
+
+        .comment-input-row button {
+            background: none;
+            border: none;
+            color: #0095f6;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+    .edit-comment-input {
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 6px;
+        padding: 6px 10px;
+        color: white;
+        font-size: 13px;
+        width: 100%;
+        outline: none;
+        direction: ltr;
+        margin-top: 4px;
+    }
+    .comment-time {
+    font-size: 11px;
+    color: #888;
+}
+
+.comment-like-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #aaa;
+    font-size: 12px;
+}
+
+    .comment-like-btn.liked { color: #ed4956; }
+    .comment-like-btn.liked svg { fill: #ed4956; stroke: #ed4956; }
+
+.replies-list {
+    padding-left: 42px;
+    margin-top: 4px;
+}
+
+.reply-form {
+    display: none;
+    padding-left: 42px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+    .reply-form input {
+        width: 100%;
+        background: #1a1a1a;
+        border: none;
+        border-radius: 20px;
+        padding: 7px 12px;
+        color: white;
+        font-size: 13px;
+        outline: none;
+    }
+
+.reply-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    justify-content: flex-end;
+}
+
+    .reply-actions button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+   .replies-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #aaa;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 0 6px 0;
+    background: none;
+    border: none;
+    margin-top: 2px;
+}
+.replies-toggle:hover { color: white; }
+.replies-toggle-line {
+    width: 20px;
+    height: 1px;
+    background: #555;
+    display: inline-block;
+}
+.replies-list {
+    padding-left: 42px;
+    margin-top: 4px;
+}
+</style>
+
+@if (Model != null && Model.Any())
+{
+    @foreach (var post in Model)
+    {
+        var isLiked = post.Likes.Any(l => l.UserId == myId);
+        var likeCount = post.Likes.Count;
+        var commentCount = post.Comments.Count;
+
+        <div class="post" id="post-@post.Id">
+            <div class="post-header">
+                <a href="/Profile/View/@post.UserId">
+                    <img class="avatar"
+                         src="@post.User?.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                </a>
+                <a class="username" href="/Profile/View/@post.UserId">@post.User?.Name</a>
+            </div>
+
+           <div class="post-image-wrap" ondblclick="handleDoubleTapLike(@post.Id, this)">
+@if (!string.IsNullOrEmpty(post.VideoUrl))
+{
+    <div style="position:relative; width:100%; background:#000;">
+        <video class="post-image feed-video"
+       id="feed-video-@post.Id"
+       preload="auto"
+       style="width:100%; display:block; background:#000;"
+       playsinline
+       muted
+       loop
+       onvolumechange="saveVolumeState(this)">
+    <source src="@post.VideoUrl" type="video/mp4" />
+</video>
+        <button onclick="toggleFeedMute(@post.Id, this)"
+                id="feed-mute-btn-@post.Id"
+                style="position:absolute; bottom:10px; right:10px;
+                       background:rgba(0,0,0,0.55); border:none; color:white;
+                       width:32px; height:32px; border-radius:50%;
+                       display:flex; align-items:center; justify-content:center;
+                       cursor:pointer; backdrop-filter:blur(4px); z-index:5;">
+            <svg id="feed-mute-icon-@post.Id" width="16" height="16" viewBox="0 0 24 24"
+                 fill="none" stroke="white" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <!-- muted by default: show X through speaker -->
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+        </button>
+    </div>
+}
+else if (!string.IsNullOrEmpty(post.ImageUrl))
+{
+    <img class="post-image" src="@post.ImageUrl" />
+}
+</div>
+
+            <div class="post-actions">
+                <div class="actions-left">
+
+                    <button class="action-btn @(isLiked ? "liked" : "")"
+                            id="like-btn-@post.Id"
+                            onclick="toggleLike(@post.Id, this)"
+                            title="Like">
+                        @if (isLiked)
+                        {
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" stroke="white" stroke-width="1.5" fill="none" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
+                        }
+                        @if (!post.HideLikeCount || post.UserId == myId)
+{
+    <span class="like-count" id="like-count-@post.Id">@likeCount</span>
+}
+                    </button>
+
+                    <button class="action-btn" onclick="openComments(@post.Id)" title="Comment">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                        <span class="comment-count" id="comment-count-@post.Id">@commentCount</span>
+                    </button>
+
+                    <button class="book-btn-inline"
+                            onclick="window.location.href='/Profile/View/@post.UserId'">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0095f6" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Book Service
+                    </button>
+                </div>
+
+                <div class="actions-right">
+                    @{
+                        var isSaved = savedIds.Contains(post.Id);
+                    }
+                    <button class="action-btn save-btn @(isSaved ? "saved" : "")"
+                            id="save-btn-@post.Id"
+                            onclick="toggleSave(@post.Id, this)"
+                            title="Save">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="@(isSaved ? "white" : "none")" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="caption">
+             <span style="font-weight:600; color:white; margin-right:6px;">@post.User?.Name</span>@Html.Raw(renderCaption(post.Caption))
+            </div>
+        </div>
+
+       <!-- COMMENT MODAL -->
+<div class="comment-overlay" id="overlay-@post.Id">
+    <div class="comment-modal">
+       <div class="comment-image-side">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video id="modal-video-@post.Id"
+               src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:contain;background:#000;"
+               loop playsinline muted></video>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" style="width:100%;height:100%;object-fit:contain;" />
+    }
+</div>
+        <div class="comment-right-side">
+            <div class="comment-header">
+    <a href="/Profile/View/@post.UserId" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:white;">
+        <img src="@post.User?.ProfileImageUrl" onerror="this.src='/images/default.png'" />
+        <strong>@post.User?.Name</strong>
+    </a>
+    <button class="close-btn" onclick="closeComments(@post.Id)">✕</button>
+</div>
+
+            <div class="comments-list" id="comments-list-@post.Id">
+                @foreach (var comment in post.Comments.Where(c => c.ParentCommentId == null).OrderBy(c => c.Id))
+                {
+                    var minutesOld = (DateTime.Now - comment.CreatedAt).TotalMinutes;
+                    var canEdit = comment.UserId == myId && minutesOld <= 15;
+                    var commentLiked = comment.Likes.Any(l => l.UserId == myId);
+                    var commentLikeCount = comment.Likes.Count;
+
+                    <div class="comment-item" id="comment-@comment.Id">
+                        <a href="/Profile/View/@comment.UserId">
+                            <img src="@comment.User?.ProfileImageUrl" onerror="this.src='/images/default.png'" />
+                        </a>
+                        <div class="comment-body" style="flex:1;">
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                                <div style="flex:1;">
+                                   <a href="/Profile/View/@comment.UserId">@comment.User?.Username</a>
+                                   <p id="comment-text-@comment.Id">@Html.Raw(renderCommentText(comment.Content))</p>
+                                    <div class="edited-label" id="edited-label-@comment.Id"
+                                         style="display:@(comment.IsEdited ? "block" : "none");">Edited</div>
+                                </div>
+                                <button class="comment-like-btn @(commentLiked ? "liked" : "")"
+                                        id="clike-btn-@comment.Id"
+                                        onclick="toggleCommentLike(@comment.Id, this)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24"
+                                         fill="@(commentLiked ? "#ed4956" : "none")"
+                                         stroke="@(commentLiked ? "#ed4956" : "currentColor")" stroke-width="2">
+                                        <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
+                                    </svg>
+                                    <span id="clike-count-@comment.Id">@(commentLikeCount > 0 ? commentLikeCount.ToString() : "")</span>
+                                </button>
+                            </div>
+
+                            <div class="comment-actions-row" id="actions-row-@comment.Id">
+                                <span class="comment-time">@timeAgo(comment.CreatedAt)</span>
+                                @if (canEdit)
+                                {
+                                    <button id="edit-btn-@comment.Id"
+                                            data-created="@comment.CreatedAt.ToString("o")"
+                                            data-content="@comment.Content.Replace("\"", "&quot;")"
+                                            onclick="startEdit(@comment.Id, this.getAttribute('data-content'))">Edit</button>
+                                }
+                              <button onclick="replyToReply(@comment.Id, '@comment.User?.Username')">Reply</button>
+                            </div>
+
+                            <div id="edit-form-@comment.Id" style="display:none;">
+                                <input class="edit-comment-input" id="edit-input-@comment.Id"
+                                       value="@comment.Content.Replace("\"", "&quot;")" />
+                                <div style="display:flex;gap:8px;margin-top:4px;">
+                                    <button onclick="submitEdit(@comment.Id)" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>
+                                    <button onclick="cancelEdit(@comment.Id)" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                   <!-- Replies -->
+@if (comment.Replies.Any())
+{
+    <div style="padding-left:42px;">
+        <button class="replies-toggle" onclick="toggleReplies(@comment.Id, this)">
+            <span class="replies-toggle-line"></span>
+            View all @comment.Replies.Count() @(comment.Replies.Count() == 1 ? "reply" : "replies")
+        </button>
+    </div>
+}
+<div class="replies-list" id="replies-@comment.Id" style="display:none;">
+    @foreach (var reply in comment.Replies.OrderBy(r => r.Id))
+    {
+        var replyLiked = reply.Likes.Any(l => l.UserId == myId);
+        var replyLikeCount = reply.Likes.Count;
+        var replyMinutesOld = (DateTime.Now - reply.CreatedAt).TotalMinutes;
+        var canEditReply = reply.UserId == myId && replyMinutesOld <= 15;
+
+        <div class="comment-item" id="comment-@reply.Id">
+            <a href="/Profile/View/@reply.UserId">
+                <img src="@reply.User?.ProfileImageUrl"
+                     onerror="this.src='/images/default.png'"
+                     style="width:26px;height:26px;" />
+            </a>
+            <div class="comment-body" style="flex:1;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                    <div style="flex:1;">
+                        <a href="/Profile/View/@reply.UserId">@reply.User?.Username</a>
+                        <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
+                        <div class="edited-label" id="edited-label-@reply.Id"
+                             style="display:@(reply.IsEdited ? "block" : "none");">Edited</div>
+                    </div>
+                    <button class="comment-like-btn @(replyLiked ? "liked" : "")"
+                            id="clike-btn-@reply.Id"
+                            onclick="toggleCommentLike(@reply.Id, this)">
+                        <svg width="14" height="14" viewBox="0 0 24 24"
+                             fill="@(replyLiked ? "#ed4956" : "none")"
+                             stroke="@(replyLiked ? "#ed4956" : "currentColor")" stroke-width="2">
+                            <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
+                        </svg>
+                        <span id="clike-count-@reply.Id">@(replyLikeCount > 0 ? replyLikeCount.ToString() : "")</span>
+                    </button>
+                </div>
+                <div class="comment-actions-row">
+                    <span class="comment-time">@timeAgo(reply.CreatedAt)</span>
+                    @if (canEditReply)
+                    {
+                        <button id="edit-btn-@reply.Id"
+                                data-created="@reply.CreatedAt.ToString("o")"
+                                data-content="@reply.Content.Replace("\"", "&quot;")"
+                                onclick="startEdit(@reply.Id, this.getAttribute('data-content'))">Edit</button>
+                    }
+                    <button onclick="replyToReply(@comment.Id, '@reply.User?.Username')">Reply</button>
+                </div>
+                <div id="edit-form-@reply.Id" style="display:none;">
+                    <input class="edit-comment-input" id="edit-input-@reply.Id"
+                           value="@reply.Content.Replace("\"", "&quot;")" />
+                    <div style="display:flex;gap:8px;margin-top:4px;">
+                        <button onclick="submitEdit(@reply.Id)" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>
+                        <button onclick="cancelEdit(@reply.Id)" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+                    <!-- Reply input -->
+                    <div class="reply-form" id="reply-form-@comment.Id">
+                        <input type="text" id="reply-input-@comment.Id"
+                               placeholder="Reply to @comment.User?.Name..." />
+                        <div class="reply-actions">
+                            <button onclick="cancelReply(@comment.Id)" style="color:#aaa;">Cancel</button>
+                            <button onclick="submitReply(@post.Id, @comment.Id)" style="color:#0095f6;font-weight:bold;">Reply</button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="comment-input-area">
+    <div class="comment-input-row" style="position:relative;">
+        <button class="emoji-trigger-btn"
+                onclick="openEmojiPicker(this, 'comment-input-@post.Id')"
+                title="Emoji">
+           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
+    <circle cx="9" cy="9" r="1" fill="currentColor"/>
+    <circle cx="15" cy="9" r="1" fill="currentColor"/>
+</svg>
+        </button>
+        <input type="text"
+               id="comment-input-@post.Id"
+               placeholder="Add a comment..."
+               style="direction:ltr !important;"
+               onkeydown="if(event.key==='Enter'){ postComment(@post.Id); }" />
+        <button onclick="postComment(@post.Id)">Post</button>
+    </div>
+</div>
+        </div>
+    </div>
+</div>
+    }
+}
+else
+{
+    <p style="color:gray; text-align:center; margin-top:40px;">No posts yet</p>
+}
+@functions {
+    string timeAgo(DateTime dt)
+    {
+        var diff = DateTime.Now - dt;
+        if (diff.TotalSeconds < 60) return $"{(int)diff.TotalSeconds}s";
+        if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h";
+        if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d";
+        return dt.ToString("MMM d");
+    }
+}
+<script>
+  function toggleLike(postId, btn) {
+    fetch('/Post/Like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + postId
+    })
+    .then(res => res.json())
+    .then(data => {
+        const svgFilled  = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#ed4956" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>`;
+        const svgOutline = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+        const existingCount = document.getElementById('like-count-' + postId);
+        const countHtml = existingCount ? `<span class="like-count" id="like-count-${postId}">${data.count}</span>` : '';
+
+        if (data.liked) {
+            btn.classList.add('liked');
+            btn.innerHTML = svgFilled + countHtml;
+        } else {
+            btn.classList.remove('liked');
+            btn.innerHTML = svgOutline + countHtml;
+        }
+
+        // Pop animation
+        btn.classList.remove('like-pop');
+        void btn.offsetWidth; // force reflow so animation can re-trigger
+        btn.classList.add('like-pop');
+    });
+}
+
+function toggleReplies(commentId, btn) {
+    const list = document.getElementById('replies-' + commentId);
+    const isHidden = list.style.display === 'none';
+    list.style.display = isHidden ? 'block' : 'none';
+    const count = list.querySelectorAll('.comment-item').length;
+    const line = '<span class="replies-toggle-line"></span>';
+    btn.innerHTML = isHidden
+        ? line + ' Hide replies'
+        : line + ' View all ' + count + ' ' + (count === 1 ? 'reply' : 'replies');
+}
+function handleDoubleTapLike(postId, wrapEl) {
+    const btn = document.getElementById('like-btn-' + postId);
+    const alreadyLiked = btn.classList.contains('liked');
+
+    // Show the burst heart regardless (IG does this even if already liked)
+    showBurstHeart(wrapEl);
+
+    // Only actually like it if not already liked (double-tap never unlikes)
+    if (!alreadyLiked) {
+        toggleLike(postId, btn);
+    }
+}
+
+function showBurstHeart(wrapEl) {
+    const heart = document.createElement('div');
+    heart.className = 'double-tap-heart';
+    heart.innerHTML = `<svg width="90" height="90" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="0.5" style="filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));">
+        <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/>
+    </svg>`;
+    wrapEl.appendChild(heart);
+
+    setTimeout(() => heart.remove(), 900);
+}
+
+    function toggleSave(postId, btn) {
+        fetch('/Post/Save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + postId
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.saved) {
+                btn.classList.add('saved');
+                btn.querySelector('svg').setAttribute('fill', 'white');
+            } else {
+                btn.classList.remove('saved');
+                btn.querySelector('svg').setAttribute('fill', 'none');
+            }
+        });
+    }
+
+   function toggleCommentLike(commentId, btn) {
+    fetch('/Post/LikeComment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'commentId=' + commentId
+    })
+    .then(res => res.json())
+    .then(data => {
+        const countEl = document.getElementById('clike-count-' + commentId);
+        if (data.liked) {
+            btn.classList.add('liked');
+            btn.querySelector('svg').setAttribute('fill', '#ed4956');
+            btn.querySelector('svg').setAttribute('stroke', '#ed4956');
+        } else {
+            btn.classList.remove('liked');
+            btn.querySelector('svg').setAttribute('fill', 'none');
+            btn.querySelector('svg').setAttribute('stroke', 'currentColor');
+        }
+        if (countEl) countEl.textContent = data.count > 0 ? data.count : '';
+
+        // Pop animation
+        btn.classList.remove('like-pop');
+        void btn.offsetWidth;
+        btn.classList.add('like-pop');
+    });
+}
+
+    function toggleReplyForm(commentId) {
+        const form = document.getElementById('reply-form-' + commentId);
+        form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        if (form.style.display === 'block')
+            document.getElementById('reply-input-' + commentId).focus();
+    }
+
+    function cancelReply(commentId) {
+        document.getElementById('reply-form-' + commentId).style.display = 'none';
+        document.getElementById('reply-input-' + commentId).value = '';
+    }
+
+   function submitReply(postId, parentCommentId) {
+    const input = document.getElementById('reply-input-' + parentCommentId);
+    const content = input.value.trim();
+    if (!content) return;
+
+    fetch('/Post/Comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `postId=${postId}&content=${encodeURIComponent(content)}&parentCommentId=${parentCommentId}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        const repliesList = document.getElementById('replies-' + parentCommentId);
+        const div = document.createElement('div');
+        div.className = 'comment-item';
+        div.id = 'comment-' + data.id;
+        div.innerHTML = `
+            <a href="/Profile/View/${data.userId}">
+                <img src="${data.userAvatar || '/images/default.png'}"
+                     onerror="this.src='/images/default.png'"
+                     style="width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
+            </a>
+            <div class="comment-body" style="flex:1;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                    <div style="flex:1;">
+                        <a href="/Profile/View/${data.userId}">${escHtml(data.userHandle)}</a>
+                        <p id="comment-text-${data.id}">${linkifyMentions(data.content)}</p>
+                        <span class="edited-label" id="edited-label-${data.id}" style="display:none;">Edited</span>
+                    </div>
+                    <button class="comment-like-btn" id="clike-btn-${data.id}"
+                            onclick="toggleCommentLike(${data.id}, this)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
+                        </svg>
+                        <span id="clike-count-${data.id}"></span>
+                    </button>
+                </div>
+                <div class="comment-actions-row">
+                    <span class="comment-time">just now</span>
+                    <button id="edit-btn-${data.id}"
+                            data-created="${data.createdAt}"
+                            data-content="${escAttr(data.content)}"
+                            onclick="startEdit(${data.id}, this.getAttribute('data-content'))">Edit</button>
+                    <button onclick="replyToReply(${parentCommentId}, '${escAttr(data.userHandle)}')">Reply</button>
+                </div>
+                <div id="edit-form-${data.id}" style="display:none;">
+                    <input class="edit-comment-input" id="edit-input-${data.id}" value="${escAttr(data.content)}" />
+                    <div style="display:flex;gap:8px;margin-top:4px;">
+                        <button onclick="submitEdit(${data.id})" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>
+                        <button onclick="cancelEdit(${data.id})" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>
+                    </div>
+                </div>
+            </div>`;
+
+        repliesList.appendChild(div);
+        repliesList.style.display = 'block';
+        input.value = '';
+        document.getElementById('reply-form-' + parentCommentId).style.display = 'none';
+        scheduleEditExpiry(data.id, data.createdAt);
+
+        // Update or create the toggle button
+        const line = '<span class="replies-toggle-line"></span>';
+        const existingToggle = document.querySelector(
+            'button.replies-toggle[onclick="toggleReplies(' + parentCommentId + ', this)"]'
+        );
+        if (existingToggle) {
+            existingToggle.innerHTML = line + ' Hide replies';
+        } else {
+            const toggleWrap = document.createElement('div');
+            toggleWrap.style.cssText = 'padding-left:42px;';
+            toggleWrap.innerHTML = '<button class="replies-toggle" onclick="toggleReplies(' + parentCommentId + ', this)">' + line + ' Hide replies</button>';
+            repliesList.parentNode.insertBefore(toggleWrap, repliesList);
+        }
+    })
+    .catch(() => alert('Could not post reply.'));
+}
+
+  function openComments(postId) {
+    document.getElementById('overlay-' + postId).classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    // Pause the feed video for this post
+    const feedVideo = document.getElementById('feed-video-' + postId);
+    if (feedVideo) feedVideo.pause();
+
+    // Play modal video if it exists
+    const modalVideo = document.getElementById('modal-video-' + postId);
+    if (modalVideo) {
+        modalVideo.muted = feedGlobalMuted;
+        modalVideo.play().catch(() => { modalVideo.muted = true; modalVideo.play(); });
+    }
+}
+
+function closeComments(postId) {
+    document.getElementById('overlay-' + postId).classList.remove('active');
+    document.body.style.overflow = '';
+
+    // Stop modal video
+    const modalVideo = document.getElementById('modal-video-' + postId);
+    if (modalVideo) { modalVideo.pause(); modalVideo.currentTime = 0; }
+
+    // Resume feed video if it's still in view
+    const feedVideo = document.getElementById('feed-video-' + postId);
+    if (feedVideo) {
+        const rect = feedVideo.getBoundingClientRect();
+        const inView = rect.top < window.innerHeight && rect.bottom > 0;
+        if (inView) feedVideo.play().catch(() => {});
+    }
+}
+
+    function addEmoji(postId, emoji) {
+        const input = document.getElementById('comment-input-' + postId);
+        input.value += emoji;
+        input.focus();
+    }
+
+    function postComment(postId) {
+        const input = document.getElementById('comment-input-' + postId);
+        const content = input.value.trim();
+        if (!content) return;
+
+        fetch('/Post/Comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + postId + '&content=' + encodeURIComponent(content)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Failed');
+            return res.json();
+        })
+        .then(data => {
+            input.value = '';
+            const list = document.getElementById('comments-list-' + postId);
+            const div = document.createElement('div');
+            div.className = 'comment-item';
+            div.id = 'comment-' + data.id;
+            div.innerHTML = `
+                <a href="/Profile/View/${data.userId}">
+                    <img src="${data.userAvatar || '/images/default.png'}"
+                         onerror="this.src='/images/default.png'"
+                         style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;cursor:pointer;" />
+                </a>
+                <div class="comment-body" style="flex:1;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                        <div style="flex:1;">
+                           <a href="/Profile/View/${data.userId}">${escHtml(data.userHandle)}</a>
+                          <p id="comment-text-${data.id}">${linkifyMentions(data.content)}</p>
+                            <span class="edited-label" id="edited-label-${data.id}" style="display:none;">Edited</span>
+                        </div>
+                        <button class="comment-like-btn" id="clike-btn-${data.id}"
+                                onclick="toggleCommentLike(${data.id}, this)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
+                            </svg>
+                            <span id="clike-count-${data.id}"></span>
+                        </button>
+                    </div>
+                    <div class="comment-actions-row" id="actions-row-${data.id}">
+                        <span class="comment-time">just now</span>
+                        <button id="edit-btn-${data.id}"
+                                data-created="${data.createdAt}"
+                                data-content="${escAttr(data.content)}"
+                                onclick="startEdit(${data.id}, this.getAttribute('data-content'))">Edit</button>
+                        <button onclick="replyToReply(${data.id}, '${escAttr(data.userHandle)}')">Reply</button>
+                    </div>
+                    <div id="edit-form-${data.id}" style="display:none;">
+                        <input class="edit-comment-input" id="edit-input-${data.id}" value="${escAttr(data.content)}" />
+                        <div style="display:flex;gap:8px;margin-top:4px;">
+                            <button onclick="submitEdit(${data.id})" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>
+                            <button onclick="cancelEdit(${data.id})" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>
+                        </div>
+                    </div>
+                </div>`;
+
+            // Also add empty replies list and reply form after the comment
+            const replyList = document.createElement('div');
+            replyList.className = 'replies-list';
+            replyList.id = 'replies-' + data.id;
+
+            const replyForm = document.createElement('div');
+            replyForm.className = 'reply-form';
+            replyForm.id = 'reply-form-' + data.id;
+            replyForm.style.display = 'none';
+            replyForm.innerHTML = `
+                <input type="text" id="reply-input-${data.id}" placeholder="Write a reply..." />
+                <div class="reply-actions">
+                    <button onclick="cancelReply(${data.id})" style="color:#aaa;">Cancel</button>
+                    <button onclick="submitReply(${postId}, ${data.id})" style="color:#0095f6;font-weight:bold;">Reply</button>
+                </div>`;
+
+            list.appendChild(div);
+            list.appendChild(replyList);
+            list.appendChild(replyForm);
+            list.scrollTop = list.scrollHeight;
+
+            
+
+            // NEW — uses server total
+const countEl = document.getElementById('comment-count-' + postId);
+if (countEl && data.totalCommentCount !== undefined) {
+    countEl.textContent = data.totalCommentCount;
+} else if (countEl) {
+    countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+}
+
+            scheduleEditExpiry(data.id, data.createdAt);
+        })
+        .catch(() => alert('Could not post comment. Please try again.'));
+    }
+
+    function startEdit(commentId, currentText) {
+        document.getElementById('comment-text-' + commentId).style.display = 'none';
+        document.getElementById('edit-form-' + commentId).style.display = 'block';
+        const input = document.getElementById('edit-input-' + commentId);
+        input.value = currentText;
+        input.focus();
+    }
+
+    function cancelEdit(commentId) {
+        document.getElementById('comment-text-' + commentId).style.display = 'block';
+        document.getElementById('edit-form-' + commentId).style.display = 'none';
+    }
+
+    function submitEdit(commentId) {
+        const content = document.getElementById('edit-input-' + commentId).value.trim();
+        if (!content) return;
+
+        fetch('/Post/EditComment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'commentId=' + commentId + '&content=' + encodeURIComponent(content)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) { alert(data.message || 'Edit failed.'); cancelEdit(commentId); return; }
+            const textEl = document.getElementById('comment-text-' + commentId);
+            textEl.textContent = data.content;
+            textEl.style.display = 'block';
+            const editBtn = document.getElementById('edit-btn-' + commentId);
+            if (editBtn) editBtn.setAttribute('data-content', data.content);
+            document.getElementById('edit-form-' + commentId).style.display = 'none';
+            const label = document.getElementById('edited-label-' + commentId);
+            if (label) label.style.display = 'block';
+        })
+        .catch(() => alert('Could not save edit. Please try again.'));
+    }
+
+    function scheduleEditExpiry(commentId, createdAtIso) {
+        const btn = document.getElementById('edit-btn-' + commentId);
+        if (!btn) return;
+        const expireAt = new Date(new Date(createdAtIso).getTime() + 15 * 60 * 1000);
+        const msLeft = expireAt - Date.now();
+        if (msLeft <= 0) { btn.remove(); return; }
+        setTimeout(() => {
+            const b = document.getElementById('edit-btn-' + commentId);
+            if (b) b.remove();
+        }, msLeft);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[id^="edit-btn-"]').forEach(btn => {
+            const commentId = btn.id.replace('edit-btn-', '');
+            const createdIso = btn.getAttribute('data-created');
+            if (createdIso) scheduleEditExpiry(commentId, createdIso);
+        });
+    });
+
+    document.querySelectorAll('.comment-overlay').forEach(overlay => {
+        overlay.addEventListener('click', function (e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    });
+
+    function escHtml(str) {
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function escAttr(str) {
+        return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function linkifyMentions(text) {
+    const escaped = escHtml(text);
+    return escaped.replace(/@@(\w+)/g, (match, username) =>
+        `<a href="/Profile/Search/${username}" style="color:#0095f6;font-weight:600;text-decoration:none;">@@${username}</a>`
+    );
+}
+
+    function replyToReply(parentCommentId, username) {
+    toggleReplyForm(parentCommentId);
+    const input = document.getElementById('reply-input-' + parentCommentId);
+    if (input) {
+        input.value = '@@' + username + ' ';
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
+}
+
+// ── FEED VIDEO AUTOPLAY ──
+const feedVideoObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        const video = entry.target;
+        if (entry.isIntersecting) {
+            video.play().catch(() => {});
+        } else {
+            video.pause();
+            // Don't reset currentTime — keeps last frame visible instead of black
+        }
+    });
+}, { threshold: 0.6 });
+
+document.querySelectorAll('.feed-video').forEach(v => feedVideoObserver.observe(v));
+
+// ── SAVE + RESTORE SCROLL + OPEN MODAL STATE ──
+(function() {
+    const SCROLL_KEY  = 'homeScrollY';
+    const MODAL_KEY   = 'homeOpenModal';
+
+    // ── RESTORE ──
+    const savedY     = sessionStorage.getItem(SCROLL_KEY);
+    const savedModal = sessionStorage.getItem(MODAL_KEY);
+
+    if (savedY || savedModal) {
+        // Wait for full render before restoring
+        setTimeout(() => {
+            const feed = document.querySelector('.feed');
+
+            if (savedY && feed) {
+                feed.scrollTop = parseInt(savedY);
+                sessionStorage.removeItem(SCROLL_KEY);
+            }
+
+            if (savedModal) {
+                sessionStorage.removeItem(MODAL_KEY);
+                const postId = parseInt(savedModal);
+                const overlay = document.getElementById('overlay-' + postId);
+                if (overlay) {
+                    overlay.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                    // Scroll comments list to bottom
+                    const commentsList = document.getElementById('comments-list-' + postId);
+                    if (commentsList) commentsList.scrollTop = commentsList.scrollHeight;
+                }
+            }
+        }, 120);
+    }
+
+    // ── SAVE before navigating to a profile ──
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a[href*="/Profile/"]');
+        if (!link) return;
+
+        const feed = document.querySelector('.feed');
+        if (feed) sessionStorage.setItem(SCROLL_KEY, feed.scrollTop);
+
+        // Check if a comment modal is currently open
+        const openOverlay = document.querySelector('.comment-overlay.active');
+        if (openOverlay) {
+            const id = openOverlay.id.replace('overlay-', '');
+            sessionStorage.setItem(MODAL_KEY, id);
+        } else {
+            sessionStorage.removeItem(MODAL_KEY);
+        }
+    });
+})();
+
+// ── FEED VIDEO MUTE TOGGLE ──
+// Read saved mute state — default to UNMUTED if never set
+// Muted by default on fresh open, unmuted if user previously chose to unmute THIS session
+let feedGlobalMuted = sessionStorage.getItem('videoMuted') === null 
+    ? true 
+    : (sessionStorage.getItem('videoMuted') === 'true');
+    
+// Apply saved state immediately to all videos and icons
+document.querySelectorAll('.feed-video').forEach(v => {
+    v.muted = feedGlobalMuted;
+});
+document.querySelectorAll('[id^="feed-mute-btn-"]').forEach(b => {
+    const id = b.id.replace('feed-mute-btn-', '');
+    const icon = document.getElementById('feed-mute-icon-' + id);
+    if (icon) setMuteIcon(icon, feedGlobalMuted);
+});
+
+function toggleFeedMute(postId, btn) {
+    feedGlobalMuted = !feedGlobalMuted;
+
+    // Persist across page navigations
+    sessionStorage.setItem('videoMuted', feedGlobalMuted);
+
+    // Apply to all feed videos
+    document.querySelectorAll('.feed-video').forEach(v => {
+        v.muted = feedGlobalMuted;
+    });
+
+    // Update all mute button icons
+    document.querySelectorAll('[id^="feed-mute-btn-"]').forEach(b => {
+        const id = b.id.replace('feed-mute-btn-', '');
+        const icon = document.getElementById('feed-mute-icon-' + id);
+        if (icon) setMuteIcon(icon, feedGlobalMuted);
+    });
+}
+
+function setMuteIcon(iconEl, muted) {
+    if (muted) {
+        iconEl.innerHTML =
+            '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' +
+            '<line x1="23" y1="9" x2="17" y2="15"/>' +
+            '<line x1="17" y1="9" x2="23" y2="15"/>';
+    } else {
+        iconEl.innerHTML =
+            '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' +
+            '<path d="M19.07 4.93a10 10 0 010 14.14"/>' +
+            '<path d="M15.54 8.46a5 5 0 010 7.07"/>';
+    }
+}
+
+function saveVolumeState(video) {
+    sessionStorage.setItem('videoMuted', video.muted);
+}
+</script>
+@await Html.PartialAsync("_MyArtisansWidget")
+<script src="/js/myArtisansWidget.js"></script>

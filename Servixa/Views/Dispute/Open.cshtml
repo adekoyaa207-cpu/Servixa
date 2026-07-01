@@ -1,0 +1,258 @@
+﻿@{
+    var job = ViewBag.Job as Servixa.Models.Data.Job;
+    var artisan = ViewBag.Artisan as Servixa.Models.Data.User;
+}
+
+<style>
+    .dispute-wrapper {
+        max-width: 480px;
+        margin: 40px auto;
+    }
+
+    .dispute-header {
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #222;
+    }
+
+    .dispute-title {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 6px;
+        color: #ff4444;
+    }
+
+    .dispute-sub {
+        font-size: 13px;
+        color: #aaa;
+    }
+
+    .job-summary {
+        background: #111;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+    }
+
+    .job-summary-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        padding: 6px 0;
+        border-bottom: 1px solid #1a1a1a;
+    }
+
+    .job-summary-row:last-child { border-bottom: none; }
+    .job-summary-row .label { color: #aaa; }
+    .job-summary-row .value { color: white; font-weight: bold; }
+
+    .warning-box {
+        background: #1a0000;
+        border: 1px solid #ff4444;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: #ff6666;
+        margin-bottom: 20px;
+    }
+
+    .info-box {
+        background: #001a33;
+        border: 1px solid #0095f6;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: #66bbff;
+        margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label {
+        display: block;
+        color: #aaa;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .form-group textarea {
+        width: 100%;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 12px;
+        color: white;
+        font-size: 14px;
+        outline: none;
+        resize: none;
+        box-sizing: border-box;
+    }
+
+    .form-group textarea:focus { border-color: #ff4444; }
+
+    .reason-options {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .reason-btn {
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: #aaa;
+        font-size: 13px;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.2s;
+    }
+
+    .reason-btn:hover,
+    .reason-btn.selected {
+        border-color: #ff4444;
+        color: white;
+        background: #2a0000;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 13px;
+        background: #ff4444;
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .submit-btn:hover { background: #cc0000; }
+
+    .back-link {
+        display: block;
+        text-align: center;
+        margin-top: 14px;
+        color: #aaa;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .error-msg {
+        background: #2a0000;
+        border: 1px solid #ff4444;
+        border-radius: 8px;
+        padding: 10px;
+        color: #ff6666;
+        margin-bottom: 16px;
+        font-size: 13px;
+    }
+</style>
+
+<div class="dispute-wrapper">
+
+    <div class="dispute-header">
+        <div class="dispute-title">⚖️ Open a Dispute</div>
+        <div class="dispute-sub">
+            Your payment is safe. Admin will review and decide who gets paid.
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="error-msg">⚠️ @TempData["Error"]</div>
+    }
+
+    <div class="job-summary">
+        <div class="job-summary-row">
+            <span class="label">Job</span>
+            <span class="value">#@job?.Id</span>
+        </div>
+        <div class="job-summary-row">
+            <span class="label">Artisan</span>
+            <span class="value">@artisan?.Name</span>
+        </div>
+        <div class="job-summary-row">
+            <span class="label">Amount Held</span>
+            <span class="value">₦@job?.AgreedPrice.ToString("N0")</span>
+        </div>
+    </div>
+
+    <div class="info-box">
+        ℹ️ Admin will review your complaint and the artisan's response. They may:
+        <br />• Refund you fully
+        <br />• Release payment to artisan
+        <br />• Split 50/50 if unclear
+    </div>
+
+    <form method="post" action="/Dispute/Open">
+        <input type="hidden" name="jobId" value="@job?.Id" />
+        <input type="hidden" name="reason" id="reasonInput" />
+
+        <div class="form-group">
+            <label>What went wrong?</label>
+            <div class="reason-options">
+                <button type="button" class="reason-btn"
+                        onclick="selectReason(this, 'Artisan did not show up')">
+                    😤 Artisan did not show up
+                </button>
+                <button type="button" class="reason-btn"
+                        onclick="selectReason(this, 'Work was poor quality')">
+                    👎 Work was poor quality
+                </button>
+                <button type="button" class="reason-btn"
+                        onclick="selectReason(this, 'Job was not completed')">
+                    ❌ Job was not completed
+                </button>
+                <button type="button" class="reason-btn"
+                        onclick="selectReason(this, 'Artisan was rude or unprofessional')">
+                    🚫 Artisan was rude or unprofessional
+                </button>
+                <button type="button" class="reason-btn"
+                        onclick="selectReason(this, 'Other')">
+                    📝 Other
+                </button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Give more details</label>
+            <textarea name="details" id="detailsInput" rows="4"
+                      placeholder="Explain what happened in detail..."></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn"
+                onclick="return buildReason()">
+            ⚖️ Submit Dispute
+        </button>
+    </form>
+
+    <a class="back-link" href="/Job/History">← Back to Job History</a>
+</div>
+
+<script>
+    let selectedReason = '';
+
+    function selectReason(btn, reason) {
+        document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedReason = reason;
+    }
+
+    function buildReason() {
+        const details = document.getElementById('detailsInput').value.trim();
+
+        if (!selectedReason) {
+            alert('Please select what went wrong.');
+            return false;
+        }
+
+        const full = details
+            ? selectedReason + ' — ' + details
+            : selectedReason;
+
+        document.getElementById('reasonInput').value = full;
+        return true;
+    }
+</script>

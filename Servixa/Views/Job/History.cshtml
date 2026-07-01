@@ -1,0 +1,332 @@
+﻿@model List<Servixa.Models.Data.Job>
+@{
+    ViewData["Title"] = "Job History";
+    var role = ViewBag.Role as string;
+    var savedArtisanIds = ViewBag.SavedArtisanIds as List<int> ?? new List<int>();
+}
+
+<style>
+    .history-wrapper {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 32px 20px;
+    }
+
+    .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 28px;
+        color: #f5f5f5;
+        letter-spacing: -0.3px;
+    }
+
+    .job-card {
+        background: linear-gradient(145deg, #131313, #0d0d0d);
+        border-radius: 16px;
+        padding: 20px 22px;
+        margin-bottom: 16px;
+        border: 1px solid #1f1f1f;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.15s;
+    }
+
+    .job-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+    }
+
+    .job-card.Pending::before    { background: #f5a623; }
+    .job-card.Paid::before       { background: #0095f6; }
+    .job-card.Completed::before  { background: #00c853; }
+    .job-card.Disputed::before   { background: #ff4444; }
+    .job-card.Cancelled::before  { background: #555; }
+    .job-card.Accepted::before   { background: #9b59ff; }
+
+    .job-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .job-id {
+        font-size: 13px;
+        font-weight: 600;
+        color: #777;
+        letter-spacing: 0.3px;
+    }
+
+    .job-status {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 20px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+    }
+
+    .status-Pending   { background:#3a2a00; color:#f5a623; }
+    .status-Paid      { background:#002244; color:#0095f6; }
+    .status-Completed { background:#002200; color:#00c853; }
+    .status-Disputed  { background:#2a0000; color:#ff4444; }
+    .status-Cancelled { background:#1a1a1a; color:#888; }
+    .status-Accepted  { background:#22113a; color:#b88aff; }
+
+    .job-person-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .job-person-row:hover .job-person-name {
+        text-decoration: underline;
+    }
+
+    .job-person-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #262626;
+        flex-shrink: 0;
+    }
+
+    .job-person-info { display: flex; flex-direction: column; }
+    .job-person-label { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 0.3px; }
+    .job-person-name { font-size: 14.5px; font-weight: 600; color: white; }
+
+    .job-desc {
+        font-size: 13.5px;
+        color: #999;
+        line-height: 1.5;
+        margin-bottom: 14px;
+    }
+
+    .job-price-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 4px;
+    }
+
+    .job-price {
+        font-size: 19px;
+        font-weight: 700;
+        color: white;
+        letter-spacing: -0.3px;
+    }
+
+    .job-date {
+        font-size: 12px;
+        color: #555;
+    }
+
+    .job-actions {
+        margin-top: 16px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 9px 18px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-green  { background:#00c853; color:white; }
+    .btn-red    { background:#ff4444; color:white; }
+    .btn-blue   { background:#0095f6; color:white; }
+    .btn-gray   { background:#1c1c1c; color:#ccc; border:1px solid #2a2a2a; }
+    .btn-outline-red { background:transparent; color:#ff6b6b; border:1px solid #ff444450; }
+
+    .btn-gray:hover { background:#262626; }
+    .btn:hover { opacity: 0.92; }
+
+    .price-input-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+        width: 100%;
+    }
+
+    .price-input {
+        background:#1a1a1a;
+        border:1px solid #2a2a2a;
+        border-radius:10px;
+        padding:9px 14px;
+        color:white;
+        font-size:13px;
+        outline:none;
+        width: 160px;
+    }
+
+    .empty {
+        text-align: center;
+        color: #666;
+        margin-top: 80px;
+        font-size: 14px;
+    }
+
+    .empty-icon {
+        font-size: 40px;
+        margin-bottom: 12px;
+        opacity: 0.5;
+    }
+
+    .alert-box {
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 13px;
+        margin-bottom: 18px;
+    }
+
+    .alert-success { background:#002200; border:1px solid #00c853; color:#00c853; }
+    .alert-error   { background:#2a0000; border:1px solid #ff4444; color:#ff6666; }
+</style>
+
+<div class="history-wrapper">
+    <div class="page-title">Job History</div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert-box alert-success">✅ @TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert-box alert-error">⚠️ @TempData["Error"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="empty-icon">📋</div>
+            No jobs yet
+        </div>
+    }
+
+    @foreach (var job in Model)
+    {
+        var statusStr = job.Status.ToString();
+        var otherUser = role == "Artisan" ? job.Customer : job.Artisan;
+        bool alreadySaved = otherUser != null && savedArtisanIds.Contains(otherUser.Id);
+
+        <div class="job-card @statusStr">
+            <div class="job-top">
+                <div class="job-id">JOB #@job.Id</div>
+                <div class="job-status status-@statusStr">@statusStr</div>
+            </div>
+
+            @if (otherUser != null)
+            {
+                <a class="job-person-row" href="/Profile/View/@otherUser.Id">
+                    <img class="job-person-avatar" src="@otherUser.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="job-person-info">
+                        <span class="job-person-label">@(role == "Artisan" ? "Customer" : "Artisan")</span>
+                        <span class="job-person-name">@otherUser.Name</span>
+                    </div>
+                </a>
+            }
+
+            <div class="job-desc">@job.Description</div>
+
+            <div class="job-price-row">
+                <span class="job-price">₦@job.AgreedPrice.ToString("N0")</span>
+                <span class="job-date">@job.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</span>
+            </div>
+
+            <div class="job-actions">
+
+                @if (otherUser != null)
+                {
+                    <a class="btn btn-gray" href="/Profile/View/@otherUser.Id">View Profile</a>
+                }
+
+                @* Artisan: set price if job is pending and price is 0 *@
+                @if (role == "Artisan" &&
+                    (job.Status == Servixa.Models.Enums.JobStatus.Pending ||
+                     job.Status == Servixa.Models.Enums.JobStatus.Accepted) &&
+                    job.AgreedPrice == 0)
+                {
+                    <form method="post" action="/Booking/SetPrice" class="price-input-row">
+                        <input type="hidden" name="jobId" value="@job.Id" />
+                        <input type="number" name="price" placeholder="Set price (₦)" min="100" class="price-input" />
+                        <button type="submit" class="btn btn-green">Set Price</button>
+                    </form>
+                }
+
+                @* Customer: pay if artisan has set price *@
+                @if (role == "Customer" &&
+                    (job.Status == Servixa.Models.Enums.JobStatus.Pending ||
+                     job.Status == Servixa.Models.Enums.JobStatus.Accepted) &&
+                    job.AgreedPrice > 0)
+                {
+                    <form method="post" action="/Job/Pay">
+                        <input type="hidden" name="jobId" value="@job.Id" />
+                        <button type="submit" class="btn btn-green"
+                                onclick="return confirm('Pay ₦@job.AgreedPrice.ToString("N0") into escrow?')">
+                            💰 Pay ₦@job.AgreedPrice.ToString("N0")
+                        </button>
+                    </form>
+                }
+
+                @* Customer: confirm job done and release payment *@
+                @if (role == "Customer" && job.Status == Servixa.Models.Enums.JobStatus.Paid)
+                {
+                    <form method="post" action="/Job/Release">
+                        <input type="hidden" name="jobId" value="@job.Id" />
+                        <button type="submit" class="btn btn-green"
+                                onclick="return confirm('Confirm the job is complete? Payment will be released to the artisan.')">
+                            ✅ Release Payment
+                        </button>
+                    </form>
+
+                    <a class="btn btn-outline-red" href="/Dispute/Open/@job.Id">
+                        ⚖️ Open Dispute
+                    </a>
+                }
+
+                @* Customer: Add/Remove Artisan contact (only after completed job) *@
+                @if (role == "Customer" && job.Status == Servixa.Models.Enums.JobStatus.Completed && otherUser != null)
+                {
+                    if (alreadySaved)
+                    {
+                        <form method="post" action="/Job/RemoveArtisanContact">
+                            <input type="hidden" name="artisanId" value="@otherUser.Id" />
+                            <button type="submit" class="btn btn-outline-red" title="Click to remove">✕ Remove Artisan</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" action="/Job/AddArtisanContact">
+                            <input type="hidden" name="artisanId" value="@otherUser.Id" />
+                            <button type="submit" class="btn btn-blue">+ Add Artisan</button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@await Html.PartialAsync("_MyArtisansWidget")
+<script src="/js/myArtisansWidget.js"></script>

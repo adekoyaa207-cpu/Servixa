@@ -1,0 +1,1657 @@
+﻿@model List<Servixa.Models.Data.Post>
+@{
+    Layout = null;
+    ViewData["Title"] = "Clips";
+    var myId = (int)(ViewBag.CurrentUserId ?? 0);
+    var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clips - Servixa</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #000;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 72px;
+            height: 100vh;
+            background-color: #121212;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 20px 8px;
+            transition: width 0.3s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            z-index: 200;
+            border-right: 1px solid #262626;
+        }
+        .sidebar:hover { width: 244px; }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            padding: 16px 16px 16px 20px;
+            margin-bottom: 16px;
+            white-space: nowrap;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            letter-spacing: -0.5px;
+        }
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0095f6, #00c6ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            color: white;
+            font-style: italic;
+            flex-shrink: 0;
+            font-family: Georgia, serif;
+            line-height: 1;
+        }
+        .logo .logo-text {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            white-space: nowrap;
+            color: #f5f5f5;
+        }
+        .sidebar:hover .logo-text { opacity: 1; }
+
+        .menu a {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 20px;
+            margin: 2px 0;
+            color: white;
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 400;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+        .menu a:hover { background-color: #1a1a1a; }
+        .menu a .icon {
+            min-width: 26px;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .menu a .label {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            white-space: nowrap;
+            font-size: 16px;
+        }
+        .sidebar:hover .menu a .label { opacity: 1; }
+
+        /* ── BACK BUTTON ── */
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 90px;
+            z-index: 300;
+            background: rgba(0,0,0,0.4);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            text-decoration: none;
+        }
+
+        .clips-header {
+            position: fixed;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 300;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            pointer-events: none;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+        }
+
+        /* ── SCROLL CONTAINER ── */
+        .clips-container {
+            position: fixed;
+            top: 0;
+            left: 72px;
+            right: 0;
+            bottom: 0;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+            background: #000;
+            padding: 12px 0;
+        }
+        .clips-container::-webkit-scrollbar { display: none; }
+
+        /* ── ONE CLIP SLOT ── */
+        .clip-item {
+            height: 100vh;
+            width: 100%;
+            scroll-snap-align: start;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            position: relative;
+        }
+
+        /*
+         * .clip-inner has NO size set in CSS.
+         * JavaScript reads videoWidth/videoHeight after metadata loads,
+         * then sets exact pixel width+height so the wrapper matches
+         * the video's true aspect ratio — portrait stays portrait,
+         * landscape stays landscape, zero black bars, zero cropping.
+         */
+        .clip-inner {
+            position: relative;
+            background: #000;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            max-width: calc(100vw - 72px - 70px - 32px); /* 16px gap each side */
+        }
+
+        /* Blurred background — fills any gap behind landscape videos */
+        .clip-bg-blur {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            filter: blur(20px) brightness(0.4);
+            transform: scale(1.1);
+            z-index: 0;
+        }
+
+        /* object-fit: contain = never crops, never stretches */
+        .clip-video {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        /* ── GRADIENT OVERLAY ── */
+        .clip-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,0.25) 0%,
+                transparent 20%,
+                transparent 45%,
+                rgba(0,0,0,0.45) 65%,
+                rgba(0,0,0,0.88) 100%
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* ── BOTTOM LEFT INFO ── */
+        .clip-info {
+            position: absolute;
+            bottom: 28px;
+            left: 14px;
+            right: 14px;
+            z-index: 10;
+        }
+        .clip-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .clip-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid white;
+            flex-shrink: 0;
+        }
+        .clip-username {
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            color: white;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+        .clip-caption {
+            font-size: 13px;
+            color: #f0f0f0;
+            line-height: 1.5;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .clip-location {
+            font-size: 12px;
+            color: #ddd;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* ── TAP INDICATOR ── */
+        .tap-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.4);
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.15s;
+            pointer-events: none;
+            z-index: 20;
+        }
+        .tap-indicator.show { opacity: 1; }
+
+        /* ── ACTIONS COLUMN ── */
+        .clip-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+            padding: 0 10px;
+            padding-bottom: 80px;
+            align-self: flex-end;
+            flex-shrink: 0;
+            width: 70px;
+        }
+
+        .clip-action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            text-decoration: none;
+        }
+        .clip-action-btn span {
+            font-size: 12px;
+            font-weight: 600;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+        }
+        .clip-action-btn.liked svg { fill: #ed4956; stroke: #ed4956; }
+        .clip-action-btn.saved svg path { fill: white; }
+
+        .action-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid white;
+            display: block;
+        }
+
+        .mute-btn {
+            background: rgba(255,255,255,0.12);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            flex-shrink: 0;
+        }
+
+        /* ── COMMENTS PANEL ── */
+        .comments-panel {
+            position: fixed;
+            right: -440px;
+            top: 0;
+            width: 420px;
+            height: 100vh;
+            background: #111;
+            z-index: 400;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 1px solid #222;
+        }
+        .comments-panel.open { right: 0; }
+
+        .comments-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            border-bottom: 1px solid #222;
+            flex-shrink: 0;
+        }
+        .comments-panel-header h3 { font-size: 16px; font-weight: 700; }
+
+        .close-panel-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-panel-btn:hover { background: #222; }
+
+        .comments-list-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+        }
+        .comments-list-panel::-webkit-scrollbar { width: 4px; }
+        .comments-list-panel::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+        .comment-item-panel {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+        .comment-item-panel img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .comment-item-panel .cbody { flex: 1; }
+        .comment-item-panel .cname {
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+        .comment-item-panel .ctext {
+            font-size: 14px;
+            color: #ddd;
+            margin-top: 3px;
+            line-height: 1.4;
+        }
+        .comment-item-panel .ctime {
+            font-size: 11px;
+            color: #555;
+            margin-top: 4px;
+        }
+        .no-comments {
+            text-align: center;
+            color: #555;
+            padding: 40px 0;
+            font-size: 14px;
+        }
+
+        .comment-input-panel {
+            border-top: 1px solid #222;
+            padding: 14px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .comment-input-panel input {
+            flex: 1;
+            background: #222;
+            border: none;
+            border-radius: 22px;
+            padding: 11px 16px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+        .comment-input-panel input::placeholder { color: #555; }
+        .comment-input-panel button {
+            background: none;
+            border: none;
+            color: #0095f6;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .panel-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 399;
+        }
+        .panel-backdrop.open { display: block; }
+
+        .clips-empty {
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            color: #555;
+        }
+        .clips-empty h2 { font-size: 20px; color: #888; }
+        .clips-empty p { font-size: 14px; }
+
+        .emoji-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+}
+.emoji-btn:hover { background: #222; }
+
+.clip-comment-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+}
+.clip-comment-item img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.clip-comment-body { flex: 1; }
+.clip-comment-body a {
+    font-weight: bold;
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+}
+.clip-comment-body p {
+    font-size: 14px;
+    color: #ddd;
+    margin: 2px 0 4px;
+}
+.clip-comment-actions {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    color: #aaa;
+    align-items: center;
+}
+.clip-comment-actions button {
+    background: none;
+    border: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0;
+}
+.clip-comment-actions button:hover { color: white; }
+.clip-comment-like-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #aaa;
+    font-size: 12px;
+    margin-left: auto;
+}
+.clip-comment-like-btn.liked { color: #ed4956; }
+.clip-comment-like-btn.liked svg { fill: #ed4956; stroke: #ed4956; }
+.clip-replies-list { padding-left: 20px; margin-top: 4px; }
+
+.clip-action-btn {
+    transition: transform 0.15s ease;
+}
+
+.tap-indicator {
+    transition: opacity 0.15s, transform 0.1s ease;
+}
+
+/* ── CLIP COMMENT EDIT ── */
+.clip-edit-input {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: white;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+    margin-top: 4px;
+}
+
+.g-emoji-panel {
+    position: fixed;
+    z-index: 99999;
+    width: 320px;
+    max-height: 380px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.g-emoji-search {
+    background: #262626;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    margin: 10px;
+    width: calc(100% - 20px);
+}
+.g-emoji-search::placeholder { color: #555; }
+.g-emoji-cats {
+    display: flex;
+    gap: 4px;
+    padding: 0 10px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+}
+.g-emoji-cats::-webkit-scrollbar { display: none; }
+.g-emoji-cat-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 8px;
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+.g-emoji-cat-btn:hover,
+.g-emoji-cat-btn.active { opacity: 1; background: #333; }
+.g-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    overflow-y: auto;
+    padding: 4px 8px 10px;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #333 transparent;
+}
+.g-emoji-grid::-webkit-scrollbar { width: 4px; }
+.g-emoji-grid::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+.g-emoji-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    text-align: center;
+    line-height: 1;
+}
+.g-emoji-btn:hover { background: #2a2a2a; }
+.emoji-trigger-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #aaa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: color 0.15s;
+    flex-shrink: 0;
+}
+.emoji-trigger-btn:hover { color: white; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">S</div>
+        <span class="logo-text">Servixa</span>
+    </div>
+    <div class="menu">
+        <a href="/Home/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+            </span>
+            <span class="label">Home</span>
+        </a>
+        <a href="/Search/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+            </span>
+            <span class="label">Search</span>
+        </a>
+        <a href="/Message/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                </svg>
+            </span>
+            <span class="label">Messages</span>
+        </a>
+        <a href="/Notification/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+                </svg>
+            </span>
+            <span class="label">Notifications</span>
+        </a>
+        <a href="/Wallet/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+            </span>
+            <span class="label">Wallet</span>
+        </a>
+        @if (Context.Session.GetString("UserRole") == "Artisan")
+        {
+            <a href="/Post/Create">
+                <span class="icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </span>
+                <span class="label">Create</span>
+            </a>
+        }
+        <a href="/Clips/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="23 7 16 12 23 17 23 7"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+            </span>
+            <span class="label">Clips</span>
+        </a>
+        <a href="/Job/History">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+            </span>
+            <span class="label">Job History</span>
+        </a>
+        <a href="/Profile/Index">
+            <span class="icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+            </span>
+            <span class="label">Profile</span>
+        </a>
+    </div>
+</div>
+
+
+
+<div class="clips-header">Clips</div>
+
+<!-- COMMENTS PANEL -->
+<div class="panel-backdrop" id="panelBackdrop" onclick="closeCommentPanel()"></div>
+<div class="comments-panel" id="commentsPanel">
+    <div class="comments-panel-header">
+        <h3>Comments</h3>
+        <button class="close-panel-btn" onclick="closeCommentPanel()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        </button>
+    </div>
+    <div class="comments-list-panel" id="commentsList"></div>
+    <div class="comment-input-area" style="border-top:1px solid #222; padding:12px; flex-shrink:0;">
+        <div style="display:flex;gap:8px;align-items:center;position:relative;">
+   <button type="button"
+        onclick="openEmojiPicker(this, 'commentInput')"
+        title="Emoji"
+        style="background:none;border:none;cursor:pointer;padding:6px;color:#0095f6;
+               display:flex;align-items:center;justify-content:center;
+               border-radius:50%;transition:color 0.15s;flex-shrink:0;"
+        onmouseover="this.style.color='white'"
+        onmouseout="this.style.color='#0095f6'">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
+        <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/>
+        <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/>
+    </svg>
+</button>
+    <input type="text" id="commentInput" placeholder="Add a comment..."
+           style="flex:1;background:#1a1a1a;border:none;border-radius:20px;padding:10px 14px;color:white;font-size:14px;outline:none;" />
+    <button onclick="submitComment()" style="background:none;border:none;color:#0095f6;font-weight:bold;cursor:pointer;font-size:14px;">Post</button>
+</div>
+        
+        <!-- Reply input (hidden by default) -->
+        <div id="clipReplyForm" style="display:none;margin-top:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="clipReplyInput" placeholder="Write a reply..."
+                       style="flex:1;background:#1a1a1a;border:none;border-radius:20px;padding:10px 14px;color:white;font-size:14px;outline:none;" />
+                <button onclick="submitClipReply()" style="background:none;border:none;color:#0095f6;font-weight:bold;cursor:pointer;font-size:14px;">Reply</button>
+                <button onclick="cancelClipReply()" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:14px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clips-container" id="clipsContainer">
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="clips-empty">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <h2>No Clips Yet</h2>
+            <p>Artisans haven't posted any clips yet.</p>
+        </div>
+    }
+    else
+    {
+        @for (int i = 0; i < Model.Count; i++)
+        {
+            var clip = Model[i];
+            var isLiked = clip.Likes.Any(l => l.UserId == myId);
+            var likeCount = clip.Likes.Count;
+            var commentCount = clip.Comments.Count;
+            var isSaved = savedIds.Contains(clip.Id);
+
+            <div class="clip-item" id="clip-@clip.Id" data-index="@i">
+
+                <div class="clip-inner" id="inner-@clip.Id">
+
+                    <div class="clip-bg-blur" id="bg-@clip.Id"></div>
+
+                    <video class="clip-video"
+                           id="video-@clip.Id"
+                           loop playsinline muted preload="metadata"
+                           onclick="togglePlay(@clip.Id)">
+                        <source src="@clip.VideoUrl" type="video/mp4" />
+                    </video>
+
+                    <div class="clip-overlay"></div>
+
+                    <div class="tap-indicator" id="tap-@clip.Id">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </div>
+
+                    <div class="clip-info">
+                        <div class="clip-user">
+                            <a href="/Profile/View/@clip.UserId">
+                                <img class="clip-avatar"
+                                     src="@clip.User?.ProfileImageUrl"
+                                     onerror="this.src='/images/default.png'" />
+                            </a>
+                            <a class="clip-username" href="/Profile/View/@clip.UserId">
+                                @clip.User?.Name
+                            </a>
+                        </div>
+                        @if (!string.IsNullOrEmpty(clip.Caption))
+                        {
+                            <div class="clip-caption">@clip.Caption</div>
+                        }
+                        @if (!string.IsNullOrEmpty(clip.Location))
+                        {
+                            <div class="clip-location">📍 @clip.Location</div>
+                        }
+                    </div>
+                </div>
+
+                <!-- ACTIONS COLUMN -->
+                <div class="clip-actions">
+                    <a href="/Profile/View/@clip.UserId" class="clip-action-btn">
+                        <img class="action-avatar"
+                             src="@clip.User?.ProfileImageUrl"
+                             onerror="this.src='/images/default.png'" />
+                    </a>
+
+                    <button class="clip-action-btn @(isLiked ? "liked" : "")"
+                            id="like-btn-@clip.Id"
+                            onclick="likeClip(@clip.Id, this)">
+                        <svg width="28" height="28" viewBox="0 0 24 24"
+                             fill="@(isLiked ? "#ed4956" : "none")"
+                             stroke="@(isLiked ? "#ed4956" : "white")" stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                        </svg>
+                        <span id="like-count-@clip.Id">@likeCount</span>
+                    </button>
+
+                    <button class="clip-action-btn" onclick="openCommentPanel(@clip.Id)">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                        </svg>
+                        <span id="comment-count-@clip.Id">@commentCount</span>
+                    </button>
+
+                    <button class="clip-action-btn @(isSaved ? "saved" : "")"
+                            id="save-btn-@clip.Id"
+                            onclick="saveClip(@clip.Id, this)">
+                        <svg width="28" height="28" viewBox="0 0 24 24"
+                             fill="@(isSaved ? "white" : "none")" stroke="white" stroke-width="2">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                        </svg>
+                        <span>@(isSaved ? "Saved" : "Save")</span>
+                    </button>
+
+                    <button class="mute-btn clip-action-btn" onclick="toggleMute()">
+                        <svg id="mute-icon-@clip.Id" width="18" height="18" viewBox="0 0 24 24"
+                             fill="none" stroke="white" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path id="mute-wave1-@clip.Id" d="M19.07 4.93a10 10 0 010 14.14"/>
+                            <path id="mute-wave2-@clip.Id" d="M15.54 8.46a5 5 0 010 7.07"/>
+                            <line id="mute-x1-@clip.Id" x1="23" y1="9" x2="17" y2="15" style="display:none;"/>
+                            <line id="mute-x2-@clip.Id" x1="17" y1="9" x2="23" y2="15" style="display:none;"/>
+                        </svg>
+                    </button>
+                </div>
+
+            </div>
+        }
+    }
+
+</div>
+
+<script>
+    let activePostId = null;
+    let activeReplyToCommentId = null;
+    let isMuted = sessionStorage.getItem('clipsMuted') !== 'false';
+
+    const SIDEBAR_W = 72;
+    const ACTIONS_W = 70;
+    const H_GAP = 32;
+    const V_GAP = 24;
+
+    // ── SIZE VIDEO INNER ──
+    function sizeInner(clipId) {
+        const video = document.getElementById('video-' + clipId);
+        const inner = document.getElementById('inner-' + clipId);
+        const bg    = document.getElementById('bg-'    + clipId);
+        if (!video || !inner) return;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        if (!vw || !vh) return;
+        const canvasW = window.innerWidth  - SIDEBAR_W - ACTIONS_W - H_GAP;
+        const canvasH = window.innerHeight - V_GAP;
+        const videoRatio  = vw / vh;
+        const canvasRatio = canvasW / canvasH;
+        let finalW, finalH;
+        if (videoRatio > canvasRatio) {
+            finalW = canvasW;
+            finalH = Math.round(canvasW / videoRatio);
+        } else {
+            finalH = canvasH;
+            finalW = Math.round(canvasH * videoRatio);
+        }
+        inner.style.width  = finalW + 'px';
+        inner.style.height = finalH + 'px';
+        if (bg) {
+            const trySetBg = () => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = 4; c.height = 4;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(video, 0, 0, 4, 4);
+                    bg.style.backgroundImage = 'url(' + c.toDataURL() + ')';
+                } catch(e) { bg.style.background = '#111'; }
+            };
+            if (video.readyState >= 2) trySetBg();
+            else video.addEventListener('canplay', trySetBg, { once: true });
+        }
+    }
+
+    document.querySelectorAll('.clip-video').forEach(video => {
+        const clipId = video.id.replace('video-', '');
+        if (video.readyState >= 1) sizeInner(clipId);
+        video.addEventListener('loadedmetadata', () => sizeInner(clipId));
+    });
+
+    window.addEventListener('resize', () => {
+        document.querySelectorAll('.clip-video').forEach(video => {
+            sizeInner(video.id.replace('video-', ''));
+        });
+    });
+
+    // ── AUTO-PLAY ON SCROLL ──
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target.querySelector('.clip-video');
+            if (!video) return;
+            if (entry.isIntersecting) {
+                document.querySelectorAll('.clip-video').forEach(v => { if (v !== video) v.pause(); });
+                video.muted = isMuted;
+                video.play().catch(() => {});
+            } else {
+                video.pause();
+            }
+        });
+    }, { threshold: 0.6 });
+
+    document.querySelectorAll('.clip-item').forEach(item => observer.observe(item));
+
+    // ── PLAY / PAUSE ──
+   function togglePlay(clipId) {
+    const video = document.getElementById('video-' + clipId);
+    const tap   = document.getElementById('tap-'   + clipId);
+    const svg   = tap.querySelector('svg');
+    if (video.paused) {
+        video.play();
+        svg.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+    } else {
+        video.pause();
+        svg.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+    }
+    // Scale animation on tap indicator
+    tap.style.transform = 'translate(-50%, -50%) scale(0.8)';
+    tap.classList.add('show');
+    setTimeout(() => {
+        tap.style.transform = 'translate(-50%, -50%) scale(1)';
+    }, 100);
+    setTimeout(() => tap.classList.remove('show'), 700);
+}
+
+function startClipEdit(commentId, currentText) {
+    document.getElementById('clip-ctext-' + commentId).style.display = 'none';
+    document.getElementById('clip-edit-form-' + commentId).style.display = 'block';
+    const input = document.getElementById('clip-edit-input-' + commentId);
+    input.value = currentText;
+    input.focus();
+}
+
+function cancelClipEdit(commentId) {
+    document.getElementById('clip-ctext-' + commentId).style.display = 'block';
+    document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
+}
+
+function submitClipEdit(commentId) {
+    const content = document.getElementById('clip-edit-input-' + commentId).value.trim();
+    if (!content) return;
+    fetch('/Post/EditComment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'commentId=' + commentId + '&content=' + encodeURIComponent(content)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) { alert(data.message || 'Edit failed.'); cancelClipEdit(commentId); return; }
+        const textEl = document.getElementById('clip-ctext-' + commentId);
+        textEl.innerHTML = linkifyMentions(data.content);
+        textEl.style.display = 'block';
+        const editBtn = document.getElementById('clip-edit-btn-' + commentId);
+        if (editBtn) editBtn.setAttribute('data-content', data.content);
+        document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
+        const label = document.getElementById('clip-edited-' + commentId);
+        if (label) label.style.display = 'block';
+    })
+    .catch(() => alert('Could not save edit.'));
+}
+
+function scheduleClipEditExpiry(commentId, createdAtIso) {
+    const btn = document.getElementById('clip-edit-btn-' + commentId);
+    if (!btn) return;
+    const expireAt = new Date(new Date(createdAtIso).getTime() + 15 * 60 * 1000);
+    const msLeft = expireAt - Date.now();
+    if (msLeft <= 0) { btn.remove(); return; }
+    setTimeout(() => {
+        const b = document.getElementById('clip-edit-btn-' + commentId);
+        if (b) b.remove();
+    }, msLeft);
+}
+
+    // ── MUTE — declared ONCE ──
+    const allClipIds = [@Html.Raw(string.Join(",", Model?.Select(p => p.Id) ?? new List<int>()))];
+
+    function applyMuteIcons() {
+        allClipIds.forEach(id => {
+            const x1 = document.getElementById('mute-x1-'    + id);
+            const x2 = document.getElementById('mute-x2-'    + id);
+            const w1 = document.getElementById('mute-wave1-' + id);
+            const w2 = document.getElementById('mute-wave2-' + id);
+            if (!x1) return;
+            x1.style.display = isMuted ? 'block' : 'none';
+            x2.style.display = isMuted ? 'block' : 'none';
+            if (w1) w1.style.display = isMuted ? 'none' : 'block';
+            if (w2) w2.style.display = isMuted ? 'none' : 'block';
+        });
+    }
+
+    function toggleMute() {
+    isMuted = !isMuted;
+    sessionStorage.setItem('clipsMuted', isMuted ? 'true' : 'false');
+    document.querySelectorAll('.clip-video').forEach(v => { v.muted = isMuted; });
+    applyMuteIcons();
+}
+
+    applyMuteIcons();
+
+    // ── SCROLL POSITION SAVE/RESTORE ──
+    const container = document.getElementById('clipsContainer');
+    const savedIndex = sessionStorage.getItem('lastClipIndex');
+    if (savedIndex && parseInt(savedIndex) > 0) {
+        setTimeout(() => {
+            const items  = document.querySelectorAll('.clip-item');
+            const target = items[parseInt(savedIndex)];
+            if (target) target.scrollIntoView({ behavior: 'instant' });
+        }, 300);
+    }
+    container.addEventListener('scroll', () => {
+        const items = document.querySelectorAll('.clip-item');
+        items.forEach((item, index) => {
+            const rect = item.getBoundingClientRect();
+            if (rect.top >= 0 && rect.top < window.innerHeight * 0.5) {
+                sessionStorage.setItem('lastClipIndex', index);
+            }
+        });
+    });
+
+    // ── LIKE ──
+    function likeClip(postId, btn) {
+    fetch('/Post/Like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + postId
+    })
+    .then(r => r.json())
+    .then(data => {
+        const countEl = document.getElementById('like-count-' + postId);
+        const svg = btn.querySelector('svg');
+        if (data.liked) {
+            btn.classList.add('liked');
+            svg.setAttribute('fill', '#ed4956');
+            svg.setAttribute('stroke', '#ed4956');
+            // Heart pop animation
+            btn.style.transform = 'scale(1.3)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 200);
+        } else {
+            btn.classList.remove('liked');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'white');
+        }
+        if (countEl) countEl.textContent = data.count;
+    });
+}
+
+    // ── SAVE ──
+    function saveClip(postId, btn) {
+        fetch('/Post/Save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + postId
+        })
+        .then(r => r.json())
+        .then(data => {
+            const svg   = btn.querySelector('svg');
+            const label = btn.querySelector('span');
+            if (data.saved) {
+                btn.classList.add('saved');
+                svg.setAttribute('fill', 'white');
+                if (label) label.textContent = 'Saved';
+            } else {
+                btn.classList.remove('saved');
+                svg.setAttribute('fill', 'none');
+                if (label) label.textContent = 'Save';
+            }
+        });
+    }
+
+    // ── EMOJI ──
+    function addClipEmoji(emoji) {
+        const input = document.getElementById('commentInput');
+        input.value += emoji;
+        input.focus();
+    }
+
+    // ── COMMENT LIKE ──
+    function toggleClipCommentLike(commentId, btn) {
+        fetch('/Post/LikeComment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'commentId=' + commentId
+        })
+        .then(r => r.json())
+        .then(data => {
+            const countEl = document.getElementById('clike-count-' + commentId);
+            if (data.liked) {
+    btn.classList.add('liked');
+    btn.querySelector('svg').setAttribute('fill', '#ed4956');
+    btn.querySelector('svg').setAttribute('stroke', '#ed4956');
+    // Pop animation
+    btn.style.transform = 'scale(1.4)';
+    setTimeout(() => btn.style.transform = 'scale(1)', 200);
+} else {
+    btn.classList.remove('liked');
+    btn.querySelector('svg').setAttribute('fill', 'none');
+    btn.querySelector('svg').setAttribute('stroke', 'currentColor');
+}
+            if (countEl) countEl.textContent = data.count > 0 ? data.count : '';
+        });
+    }
+
+    // ── REPLY ──
+    function showClipReplyForm(commentId, username) {
+        activeReplyToCommentId = commentId;
+        const form  = document.getElementById('clipReplyForm');
+        const input = document.getElementById('clipReplyInput');
+        form.style.display = 'block';
+       input.value = '\u0040' + username + ' ';
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    function cancelClipReply() {
+        activeReplyToCommentId = null;
+        document.getElementById('clipReplyForm').style.display = 'none';
+        document.getElementById('clipReplyInput').value = '';
+    }
+
+   function submitClipReply() {
+    if (!activePostId || !activeReplyToCommentId) return;
+    const input   = document.getElementById('clipReplyInput');
+    const content = input.value.trim();
+    if (!content) return;
+
+    fetch('/Post/Comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `postId=${activePostId}&content=${encodeURIComponent(content)}&parentCommentId=${activeReplyToCommentId}`
+    })
+    .then(r => r.json())
+    .then(data => {
+        const parentId = activeReplyToCommentId;
+        cancelClipReply();
+
+        // Find or create replies container
+        let repliesList = document.getElementById('clip-replies-' + parentId);
+        if (!repliesList) {
+            repliesList = document.createElement('div');
+            repliesList.className = 'clip-replies-list';
+            repliesList.id = 'clip-replies-' + parentId;
+            const parentItem = document.getElementById('clip-comment-' + parentId);
+            if (parentItem) {
+                // Append inside parent's cbody div
+                const cbody = parentItem.querySelector('.clip-comment-body');
+                if (cbody) cbody.appendChild(repliesList);
+                else parentItem.appendChild(repliesList);
+            } else {
+                // Fallback: append to list
+                document.getElementById('commentsList').appendChild(repliesList);
+            }
+        }
+
+        const replyEl = buildClipCommentEl(data, true, parentId);
+        repliesList.appendChild(replyEl);
+
+        // Scroll to new reply
+        replyEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        const countEl = document.getElementById('comment-count-' + activePostId);
+        if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+    })
+    .catch(() => alert('Could not post reply.'));
+}
+
+    // ── BUILD COMMENT ELEMENT ──
+   function buildClipCommentEl(data, isReply, parentId) {
+    const div = document.createElement('div');
+    div.className = 'clip-comment-item';
+    div.id = 'clip-comment-' + data.id;
+
+    const avatarSize = isReply ? 'width:26px;height:26px;' : 'width:32px;height:32px;';
+    const replyTarget = isReply ? parentId : data.id;
+    const userName = data.userName || data.userHandle || '';
+    const canEdit = data.isOwn === true || data.isOwn === 'true';
+
+    div.innerHTML =
+        '<a href="/Profile/View/' + data.userId + '">' +
+            '<img src="' + (data.userAvatar || '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="' + avatarSize + 'border-radius:50%;object-fit:cover;flex-shrink:0;" />' +
+        '</a>' +
+        '<div class="clip-comment-body" style="flex:1;">' +
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
+                '<div style="flex:1;">' +
+                    '<a href="/Profile/View/' + data.userId + '" style="color:white;text-decoration:none;font-weight:700;">' + escHtml(userName) + '</a>' +
+                    '<p id="clip-ctext-' + data.id + '">' + linkifyMentions(data.content) + '</p>' +
+                    '<span id="clip-edited-' + data.id + '" style="display:none;font-size:11px;color:#888;font-style:italic;">Edited</span>' +
+                '</div>' +
+                '<button class="clip-comment-like-btn" id="clike-btn-' + data.id + '" onclick="toggleClipCommentLike(' + data.id + ', this)">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
+                    '<span id="clike-count-' + data.id + '"></span>' +
+                '</button>' +
+            '</div>' +
+            '<div class="clip-comment-actions" id="clip-actions-' + data.id + '">' +
+                '<span style="font-size:11px;color:#888;">just now</span>' +
+                (canEdit ? '<button id="clip-edit-btn-' + data.id + '" onclick="startClipEdit(' + data.id + ', this.getAttribute(\'data-content\'))" data-content="' + escAttr(data.content) + '">Edit</button>' : '') +
+                '<button onclick="showClipReplyForm(' + replyTarget + ', \'' + escAttr(userName) + '\')">Reply</button>' +
+            '</div>' +
+            '<div id="clip-edit-form-' + data.id + '" style="display:none;">' +
+                '<input class="clip-edit-input" id="clip-edit-input-' + data.id + '" value="' + escAttr(data.content) + '" />' +
+                '<div style="display:flex;gap:8px;margin-top:4px;">' +
+                    '<button onclick="submitClipEdit(' + data.id + ')" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>' +
+                    '<button onclick="cancelClipEdit(' + data.id + ')" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="clip-replies-list" id="clip-replies-' + data.id + '"></div>' +
+        '</div>';
+
+    if (canEdit && data.createdAt) {
+        scheduleClipEditExpiry(data.id, data.createdAt);
+    }
+    return div;
+}
+
+    // ── OPEN COMMENT PANEL ──
+    function openCommentPanel(postId) {
+        activePostId = postId;
+        const panel    = document.getElementById('commentsPanel');
+        const backdrop = document.getElementById('panelBackdrop');
+        const list     = document.getElementById('commentsList');
+        panel.classList.add('open');
+        backdrop.classList.add('open');
+        list.innerHTML = '<div style="text-align:center;color:#555;padding:30px;font-size:14px;">Loading...</div>';
+
+        fetch('/Post/GetComments?postId=' + postId)
+            .then(r => r.json())
+          .then(comments => {
+    if (!comments.length) {
+        list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;font-size:14px;">No comments yet. Be the first!</div>';
+        return;
+    }
+    list.innerHTML = '';
+    comments.forEach(c => {
+        // Build parent comment
+        const commentDiv = document.createElement('div');
+        commentDiv.className = 'clip-comment-item';
+        commentDiv.id = 'clip-comment-' + c.id;
+        commentDiv.innerHTML = `
+            <a href="/Profile/View/${c.userId}">
+                <img src="${c.userAvatar || '/images/default.png'}"
+                     onerror="this.src='/images/default.png'" />
+            </a>
+            <div class="clip-comment-body" style="flex:1;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                    <div style="flex:1;">
+                        <a href="/Profile/View/${c.userId}" style="color:white;text-decoration:none;font-weight:700;">${escHtml(c.userName)}</a>
+                       <p>${linkifyMentions(c.content)}</p>
+                    </div>
+                    <button class="clip-comment-like-btn" id="clike-btn-${c.id}"
+                            onclick="toggleClipCommentLike(${c.id}, this)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/>
+                        </svg>
+                        <span id="clike-count-${c.id}">${c.likeCount > 0 ? c.likeCount : ''}</span>
+                    </button>
+                </div>
+                <div class="clip-comment-actions">
+                    <span style="font-size:11px;color:#888;">${formatTime(c.createdAt)}</span>
+                    <button onclick="showClipReplyForm(${c.id}, '${escAttr(c.userHandle || c.userName)}')">Reply</button>
+                </div>
+                <div class="clip-replies-list" id="clip-replies-${c.id}"></div>
+            </div>`;
+        list.appendChild(commentDiv);
+
+        // Build replies nested under this comment
+       if (c.replies && c.replies.length > 0) {
+    const repliesContainer = document.getElementById('clip-replies-' + c.id);
+
+    // Toggle button
+    const toggleBtn = document.createElement('div');
+    toggleBtn.style.cssText = 'padding:4px 0 6px 0; color:#aaa; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;';
+    toggleBtn.innerHTML = '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> View all ' + c.replies.length + ' repl' + (c.replies.length === 1 ? 'y' : 'ies');
+    repliesContainer.appendChild(toggleBtn);
+
+    // Replies wrapper (hidden)
+    const repliesWrapper = document.createElement('div');
+    repliesWrapper.style.display = 'none';
+    repliesContainer.appendChild(repliesWrapper);
+
+    let expanded = false;
+    toggleBtn.addEventListener('click', function() {
+        expanded = !expanded;
+        repliesWrapper.style.display = expanded ? 'block' : 'none';
+        toggleBtn.innerHTML = expanded
+            ? '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> Hide all replies'
+            : '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> View all ' + c.replies.length + ' repl' + (c.replies.length === 1 ? 'y' : 'ies');
+    });
+
+    c.replies.forEach(r => {
+        const replyDiv = document.createElement('div');
+        replyDiv.className = 'clip-comment-item';
+        replyDiv.id = 'clip-comment-' + r.id;
+        replyDiv.innerHTML =
+            '<a href="/Profile/View/' + r.userId + '">' +
+                '<img src="' + (r.userAvatar || '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="width:26px;height:26px;" />' +
+            '</a>' +
+            '<div class="clip-comment-body" style="flex:1;">' +
+                '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
+                    '<div style="flex:1;">' +
+                        '<a href="/Profile/View/' + r.userId + '" style="color:white;text-decoration:none;font-weight:700;">' + escHtml(r.userName) + '</a>' +
+                        '<p>' + linkifyMentions(r.content) + '</p>' +
+                    '</div>' +
+                    '<button class="clip-comment-like-btn" id="clike-btn-' + r.id + '" onclick="toggleClipCommentLike(' + r.id + ', this)">' +
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
+                        '<span id="clike-count-' + r.id + '">' + (r.likeCount > 0 ? r.likeCount : '') + '</span>' +
+                    '</button>' +
+                '</div>' +
+                '<div class="clip-comment-actions">' +
+                    '<span style="font-size:11px;color:#888;">' + formatTime(r.createdAt) + '</span>' +
+                    '<button onclick="showClipReplyForm(' + c.id + ', \'' + escAttr(r.userHandle || r.userName) + '\')">Reply</button>' +
+                '</div>' +
+            '</div>';
+        repliesWrapper.appendChild(replyDiv);
+    });
+}
+    });
+})
+            .catch(() => { list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;">Could not load comments.</div>'; });
+    }
+
+    function closeCommentPanel() {
+        document.getElementById('commentsPanel').classList.remove('open');
+        document.getElementById('panelBackdrop').classList.remove('open');
+        document.getElementById('commentInput').value = '';
+        cancelClipReply();
+        activePostId = null;
+    }
+
+    // ── POST COMMENT ──
+    function submitComment() {
+        if (!activePostId) return;
+        const input   = document.getElementById('commentInput');
+        const content = input.value.trim();
+        if (!content) return;
+
+        fetch('/Post/Comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + activePostId + '&content=' + encodeURIComponent(content)
+        })
+        .then(r => r.json())
+        .then(data => {
+            input.value = '';
+            const list = document.getElementById('commentsList');
+            const noComment = list.querySelector('[style*="No comments"]');
+            if (noComment) noComment.remove();
+            list.appendChild(buildClipCommentEl(data, false, null));
+            list.scrollTop = list.scrollHeight;
+            const countEl = document.getElementById('comment-count-' + activePostId);
+            if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+        })
+        .catch(() => alert('Could not post comment.'));
+    }
+
+    document.getElementById('commentInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') submitComment();
+    });
+    document.getElementById('clipReplyInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') submitClipReply();
+    });
+
+    function escHtml(str) {
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function escAttr(str) {
+        return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function formatTime(iso) {
+        const d    = new Date(iso);
+        const now  = new Date();
+        const mins = Math.floor((now - d) / 60000);
+        if (mins < 1)  return 'just now';
+        if (mins < 60) return mins + 'm ago';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24)  return hrs + 'h ago';
+        return Math.floor(hrs / 24) + 'd ago';
+    }
+
+  function linkifyMentions(text) {
+    const escaped = escHtml(text);
+    const atSign = String.fromCharCode(64);
+    const pattern = new RegExp(atSign + '([A-Za-z0-9_]+)', 'g');
+    return escaped.replace(pattern, function(match, username) {
+        return '<a href="/Profile/Search/' + username + '" style="color:#0095f6;font-weight:600;text-decoration:none;">' + atSign + username + '</a>';
+    });
+}
+
+function startClipEdit(commentId, currentText) {
+    document.getElementById('clip-comment-text-' + commentId).style.display = 'none';
+    document.getElementById('clip-edit-form-' + commentId).style.display = 'block';
+    const input = document.getElementById('clip-edit-input-' + commentId);
+    input.value = currentText;
+    input.focus();
+}
+
+function cancelClipEdit(commentId) {
+    document.getElementById('clip-comment-text-' + commentId).style.display = 'block';
+    document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
+}
+
+function submitClipEdit(commentId) {
+    const content = document.getElementById('clip-edit-input-' + commentId).value.trim();
+    if (!content) return;
+
+    fetch('/Post/EditComment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'commentId=' + commentId + '&content=' + encodeURIComponent(content)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) { alert(data.message || 'Edit failed.'); cancelClipEdit(commentId); return; }
+        const textEl = document.getElementById('clip-comment-text-' + commentId);
+        textEl.textContent = data.content;
+        textEl.style.display = 'block';
+        const editBtn = document.getElementById('clip-edit-btn-' + commentId);
+        if (editBtn) editBtn.setAttribute('data-content', data.content);
+        document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
+        const label = document.getElementById('clip-edited-label-' + commentId);
+        if (label) label.style.display = 'block';
+    })
+    .catch(() => alert('Could not save edit.'));
+}
+
+function scheduleClipEditExpiry(commentId, createdAtIso) {
+    const btn = document.getElementById('clip-edit-btn-' + commentId);
+    if (!btn) return;
+    const msLeft = new Date(createdAtIso).getTime() + 15 * 60 * 1000 - Date.now();
+    if (msLeft <= 0) { btn.remove(); return; }
+    setTimeout(() => {
+        const b = document.getElementById('clip-edit-btn-' + commentId);
+        if (b) b.remove();
+    }, msLeft);
+}
+
+function escAttr(str) {
+    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ── SELF-CONTAINED EMOJI PICKER FOR CLIPS ──
+(function() {
+    var EMOJIS = {
+        'Smileys': ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👻','👽','👾','🤖'],
+        'Gestures': ['👋','🤚','🖐','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','💪','🦾'],
+        'Hearts': ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝'],
+        'Animals': ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🦋','🐌','🐞','🐜','🐢','🐍','🦎','🐙','🦑','🦐','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈'],
+        'Food': ['🍎','🍊','🍋','🍇','🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🍆','🥕','🌽','🌶','🍄','🥜','🍞','🥐','🥚','🍳','🥞','🧇','🥓','🍔','🍟','🍕','🌮','🌯','🍜','🍣','🍱','🍦','🍧','🍨','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🍵','🧃','🥤','🍺','🍻'],
+        'Symbols': ['❤️','🔥','⭐','🌟','✨','💥','💯','🎉','🎊','✅','❌','⚠️','🚫','💰','🏆','🥇','🎵','🎶','🔔','💬','💭','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔶','🔷','🔸','🔹']
+    };
+
+    var activePanel = null;
+    var activeInput = null;
+    var currentCat = 'Smileys';
+
+    window.openEmojiPicker = function(triggerBtn, inputId) {
+        if (activePanel) {
+            activePanel.remove();
+            activePanel = null;
+            if (activeInput === inputId) { activeInput = null; return; }
+        }
+
+        activeInput = inputId;
+        var input = document.getElementById(inputId);
+        if (!input) return;
+
+        var panel = document.createElement('div');
+        panel.className = 'g-emoji-panel';
+
+        var rect = triggerBtn.getBoundingClientRect();
+        var panelH = 380;
+        var panelW = 320;
+        var top = rect.top - panelH - 8;
+        if (top < 8) top = rect.bottom + 8;
+        var left = rect.left;
+        if (left + panelW > window.innerWidth - 8) left = window.innerWidth - panelW - 8;
+        if (left < 8) left = 8;
+        panel.style.top = top + 'px';
+        panel.style.left = left + 'px';
+
+        var search = document.createElement('input');
+        search.className = 'g-emoji-search';
+        search.placeholder = 'Search emoji...';
+        panel.appendChild(search);
+
+        var cats = document.createElement('div');
+        cats.className = 'g-emoji-cats';
+        Object.keys(EMOJIS).forEach(function(cat) {
+            var btn = document.createElement('button');
+            btn.className = 'g-emoji-cat-btn' + (cat === currentCat ? ' active' : '');
+            btn.textContent = EMOJIS[cat][0];
+            btn.title = cat;
+            btn.type = 'button';
+            btn.onclick = function() {
+                currentCat = cat;
+                cats.querySelectorAll('.g-emoji-cat-btn').forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                search.value = '';
+                renderGrid('');
+            };
+            cats.appendChild(btn);
+        });
+        panel.appendChild(cats);
+
+        var grid = document.createElement('div');
+        grid.className = 'g-emoji-grid';
+        panel.appendChild(grid);
+
+        function renderGrid(q) {
+            grid.innerHTML = '';
+            var list = q
+                ? Object.values(EMOJIS).flat().filter(function(e) { return e.includes(q); })
+                : EMOJIS[currentCat];
+            list.forEach(function(em) {
+                var b = document.createElement('button');
+                b.className = 'g-emoji-btn';
+                b.textContent = em;
+                b.type = 'button';
+                b.onclick = function() {
+                    var el = document.getElementById(activeInput);
+                    if (!el) return;
+                    var s = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+                    var e2 = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+                    el.value = el.value.slice(0, s) + em + el.value.slice(e2);
+                    el.focus();
+                    el.setSelectionRange(s + em.length, s + em.length);
+                    el.dispatchEvent(new Event('input'));
+                };
+                grid.appendChild(b);
+            });
+        }
+
+        search.oninput = function() { renderGrid(search.value); };
+        renderGrid('');
+
+        document.body.appendChild(panel);
+        activePanel = panel;
+
+        setTimeout(function() {
+            document.addEventListener('click', outsideClick);
+        }, 10);
+    };
+
+    function outsideClick(e) {
+        if (activePanel && !activePanel.contains(e.target)) {
+            activePanel.remove();
+            activePanel = null;
+            activeInput = null;
+            document.removeEventListener('click', outsideClick);
+        }
+    }
+})();
+</script>
+
+</body>
+</html>

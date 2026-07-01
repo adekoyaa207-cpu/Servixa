@@ -1,0 +1,734 @@
+﻿@model Servixa.Models.Data.User
+@{
+    ViewData["Title"] = Model.Name;
+    var isOwn = (bool)(ViewBag.IsOwnProfile ?? false);
+    var posts = ViewBag.Posts as List<Servixa.Models.Data.Post> ?? new();
+    var likedPosts = ViewBag.LikedVideos as List<Servixa.Models.Data.Post> ?? new();
+    var savedPosts = ViewBag.SavedItems as List<Servixa.Models.Data.Post> ?? new();
+    var taggedPosts = ViewBag.TaggedItems as List<Servixa.Models.Data.Post> ?? new();
+    var reviews = ViewBag.Reviews as List<Servixa.Models.Data.Rating> ?? new();
+    double artisanRating = ViewBag.ArtisanRating ?? 0;
+    int ratingCount = ViewBag.RatingCount ?? 0;
+    bool canRate = ViewBag.CanRate ?? false;
+
+    Func<string, string> renderCaption = (caption) =>
+{
+    if (string.IsNullOrEmpty(caption)) return "";
+    var escaped = System.Net.WebUtility.HtmlEncode(caption);
+    return System.Text.RegularExpressions.Regex.Replace(
+        escaped,
+        "@(\\w+)",
+        m => "<a href=\"/Profile/Search/" + m.Groups[1].Value +
+             "\" style=\"color:#0095f6; font-weight:600; text-decoration:none;\">@" +
+             m.Groups[1].Value + "</a>"
+    );
+};
+}
+
+
+
+<style>
+    * { box-sizing: border-box; }
+    .profile-wrapper { width: 100%; max-width: 935px; margin: 0 auto; padding: 30px 0 0; }
+    .profile-top { display: flex; flex-direction: row; align-items: center; gap: 0; margin-bottom: 20px; padding: 0 16px; max-width: 700px; margin-left: auto; margin-right: auto; }
+    .avatar-column { width: 200px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+    .avatar-wrap { width: 150px; height: 150px; border-radius: 50%; background: #262626; position: relative; overflow: hidden; flex-shrink: 0; display: block; }
+    .avatar-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: block; position: relative; }
+    .avatar-inner img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .avatar-default { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #262626; border-radius: 50%; }
+    .avatar-default svg { width: 60%; height: 60%; fill: #555; }
+    .avatar-overlay { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; font-size: 12px; color: white; font-weight: 600; cursor: pointer; }
+    .avatar-inner:hover .avatar-overlay { opacity: 1; }
+    .profile-info { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .profile-username { font-size: 20px; font-weight: 300; color: #f5f5f5; margin: 0; letter-spacing: 0.3px; }
+    .profile-role-label { font-size: 14px; color: #f5f5f5; font-weight: 600; }
+    .profile-stats { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }B
+    .stat { color: #f5f5f5; font-size: 15px; padding-right: 0; white-space: nowrap; }
+    .stat strong { font-weight: 700; margin-right: 4px; }
+    .profile-skill { font-size: 14px; color: #a8a8a8; }
+    .profile-location { font-size: 14px; color: #0095f6; }
+    .profile-buttons-row { display: flex; gap: 8px; padding: 0 16px; margin-bottom: 16px; width: 100%; max-width: 700px; margin-left: auto; margin-right: auto; }
+    .btn-ig { flex: 1; height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: #363636; color: #f5f5f5; transition: background 0.15s; }
+    .btn-ig:hover { background: #444; color: #f5f5f5; }
+    .btn-ig-blue { background: #0095f6; color: white; border: none; }
+    .btn-ig-blue:hover { background: #1877f2; color: white; }
+    .highlights-row { display: flex; gap: 20px; padding: 16px 16px 12px; max-width: 700px; margin-left: auto; margin-right: auto; overflow-x: auto; scrollbar-width: none; }
+    .highlights-row::-webkit-scrollbar { display: none; }
+    .highlight-item { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+    .highlight-add { width: 62px; height: 62px; border-radius: 50%; border: 2px solid #363636; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; }
+    .highlight-add:hover { border-color: #555; }
+    .highlight-label { font-size: 12px; color: #a8a8a8; }
+    .profile-tabs { display: flex; justify-content: center; gap: 0; width: 100%; border-top: 1px solid #262626; margin-top: 16px; margin-bottom: 0; }
+    .tab-btn { flex: 1; padding: 14px 0; color: #a8a8a8; background: none; border: none; border-top: 2px solid transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: -2px; transition: color 0.15s; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+    .tab-btn svg { stroke: #a8a8a8; transition: stroke 0.15s; width: 24px; height: 24px; }
+    .tab-btn.active { border-top-color: white; color: white; }
+    .tab-btn.active svg { stroke: white; }
+    .posts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 0; padding-top: 0; }
+    .post-thumb-wrap { aspect-ratio: 1 / 1; overflow: hidden; background: #111; cursor: pointer; position: relative; display: block; }
+    .post-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.15s; }
+    .post-thumb-wrap:hover img { opacity: 0.75; }
+    .no-posts { text-align: center; color: #a8a8a8; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .empty-circle { width: 62px; height: 62px; border-radius: 50%; border: 2px solid #555; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .empty-title { font-size: 22px; font-weight: 700; color: #fff; }
+    .empty-sub { font-size: 14px; color: #a8a8a8; max-width: 260px; line-height: 1.5; }
+    .rating-stars { color: #f5c518; font-size: 14px; }
+    .reviews-dropdown { display: none; position: absolute; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 12px; width: 300px; z-index: 99; margin-top: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.7); left: 0; }
+    .review-card { background: #262626; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+    .review-card:last-child { margin-bottom: 0; }
+    .review-text { font-size: 13px; color: #ddd; margin-top: 4px; }
+    .review-date { font-size: 11px; color: #555; margin-top: 4px; }
+    .rate-form { background: #111; border-radius: 12px; padding: 20px; margin: 20px 16px; border: 1px solid #262626; }
+    .rate-form h3 { font-size: 16px; font-weight: 600; margin-bottom: 14px; color: white; }
+    .star-picker { display: flex; gap: 8px; font-size: 32px; cursor: pointer; margin-bottom: 14px; }
+    .star-picker span { color: #333; transition: color 0.15s; }
+    .star-picker span.active { color: #f5c518; }
+    .review-input { width: 100%; background: #1a1a1a; border: 1px solid #363636; border-radius: 8px; padding: 10px 14px; color: white; font-size: 14px; outline: none; resize: none; margin-bottom: 12px; }
+    .review-input:focus { border-color: #0095f6; }
+    .btn-submit { width: 100%; padding: 10px; background: #0095f6; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-submit:hover { background: #1877f2; }
+    .success-msg { background: #002200; border: 1px solid #00c853; border-radius: 8px; padding: 10px 14px; color: #00c853; font-size: 13px; margin: 0 16px 16px; }
+    .error-msg { background: #2a0000; border: 1px solid #ff4444; border-radius: 8px; padding: 10px 14px; color: #ff6666; font-size: 13px; margin: 0 16px 16px; }
+</style>
+
+<div class="profile-wrapper">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="success-msg">✅ @TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="error-msg">⚠️ @TempData["Error"]</div>
+    }
+
+    <div class="profile-top">
+        <div class="avatar-column">
+            @if (isOwn)
+            {
+                <form method="post" action="/Profile/UploadAvatar" enctype="multipart/form-data">
+                    <label style="display:block; width:150px; height:150px; border-radius:50%; cursor:pointer;">
+                        <span class="avatar-wrap">
+                            <span class="avatar-inner">
+                                @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                                {
+                                    <img src="@Model.ProfileImageUrl" alt="Avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                                    <span class="avatar-default" style="display:none;">
+                                        <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="avatar-default">
+                                        <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                                    </span>
+                                }
+                                <span class="avatar-overlay">Change</span>
+                            </span>
+                        </span>
+                        <input type="file" name="avatar" accept="image/*" style="display:none;" onchange="this.form.submit()" />
+                    </label>
+                </form>
+            }
+            else
+            {
+                <span class="avatar-wrap">
+                    <span class="avatar-inner">
+                        @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                        {
+                            <img src="@Model.ProfileImageUrl" alt="Avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                            <span class="avatar-default" style="display:none;">
+                                <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="avatar-default">
+                                <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            </span>
+                        }
+                    </span>
+                </span>
+            }
+        </div>
+
+       <div class="profile-info">
+
+    <div style="display:flex; align-items:center; gap:6px;">
+        <h2 class="profile-username">@Model.Name</h2>
+        @{
+            bool isVerified = Model.IsVerified && Model.VerifiedUntil.HasValue && Model.VerifiedUntil.Value > DateTime.Now;
+        }
+        @if (isVerified)
+        {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#0095f6" title="Verified">
+                <path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z"/>
+                <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Username))
+    {
+        <div id="usernameTag" onclick="copyUsername()"
+             style="font-size:14px; color:#a8a8a8; cursor:pointer; display:inline-flex; align-items:center; gap:6px; width:fit-content;"
+             title="Click to copy">
+            @@@Model.Username
+            <span id="copiedLabel" style="display:none; color:#00c853; font-size:12px; font-weight:600;">Username copied</span>
+        </div>
+    }
+
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="profile-role-label">@(Model.Role == "Artisan" ? "Artisan" : "Customer")</div>
+        @if (Model.Role == "Artisan" && !string.IsNullOrEmpty(Model.Skill))
+        {
+            <div style="background:#1a1a1a; border:1px solid #262626; border-radius:20px;
+                        padding:3px 12px; font-size:12px; color:#0095f6; font-weight:600;">
+                @Model.Skill
+            </div>
+        }
+        @if (Model.Role == "Artisan" && (!string.IsNullOrEmpty(Model.Area) || !string.IsNullOrEmpty(Model.LGA)))
+        {
+            <div style="font-size:13px; color:#0095f6;">
+                📍 @Model.Area@(!string.IsNullOrEmpty(Model.Area) && !string.IsNullOrEmpty(Model.LGA) ? ", " : "")@Model.LGA@(!string.IsNullOrEmpty(Model.State) ? ", " + Model.State : "")
+            </div>
+        }
+    </div>
+
+    @if (Model.Role == "Artisan")
+    {
+        <div class="profile-stats">
+            <div class="stat"><strong>@posts.Count</strong> posts</div>
+            <div class="stat"><strong>@Model.TrustScore</strong> trust score</div>
+            @if (artisanRating > 0)
+            {
+                <div class="stat" style="position:relative;">
+                    <span style="color:#f5c518; cursor:pointer; font-weight:600;" onclick="toggleReviews()">
+                        @for (int i = 1; i <= 5; i++) { @(i <= Math.Round(artisanRating) ? "★" : "☆") }
+                        @artisanRating
+                    </span>
+                    <span style="cursor:pointer; color:#0095f6; font-size:13px;" onclick="toggleReviews()">
+                        (@ratingCount) <span id="reviewArrow">▼</span>
+                    </span>
+                    @if (reviews.Any())
+                    {
+                        <div id="reviewsList" class="reviews-dropdown">
+                            @foreach (var r in reviews)
+                            {
+                                <div class="review-card">
+                                    <div class="rating-stars">
+                                        @for (int i = 1; i <= 5; i++) { @(i <= r.Stars ? "★" : "☆") }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(r.Review))
+                                    {
+                                        <div class="review-text">@r.Review</div>
+                                    }
+                                    <div class="review-date">@r.CreatedAt.ToString("MMM dd, yyyy")</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Bio))
+    {
+        <div style="font-size:14px; color:#f5f5f5; line-height:1.5;">@Model.Bio</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.Website))
+    {
+        <div style="font-size:14px;">
+            <a href="@Model.Website" style="color:#0095f6;" target="_blank">@Model.Website</a>
+        </div>
+    }
+</div>
+</div>
+
+    @if (isOwn)
+    {
+        <div class="profile-buttons-row">
+            <a class="btn-ig" href="/Profile/Edit">Edit profile</a>
+            <a class="btn-ig" href="#">View archive</a>
+        </div>
+    }
+    else
+    {
+        <div class="profile-buttons-row">
+            <a class="btn-ig btn-ig-blue" href="/Message/Chat/@Model.Id">Message</a>
+            @if (Model.Role == "Artisan")
+            {
+                <a class="btn-ig" href="/Booking/Create/@Model.Id">Book</a>
+            }
+        </div>
+    }
+
+    @if (isOwn && Model.Role == "Artisan")
+    {
+        <div class="highlights-row">
+            <div class="highlight-item">
+                <div class="highlight-add">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+                <span class="highlight-label">New</span>
+            </div>
+        </div>
+    }
+
+    @* ===== ARTISAN TABS ===== *@
+    @if (Model.Role == "Artisan")
+    {
+        <div class="profile-tabs">
+            <button class="tab-btn active" onclick="showTab('posts', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('reels', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+                    <line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/>
+                    <line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/>
+                    <line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/>
+                    <line x1="17" y1="7" x2="22" y2="7"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('artisan-saved', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('artisan-tagged', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('artisan-liked', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+            </button>
+            @if (!isOwn && canRate)
+            {
+                <button class="tab-btn" onclick="showTab('rate', this)"
+                        style="color:#f5c518; border-top-color: transparent;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                    Rate
+                </button>
+            }
+        </div>
+
+        <div id="tab-posts" style="display:block;">
+            @if (posts.Any())
+            {
+                <div class="posts-grid">
+                    @foreach (var post in posts)
+                    {
+                       <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl" style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-posts">
+    <div class="empty-circle">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+    </div>
+    <div class="empty-title">No posts yet</div>
+    <div class="empty-sub">When you share photos, they will appear here.</div>
+</div>
+            }
+        </div>
+
+        <div id="tab-reels" style="display:none;">
+    @{
+        var clipPosts = posts.Where(p => !string.IsNullOrEmpty(p.VideoUrl)).ToList();
+    }
+    @if (clipPosts.Any())
+    {
+        <div class="posts-grid">
+            @foreach (var clip in clipPosts)
+            {
+                <a class="post-thumb-wrap" href="/Clips/Index">
+                    <video style="width:100%;height:100%;object-fit:cover;pointer-events:none;"
+                           preload="metadata">
+                        <source src="@clip.VideoUrl" type="video/mp4" />
+                    </video>
+                    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+                                background:rgba(0,0,0,0.5);border-radius:50%;width:32px;height:32px;
+                                display:flex;align-items:center;justify-content:center;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="white">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="no-posts">
+            <div class="empty-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="23 7 16 12 23 17 23 7"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+            </div>
+            <div class="empty-title">No Clips yet</div>
+            <div class="empty-sub">Videos you post will appear here.</div>
+        </div>
+    }
+</div>
+
+        <div id="tab-artisan-saved" style="display:none;">
+            @if (savedPosts.Any())
+            {
+                <div class="posts-grid">
+                    @foreach (var post in savedPosts)
+                    {
+                        <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-posts">
+                    <div class="empty-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                        </svg>
+                    </div>
+                    <div class="empty-title">No saved posts yet</div>
+                </div>
+            }
+        </div>
+
+        <div id="tab-artisan-tagged" style="display:none;">
+    @if (taggedPosts.Any())
+    {
+        <div class="posts-grid">
+            @foreach (var post in taggedPosts)
+            {
+                <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="no-posts">
+            <div class="empty-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+            </div>
+            <div class="empty-title">No tagged posts yet</div>
+        </div>
+    }
+</div>
+
+        <div id="tab-artisan-liked" style="display:none;">
+            @if (likedPosts.Any())
+            {
+                <div class="posts-grid">
+                    @foreach (var post in likedPosts)
+                    {
+                        <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-posts">
+                    <div class="empty-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                        </svg>
+                    </div>
+                    <div class="empty-title">No liked posts yet</div>
+                </div>
+            }
+        </div>
+
+        <div id="tab-rate" style="display:none;">
+            @if (canRate)
+            {
+                <div class="rate-form">
+                    <h3>Rate @Model.Name</h3>
+                    <form method="post" action="/Profile/RateArtisan">
+                        <input type="hidden" name="artisanId" value="@Model.Id" />
+                        <div class="star-picker" id="starPicker">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <span data-val="@i">☆</span>
+                            }
+                        </div>
+                        <input type="hidden" name="stars" id="starsInput" value="0" />
+                        <textarea class="review-input" name="review"
+                                  placeholder="Leave a review (optional)" rows="3"></textarea>
+                        <button type="submit" class="btn-submit"
+                                onclick="return parseInt(document.getElementById('starsInput').value) > 0 || alert('Please select a star rating.')">
+                            Submit Rating
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+
+    }
+
+    @* ===== CUSTOMER TABS ===== *@
+    @if (Model.Role == "Customer")
+    {
+        <div class="profile-tabs">
+            <button class="tab-btn active" onclick="showTab('liked', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('saved', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+            </button>
+            <button class="tab-btn" onclick="showTab('tagged', this)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="tab-liked" style="display:block;">
+            @if (likedPosts.Any())
+            {
+                <div class="posts-grid">
+                    @foreach (var post in likedPosts)
+                    {
+                        <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-posts">
+                    <div class="empty-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                        </svg>
+                    </div>
+                    <div class="empty-title">No liked posts yet</div>
+                </div>
+            }
+        </div>
+
+        <div id="tab-saved" style="display:none;">
+            @if (savedPosts.Any())
+            {
+                <div class="posts-grid">
+                    @foreach (var post in savedPosts)
+                    {
+                        <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-posts">
+                    <div class="empty-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                        </svg>
+                    </div>
+                    <div class="empty-title">No saved posts yet</div>
+                </div>
+            }
+        </div>
+
+        <div id="tab-tagged" style="display:none;">
+    @if (taggedPosts.Any())
+    {
+        <div class="posts-grid">
+            @foreach (var post in taggedPosts)
+            {
+                <a class="post-thumb-wrap" href="/Post/Detail/@post.Id">
+    @if (!string.IsNullOrEmpty(post.VideoUrl))
+    {
+        <video src="@post.VideoUrl"
+               style="width:100%;height:100%;object-fit:cover;"
+               preload="metadata" muted playsinline></video>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);
+                    border-radius:4px;padding:2px 6px;font-size:11px;color:white;">▶</div>
+    }
+    else
+    {
+        <img src="@post.ImageUrl" alt="Post" />
+    }
+</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="no-posts">
+            <div class="empty-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+            </div>
+            <div class="empty-title">No tagged posts yet</div>
+        </div>
+    }
+</div>
+    }
+
+</div>
+
+<script>
+    function showTab(name, btn) {
+        document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).style.display = 'block';
+        btn.classList.add('active');
+    }
+
+
+
+    function toggleReviews() {
+        const list = document.getElementById('reviewsList');
+        const arrow = document.getElementById('reviewArrow');
+        if (!list) return;
+        if (list.style.display === 'none' || !list.style.display) {
+            list.style.display = 'block';
+            if (arrow) arrow.textContent = '▲';
+        } else {
+            list.style.display = 'none';
+            if (arrow) arrow.textContent = '▼';
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        const list = document.getElementById('reviewsList');
+        if (list && !list.contains(e.target) && !e.target.closest('.stat')) {
+            list.style.display = 'none';
+            const arrow = document.getElementById('reviewArrow');
+            if (arrow) arrow.textContent = '▼';
+        }
+    });
+
+    const stars = document.querySelectorAll('#starPicker span');
+    const starsInput = document.getElementById('starsInput');
+    if (stars.length) {
+        stars.forEach(star => {
+            star.addEventListener('click', () => {
+                const val = parseInt(star.dataset.val);
+                starsInput.value = val;
+                stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= val));
+            });
+            star.addEventListener('mouseover', () => {
+                const val = parseInt(star.dataset.val);
+                stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= val));
+            });
+            star.addEventListener('mouseout', () => {
+                const current = parseInt(starsInput.value);
+                stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= current));
+            });
+        });
+    }
+    function copyUsername() {
+   const username = "@Model.Username";
+navigator.clipboard.writeText("@@" + username).then(() => {
+        const label = document.getElementById('copiedLabel');
+        if (label) {
+            label.style.display = 'inline';
+            setTimeout(() => { label.style.display = 'none'; }, 1500);
+        }
+    });
+}
+</script>

@@ -1,0 +1,66 @@
+﻿@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Disputes";
+    var disputes = ViewBag.Disputes as List<Servixa.Models.Data.Dispute> ?? new();
+}
+
+<style>
+    .dispute-card {
+        background: #111;
+        border-left: 4px solid #f5a623;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 10px;
+    }
+    .dispute-card.Resolved { border-left-color: #00c853; }
+    .dispute-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .dispute-id { font-size: 15px; font-weight: bold; }
+    .dispute-status { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 20px; }
+    .status-Open     { background:#3a2a00; color:#f5a623; }
+    .status-Resolved { background:#002200; color:#00c853; }
+    .dispute-reason { font-size: 13px; color: #ddd; margin-bottom: 8px; }
+    .dispute-meta { font-size: 12px; color: #555; }
+    .btn { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
+    .btn-green { background:#00c853; color:white; }
+    .btn-red   { background:#ff4444; color:white; }
+    .btn-blue  { background:#0095f6; color:white; }
+    .action-btns { display:flex; gap:6px; margin-top:10px; }
+    .empty { color:#555; font-size:14px; }
+    .success-msg { background:#002200; border:1px solid #00c853; border-radius:8px; padding:10px 14px; color:#00c853; font-size:13px; margin-bottom:16px; }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div class="success-msg">✅ @TempData["Success"]</div>
+}
+
+@if (!disputes.Any())
+{
+    <div class="empty">No disputes found</div>
+}
+
+@foreach (var d in disputes)
+{
+    <div class="dispute-card @d.Status">
+        <div class="dispute-top">
+            <div class="dispute-id">⚖️ Dispute #@d.Id — Job #@d.JobId</div>
+            <div class="dispute-status status-@d.Status">@d.Status</div>
+        </div>
+        <div class="dispute-reason">@d.Reason</div>
+        @if (d.Job != null)
+        {
+            <div class="dispute-meta">
+                Price: ₦@d.Job.AgreedPrice.ToString("N0") &nbsp;|&nbsp;
+                Created: @d.Job.CreatedAt.ToString("MMM dd, yyyy")
+            </div>
+        }
+        @if (d.Status == Servixa.Models.Enums.DisputeStatus.Open)
+        {
+            <div class="action-btns">
+                <a class="btn btn-green" href="/Admin/ResolveDispute/@d.Id/Refund">Refund Customer</a>
+                <a class="btn btn-blue"  href="/Admin/ResolveDispute/@d.Id/Release">Release to Artisan</a>
+                <a class="btn btn-red"   href="/Admin/ResolveDispute/@d.Id/Split">Split 50/50</a>
+            </div>
+        }
+    </div>
+}

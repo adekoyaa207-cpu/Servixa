@@ -1,0 +1,1479 @@
+﻿@model List<Servixa.Models.Data.Message>
+@{
+    ViewData["Title"] = "Chat";
+    var otherUser = ViewBag.OtherUser as Servixa.Models.Data.User;
+    var myId = (int)ViewBag.CurrentUserId;
+    var existingJob = ViewBag.ExistingJob as Servixa.Models.Data.Job;
+}
+
+<style>
+    .chat-layout {
+        position: fixed;
+        top: 0;
+        left: 72px;
+        right: 0;
+        height: 100vh;
+        display: flex;
+    }
+
+    .chat-sidebar {
+        width: 350px;
+        border-right: 1px solid #262626;
+        display: flex;
+        flex-direction: column;
+        background: #000;
+        flex-shrink: 0;
+    }
+
+    .chat-sidebar-header {
+        padding: 20px 20px 16px;
+        font-size: 16px;
+        font-weight: 700;
+        border-bottom: 1px solid #262626;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .conversation {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 20px;
+        text-decoration: none;
+        color: white;
+        transition: background 0.15s;
+        position: relative;
+    }
+    .conversation:hover { background: #0a0a0a; }
+    .conversation.active { background: #111; }
+
+    .conv-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #333;
+        flex-shrink: 0;
+    }
+    .conv-info { flex: 1; min-width: 0; }
+    .conv-name { font-weight: 600; font-size: 14px; }
+    .conv-last {
+        font-size: 13px;
+        color: #a8a8a8;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #000;
+        min-width: 0;
+    }
+
+    .chat-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-bottom: 1px solid #262626;
+        flex-shrink: 0;
+    }
+    .chat-top-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        cursor: pointer;
+    }
+    .chat-top-name {
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        color: white;
+    }
+    .chat-top-name:hover { text-decoration: underline; }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .bubble-wrap {
+        display: flex;
+        flex-direction: column;
+        max-width: 65%;
+        position: relative;
+        width: fit-content;
+    }
+    .bubble-wrap.mine { align-self: flex-end; align-items: flex-end; }
+    .bubble-wrap.theirs { align-self: flex-start; align-items: flex-start; }
+
+    .bubble-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+    }
+    .bubble-row.mine { flex-direction: row-reverse; }
+
+    .bubble-avatar-small {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .reply-preview {
+        background: rgba(255,255,255,0.08);
+        border-left: 3px solid #0095f6;
+        border-radius: 8px 8px 0 0;
+        padding: 6px 10px;
+        font-size: 12px;
+        color: #a8a8a8;
+        max-width: 100%;
+        margin-bottom: 2px;
+    }
+
+    .bubble {
+        padding: 10px 14px;
+        border-radius: 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        word-break: break-word;
+        white-space: pre-wrap;
+        position: relative;
+        cursor: pointer;
+        display: inline-block;
+        width: fit-content;
+        max-width: 100%;
+    }
+    .bubble.mine { background: #0095f6; color: white; border-bottom-right-radius: 4px; }
+    .bubble.theirs { background: #262626; color: white; border-bottom-left-radius: 4px; }
+
+    /* Frameless media */
+    .media-frameless {
+        display: block;
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+        max-width: 260px;
+    }
+    .media-frameless img,
+    .media-frameless video {
+        display: block;
+        max-width: 260px;
+        max-height: 320px;
+        border-radius: 16px;
+        object-fit: cover;
+    }
+
+    .bubble img.msg-image {
+        max-width: 220px;
+        max-height: 220px;
+        border-radius: 14px;
+        display: block;
+        cursor: pointer;
+    }
+
+    /* Reaction bar */
+    .reaction-bar {
+        display: none;
+        position: absolute;
+        bottom: 100%;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 24px;
+        padding: 6px 10px;
+        gap: 6px;
+        z-index: 10;
+        white-space: nowrap;
+    }
+    .bubble-wrap.mine .reaction-bar { right: 0; }
+    .bubble-wrap.theirs .reaction-bar { left: 0; }
+    .bubble-wrap:hover .reaction-bar { display: flex; }
+
+    .reaction-btn {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 2px;
+        border-radius: 50%;
+        transition: transform 0.1s;
+    }
+    .reaction-btn:hover { transform: scale(1.3); }
+
+    .reaction-display {
+        font-size: 16px;
+        margin-top: 2px;
+        padding: 0 4px;
+    }
+
+    .reply-action {
+        display: none;
+        background: none;
+        border: none;
+        color: #a8a8a8;
+        cursor: pointer;
+        padding: 4px;
+        font-size: 16px;
+        align-self: center;
+    }
+    .bubble-row:hover .reply-action { display: block; }
+
+    .booking-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-accept {
+        padding: 6px 16px; background: #00c853; border: none;
+        border-radius: 8px; color: white; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    .btn-decline {
+        padding: 6px 16px; background: #262626; border: 1px solid #444;
+        border-radius: 8px; color: white; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+
+    .chat-input-area {
+        padding: 12px 16px;
+        border-top: 1px solid #262626;
+        flex-shrink: 0;
+    }
+
+    .reply-banner {
+        display: none;
+        background: #1a1a1a;
+        border-left: 3px solid #0095f6;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: #a8a8a8;
+        align-items: center;
+        gap: 8px;
+    }
+    .reply-banner.show { display: flex; }
+    .reply-banner-text { flex: 1; }
+    .reply-cancel {
+        background: none; border: none; color: #a8a8a8;
+        cursor: pointer; font-size: 18px; padding: 0; line-height: 1;
+    }
+
+    /* Multi-image preview strip */
+    .img-preview-strip {
+        display: none;
+        gap: 8px;
+        padding: 8px 0;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .img-preview-strip.show { display: flex; }
+
+    .img-thumb-wrap {
+        position: relative;
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .img-thumb-wrap img,
+    .img-thumb-wrap video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .img-thumb-remove {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        background: rgba(0,0,0,0.75);
+        border: none;
+        color: white;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        font-size: 11px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+
+    .add-more-btn {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        background: #1a1a1a;
+        border: 1px dashed #444;
+        color: #888;
+        font-size: 28px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .add-more-btn:hover { border-color: #888; color: white; }
+
+    .flagged-warning {
+        background: #2a0000;
+        border: 1px solid #ff4444;
+        border-radius: 8px;
+        padding: 8px 14px;
+        color: #ff6666;
+        font-size: 13px;
+        margin: 0 16px 8px;
+    }
+
+    .input-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #1a1a1a;
+        border-radius: 22px;
+        padding: 6px 6px 6px 14px;
+    }
+    .input-row input[type="text"] {
+        flex: 1;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 14px;
+        outline: none;
+        padding: 6px 0;
+        min-width: 0;
+    }
+    .input-row input[type="text"]::placeholder { color: #555; }
+
+    .right-icons {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .img-label {
+        cursor: pointer;
+        color: #a8a8a8;
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        transition: color 0.15s;
+        background: none;
+        border: none;
+        outline: none;
+    }
+    .img-label:hover { color: white; }
+
+    .send-circle-btn {
+        width: 34px;
+        height: 34px;
+        background: #0095f6;
+        border: none;
+        border-radius: 50%;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+    }
+    .send-circle-btn:hover { background: #1877f2; }
+    .send-circle-btn.show { display: flex; }
+
+    /* Recording UI */
+    .recording-indicator {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        background: #1a1a1a;
+        border-radius: 22px;
+        padding: 6px 6px 6px 12px;
+        margin-bottom: 8px;
+    }
+    .recording-indicator.show { display: flex; }
+
+    .rec-cancel-btn {
+        background: none; border: none; cursor: pointer;
+        padding: 4px; color: #ff4444;
+        display: flex; align-items: center; flex-shrink: 0;
+    }
+
+    .rec-bar {
+        flex: 1;
+        background: #5b5ef4;
+        border-radius: 22px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        gap: 8px;
+        overflow: hidden;
+    }
+
+    .rec-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: white; flex-shrink: 0;
+    }
+    .rec-dot.pulsing { animation: recBlink 1s infinite; }
+
+    .rec-waveform {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 24px;
+    }
+
+    .rec-bar-line {
+        width: 3px;
+        background: rgba(255,255,255,0.6);
+        border-radius: 2px;
+    }
+    .rec-bar-line.animating { animation: wavePulse 0.8s infinite ease-in-out; }
+    .rec-bar-line:nth-child(1)  { height: 30%; animation-delay: 0.0s; }
+    .rec-bar-line:nth-child(2)  { height: 60%; animation-delay: 0.1s; }
+    .rec-bar-line:nth-child(3)  { height: 90%; animation-delay: 0.2s; }
+    .rec-bar-line:nth-child(4)  { height: 50%; animation-delay: 0.3s; }
+    .rec-bar-line:nth-child(5)  { height: 80%; animation-delay: 0.4s; }
+    .rec-bar-line:nth-child(6)  { height: 40%; animation-delay: 0.3s; }
+    .rec-bar-line:nth-child(7)  { height: 70%; animation-delay: 0.2s; }
+    .rec-bar-line:nth-child(8)  { height: 55%; animation-delay: 0.1s; }
+    .rec-bar-line:nth-child(9)  { height: 85%; animation-delay: 0.0s; }
+    .rec-bar-line:nth-child(10) { height: 45%; animation-delay: 0.15s; }
+
+    .rec-timer {
+        color: white; font-size: 12px; font-weight: 600;
+        min-width: 30px; text-align: right; flex-shrink: 0;
+    }
+
+   
+
+    .rec-send-btn {
+        width: 34px; height: 34px;
+        background: #5b5ef4; border: none; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; flex-shrink: 0;
+    }
+    .rec-send-btn:hover { background: #4a4dd4; }
+
+    /* Voice bubble */
+    .voice-bubble {
+        background: #5b5ef4;
+        border-radius: 18px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 200px;
+        max-width: 260px;
+        cursor: pointer;
+        border-bottom-right-radius: 4px;
+    }
+    .voice-bubble.theirs {
+        background: #262626;
+        border-bottom-right-radius: 18px;
+        border-bottom-left-radius: 4px;
+    }
+    .voice-bubble-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .voice-play-btn {
+        width: 32px; height: 32px;
+        background: rgba(255,255,255,0.2);
+        border: none; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; flex-shrink: 0;
+    }
+    .voice-play-btn:hover { background: rgba(255,255,255,0.3); }
+    .voice-waveform {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 28px;
+    }
+    .voice-bar {
+        width: 3px;
+        background: rgba(255,255,255,0.4);
+        border-radius: 2px;
+        transition: background 0.1s;
+    }
+    .voice-bar.played { background: white; }
+    .voice-duration {
+        font-size: 11px;
+        color: rgba(255,255,255,0.7);
+        font-weight: 600;
+        min-width: 28px;
+        text-align: right;
+    }
+
+    /* Lightbox */
+    .lightbox-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.95);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+    .lightbox-overlay.show { display: flex; }
+    .lightbox-close {
+        position: absolute;
+        top: 16px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+        z-index: 10000;
+        line-height: 1;
+    }
+    .lightbox-inner {
+        max-width: 92vw;
+        max-height: 92vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .lightbox-inner img,
+    .lightbox-inner video {
+        max-width: 92vw;
+        max-height: 92vh;
+        border-radius: 10px;
+        object-fit: contain;
+    }
+
+    @@keyframes liveWave {
+        0%   { height: 4px; }
+        100% { height: 28px; }
+    }
+    .rec-live-bar {
+        min-height: 4px;
+        max-height: 28px;
+    }
+</style>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightboxIfBg(event)">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <div class="lightbox-inner" id="lightboxInner"></div>
+</div>
+
+<div class="chat-layout">
+
+    <!-- SIDEBAR -->
+    <div class="chat-sidebar">
+        <div class="chat-sidebar-header">Messages</div>
+        <div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"
+                 style="position:absolute; left:22px; top:50%; transform:translateY(-50%);">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="convSearch" placeholder="Search"
+                   oninput="filterConversations(this.value)"
+                   style="width:100%; background:#1a1a1a; border:none; border-radius:10px;
+                          padding:8px 12px 8px 36px; color:white; font-size:14px; outline:none;" />
+        </div>
+        @if (ViewBag.Conversations != null)
+        {
+            @foreach (var conv in (IEnumerable<dynamic>)ViewBag.Conversations)
+            {
+                <a class="conversation @(conv.OtherUserId == otherUser?.Id ? "active" : "")"
+                   href="/Message/Chat/@conv.OtherUserId">
+                    <img class="conv-avatar"
+                         src="@conv.OtherUserAvatar"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="conv-info">
+                        <div class="conv-name">@conv.OtherUserName</div>
+                        <div class="conv-last">@conv.LastMessage</div>
+                    </div>
+                </a>
+            }
+        }
+    </div>
+
+    <!-- MAIN CHAT -->
+    <div class="chat-main">
+
+        <div class="chat-top">
+            <a href="/Profile/View/@otherUser?.Id">
+                <img class="chat-top-avatar"
+                     src="@otherUser?.ProfileImageUrl"
+                     onerror="this.src='/images/default.png'" />
+            </a>
+            <a class="chat-top-name" href="/Profile/View/@otherUser?.Id">
+                @otherUser?.Name
+            </a>
+        </div>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="flagged-warning">⚠️ @TempData["Error"]</div>
+        }
+
+        <div class="chat-messages" id="chatMessages">
+            @if (!Model.Any())
+            {
+                <div style="text-align:center; color:#555; margin:auto; font-size:14px;">
+                    Say hi to @otherUser?.Name 👋
+                </div>
+            }
+
+            @{
+                DateTime? lastTime = null;
+            }
+            @foreach (var msg in Model)
+            {
+                var isMine = msg.SenderId == myId;
+                var wrapClass = isMine ? "mine" : "theirs";
+                bool showTime = lastTime == null || (msg.CreatedAt - lastTime.Value).TotalMinutes > 15;
+                lastTime = msg.CreatedAt;
+
+                if (showTime)
+                {
+                    <div style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;">
+                        @msg.CreatedAt.ToString("ddd h:mm tt")
+                    </div>
+                }
+
+              var imgUrlLower = msg.ImageUrl?.ToLower() ?? "";
+var isVoice = !string.IsNullOrEmpty(msg.ImageUrl) && imgUrlLower.Contains("voice");
+var isVideo = !string.IsNullOrEmpty(msg.ImageUrl) &&
+              (imgUrlLower.Contains(".webm") || imgUrlLower.Contains(".mp4") || imgUrlLower.Contains("video")) &&
+              !isVoice;
+var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
+                var hasMedia = isVoice || isVideo || isImage;
+                var hasText = !string.IsNullOrEmpty(msg.Content);
+
+                <div class="bubble-wrap @wrapClass" id="msg-@msg.Id">
+                    <div class="reaction-bar">
+                        @foreach (var emoji in new[] { "❤️", "😂", "😮", "😢", "😡", "👍" })
+                        {
+                            <button class="reaction-btn" onclick="reactToMessage(@msg.Id, '@emoji')">@emoji</button>
+                        }
+                    </div>
+
+                    <div class="bubble-row @wrapClass">
+                        @if (!isMine)
+                        {
+                            <a href="/Profile/View/@otherUser?.Id">
+                                <img class="bubble-avatar-small"
+                                     src="@otherUser?.ProfileImageUrl"
+                                     onerror="this.src='/images/default.png'" />
+                            </a>
+                        }
+
+                        <button class="reply-action"
+                                onclick="setReply(@msg.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(msg.Content.Length > 40 ? msg.Content.Substring(0, 40) + "..." : msg.Content)')"
+                                title="Reply">↩</button>
+
+                        <div>
+                            @if (msg.ReplyTo != null)
+                            {
+                                <div class="reply-preview">
+                                    ↩ @(msg.ReplyTo.Content.Length > 50
+                                        ? msg.ReplyTo.Content.Substring(0, 50) + "..."
+                                        : msg.ReplyTo.Content)
+                                </div>
+                            }
+
+                            @* Text above media *@
+                            @if (hasText && hasMedia && !isVoice)
+                            {
+                                <div class="bubble @wrapClass" style="border-bottom-left-radius:@(isMine?"22px":"4px");border-bottom-right-radius:@(isMine?"4px":"22px");margin-bottom:4px;">
+                                    @msg.Content
+                                </div>
+                            }
+
+                            @if (isVoice)
+                            {
+                                <div class="voice-bubble @(isMine ? "" : "theirs")"
+                                     id="vb-server-@msg.Id">
+                                    <div class="voice-bubble-row">
+                                        <button class="voice-play-btn" type="button"
+                                                onclick="toggleServerVoice('@msg.ImageUrl', @msg.Id)">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
+                                                <polygon points="5 3 19 12 5 21 5 3"/>
+                                            </svg>
+                                        </button>
+                                        <div class="voice-waveform" id="vw-@msg.Id">
+                                            @for (int b = 0; b < 24; b++)
+                                            {
+                                                var heights = new[] {30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45};
+                                                <div class="voice-bar" style="height:@(heights[b % heights.Length])%"></div>
+                                            }
+                                        </div>
+                                        <div class="voice-duration" id="vd-@msg.Id">0:00</div>
+                                    </div>
+                                </div>
+                            }
+                            else if (isImage)
+                            {
+                                <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'image')">
+                                    <img src="@msg.ImageUrl" />
+                                </div>
+                            }
+                          else if (isVideo)
+{
+    <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'video')"
+         style="position:relative;">
+       <video preload="metadata" playsinline muted
+       onmouseenter="this.play()"
+       onmouseleave="this.pause(); this.currentTime=0;">
+    <source src="@msg.ImageUrl" />
+</video>
+        <div style="position:absolute;top:8px;right:8px;pointer-events:none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"
+                 style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6));">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+        </div>
+    </div>
+}
+                            else if (!hasMedia && hasText)
+                            {
+                                <div class="bubble @wrapClass">@msg.Content</div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(msg.Reaction))
+                            {
+                                <div class="reaction-display" id="reaction-display-@msg.Id">@msg.Reaction</div>
+                            }
+                            else
+                            {
+                                <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
+                            }
+
+                            @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
+                            {
+                                if (existingJob != null && existingJob.Status == Servixa.Models.Enums.JobStatus.Pending)
+                                {
+                                    <div class="booking-actions">
+                                        <form method="post" action="/Message/AcceptJob">
+                                            <input type="hidden" name="customerId" value="@msg.SenderId" />
+                                            <button type="submit" class="btn-accept">✅ Accept</button>
+                                        </form>
+                                        <form method="post" action="/Message/PassJob">
+                                            <input type="hidden" name="customerId" value="@msg.SenderId" />
+                                            <input type="hidden" name="messageId" value="@msg.Id" />
+                                            <button type="submit" class="btn-decline">❌ Decline</button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted)
+                                {
+                                    <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Accepted</div>
+                                }
+                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Cancelled)
+                                {
+                                    <div style="margin-top:4px; font-size:13px; color:#ff4444;">❌ Declined</div>
+                                }
+                            }
+
+                            @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Customer")
+                            {
+                                if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted && existingJob.AgreedPrice > 0)
+                                {
+                                    <div style="margin-top:8px; background:#111; border-radius:10px; padding:10px;">
+                                        <p style="font-size:13px; color:#aaa; margin-bottom:8px;">
+                                            Price: <strong style="color:white;">₦@existingJob.AgreedPrice.ToString("N0")</strong>
+                                        </p>
+                                        <form method="post" action="/Job/Pay">
+                                            <input type="hidden" name="jobId" value="@existingJob.Id" />
+                                            <button type="submit"
+                                                    style="width:100%; padding:10px; background:#00c853; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;">
+                                                💰 Pay ₦@existingJob.AgreedPrice.ToString("N0") into Escrow
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Paid)
+                                {
+                                    <div style="margin-top:8px;">
+                                        <form method="post" action="/Job/Release">
+                                            <input type="hidden" name="jobId" value="@existingJob.Id" />
+                                            <button type="submit"
+                                                    style="width:100%; padding:10px; background:#0095f6; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;"
+                                                    onclick="return confirm('Confirm job is complete?')">
+                                                ✅ Job Done — Release Payment
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+
+            <div class="reply-banner" id="replyBanner">
+                <div class="reply-banner-text" id="replyBannerText"></div>
+                <button class="reply-cancel" onclick="cancelReply()">✕</button>
+            </div>
+
+            <!-- Multi-image preview strip -->
+            <div class="img-preview-strip" id="imgPreviewStrip">
+                <!-- thumbs injected here -->
+                <button class="add-more-btn" onclick="document.getElementById('imageInput').click()" title="Add more">+</button>
+            </div>
+
+           <!-- Recording / Preview panel (built dynamically by JS) -->
+<div class="recording-indicator" id="recordingIndicator"></div>
+
+            <!-- Main input row -->
+            <div class="input-row" id="inputRow">
+                <input type="hidden" id="receiverIdField" value="@otherUser?.Id" />
+                <input type="hidden" id="replyToId" value="" />
+                <!-- Multiple file input -->
+                <input type="file" id="imageInput" accept="image/*,video/*"
+                       multiple style="display:none;" onchange="onImagesSelected(this)" />
+
+                <input type="text" id="msgInput" placeholder="Message..." autocomplete="off" />
+
+                <div class="right-icons" id="rightIcons">
+                    <button type="button" class="img-label" id="voiceBtn" title="Voice message">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="2" width="6" height="12" rx="3"/>
+                            <path d="M5 10a7 7 0 0014 0"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                            <line x1="8" y1="22" x2="16" y2="22"/>
+                        </svg>
+                    </button>
+                    <label class="img-label" for="imageInput" title="Send image">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                    </label>
+                    <button type="button" class="img-label" title="Emoji"
+                            onclick="openEmojiPicker(this, 'msgInput')">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
+                            <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/>
+                            <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <button type="button" class="send-circle-btn" id="sendBtn" onclick="sendMessage()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
+                        <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const msgs = document.getElementById('chatMessages');
+    msgs.scrollTop = msgs.scrollHeight;
+
+    const msgInput  = document.getElementById('msgInput');
+    const rightIcons = document.getElementById('rightIcons');
+    const sendBtn   = document.getElementById('sendBtn');
+
+    // ── SELECTED FILES list (parallel to thumbnails) ──
+    var selectedFiles = [];
+
+    function updateSendState() {
+        const hasText   = msgInput.value.trim().length > 0;
+        const hasFiles  = selectedFiles.length > 0;
+        const hasContent = hasText || hasFiles;
+        rightIcons.style.display = hasContent ? 'none' : 'flex';
+        sendBtn.classList.toggle('show', hasContent);
+    }
+
+    msgInput.addEventListener('input', updateSendState);
+    msgInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    // ── MULTI-IMAGE SELECTION ──
+    function onImagesSelected(input) {
+        const newFiles = Array.from(input.files);
+        newFiles.forEach(function(file) { selectedFiles.push(file); });
+        // Reset input so same file can be re-added if needed
+        input.value = '';
+        renderThumbs();
+        updateSendState();
+    }
+
+    function renderThumbs() {
+        const strip = document.getElementById('imgPreviewStrip');
+        // Remove all existing thumbs (keep the add-more button)
+        strip.querySelectorAll('.img-thumb-wrap').forEach(function(el) { el.remove(); });
+        const addBtn = strip.querySelector('.add-more-btn');
+
+        selectedFiles.forEach(function(file, idx) {
+            const wrap = document.createElement('div');
+            wrap.className = 'img-thumb-wrap';
+
+            const url = URL.createObjectURL(file);
+            if (file.type.startsWith('video/')) {
+                const v = document.createElement('video');
+                v.src = url;
+                v.preload = 'metadata';
+                v.muted = true;
+                wrap.appendChild(v);
+            } else {
+                const img = document.createElement('img');
+                img.src = url;
+                wrap.appendChild(img);
+            }
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'img-thumb-remove';
+            removeBtn.textContent = '✕';
+            removeBtn.onclick = function() { removeFile(idx); };
+            wrap.appendChild(removeBtn);
+
+            strip.insertBefore(wrap, addBtn);
+        });
+
+        strip.classList.toggle('show', selectedFiles.length > 0);
+    }
+
+    function removeFile(idx) {
+        selectedFiles.splice(idx, 1);
+        renderThumbs();
+        updateSendState();
+    }
+
+    // ── SEND MESSAGE ──
+    function sendMessage() {
+        const content    = msgInput.value.trim();
+        const receiverId = document.getElementById('receiverIdField').value;
+        const replyToId  = document.getElementById('replyToId').value;
+
+        if (!content && selectedFiles.length === 0) return;
+
+        const formData = new FormData();
+        formData.append('receiverId', receiverId);
+        formData.append('content', content);
+        if (replyToId) formData.append('replyToId', replyToId);
+        selectedFiles.forEach(function(file) {
+            formData.append('images', file);
+        });
+
+        const replyText = document.getElementById('replyBannerText').textContent;
+
+        // Optimistic: show text bubble first if there's text + images
+        if (content && selectedFiles.length > 0) {
+            appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
+        }
+        // Show each media frameless
+        selectedFiles.forEach(function(file) {
+            appendMediaBubble(file, (!content) && replyToId ? replyText.replace('↩ ', '') : null);
+        });
+        // Text only
+        if (content && selectedFiles.length === 0) {
+            appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
+        }
+
+        msgInput.value = '';
+        selectedFiles = [];
+        renderThumbs();
+        updateSendState();
+        cancelReply();
+
+        fetch('/Message/Send', { method: 'POST', body: formData }).catch(function() {});
+    }
+
+    function appendTextBubble(content, replyText) {
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap mine';
+        wrap.innerHTML = buildReactionBar() +
+            '<div class="bubble-row mine">' +
+                '<button class="reply-action" title="Reply">↩</button>' +
+                '<div>' +
+                    (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
+                    '<div class="bubble mine">' + escHtml(content) + '</div>' +
+                    '<div class="reaction-display" style="display:none;"></div>' +
+                '</div>' +
+            '</div>';
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function appendMediaBubble(file, replyText) {
+        const url = URL.createObjectURL(file);
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap mine';
+
+        let mediaHtml = '';
+        if (file.type.startsWith('video/')) {
+            mediaHtml = '<div class="media-frameless" onclick="openLightbox(\'' + url + '\', \'video\')">' +
+                '<video src="' + url + '" preload="metadata" playsinline muted style="max-width:260px;max-height:320px;border-radius:16px;display:block;"></video>' +
+                '</div>';
+        } else {
+            mediaHtml = '<div class="media-frameless" onclick="openLightbox(\'' + url + '\', \'image\')">' +
+                '<img src="' + url + '" style="max-width:260px;max-height:320px;border-radius:16px;display:block;object-fit:cover;" />' +
+                '</div>';
+        }
+
+        wrap.innerHTML = buildReactionBar() +
+            '<div class="bubble-row mine">' +
+                '<button class="reply-action" title="Reply">↩</button>' +
+                '<div>' +
+                    (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
+                    mediaHtml +
+                    '<div class="reaction-display" style="display:none;"></div>' +
+                '</div>' +
+            '</div>';
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function buildReactionBar() {
+        const emojis = ['❤️','😂','😮','😢','😡','👍'];
+        return '<div class="reaction-bar">' +
+            emojis.map(function(em) {
+                return '<button class="reaction-btn" onclick="showLocalReaction(this.closest(\'.bubble-wrap\'), \'' + em + '\')">' + em + '</button>';
+            }).join('') +
+        '</div>';
+    }
+
+    function showLocalReaction(wrap, emoji) {
+        const rd = wrap.querySelector('.reaction-display');
+        if (rd) { rd.textContent = emoji; rd.style.display = 'block'; }
+    }
+
+    // ── LIGHTBOX ──
+    function openLightbox(src, type) {
+        const overlay = document.getElementById('lightboxOverlay');
+        const inner   = document.getElementById('lightboxInner');
+        inner.innerHTML = '';
+        if (type === 'video') {
+            const v = document.createElement('video');
+            v.src = src;
+            v.controls = true;
+            v.autoplay = true;
+            v.playsinline = true;
+            inner.appendChild(v);
+        } else {
+            const img = document.createElement('img');
+            img.src = src;
+            inner.appendChild(img);
+        }
+        overlay.classList.add('show');
+    }
+
+    function closeLightbox() {
+        const overlay = document.getElementById('lightboxOverlay');
+        overlay.classList.remove('show');
+        document.getElementById('lightboxInner').innerHTML = '';
+    }
+
+    function closeLightboxIfBg(e) {
+        if (e.target === document.getElementById('lightboxOverlay')) closeLightbox();
+    }
+
+  // ── VOICE RECORDING ──
+    var mediaRecorder  = null;
+    var audioChunks    = [];
+    var recInterval    = null;
+    var recSeconds     = 0;
+    var recordedBlob   = null;
+    var previewAudio   = null;
+    var previewPlaying = false;
+
+    document.getElementById('voiceBtn').addEventListener('click', function() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            stopRecordingToPreview();
+        } else if (!mediaRecorder && !recordedBlob) {
+            startRecording();
+        }
+    });
+
+    function startRecording() {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(function(stream) {
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks   = [];
+            recSeconds    = 0;
+            recordedBlob  = null;
+
+            mediaRecorder.ondataavailable = function(e) {
+                if (e.data.size > 0) audioChunks.push(e.data);
+            };
+            mediaRecorder.start(100);
+
+            document.getElementById('inputRow').style.display = 'none';
+            showRecordingPanel();
+
+            recInterval = setInterval(function() {
+                recSeconds++;
+                updateRecTimer(fmtTime(recSeconds));
+            }, 1000);
+        })
+        .catch(function() { alert('Microphone access denied.'); });
+    }
+
+    function stopRecordingToPreview() {
+        if (!mediaRecorder) return;
+        const duration = recSeconds;
+        mediaRecorder.onstop = function() {
+            recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            clearInterval(recInterval);
+            morphToPreview(duration);
+        };
+        if (mediaRecorder.state !== 'inactive') {
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
+        }
+        clearInterval(recInterval);
+        mediaRecorder = null;
+    }
+
+    function cancelRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.ondataavailable = null;
+            mediaRecorder.onstop = null;
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
+        }
+        resetVoicePanel();
+    }
+
+    function showRecordingPanel() {
+        const panel = document.getElementById('recordingIndicator');
+        panel.classList.add('show');
+        panel.innerHTML =
+            '<button type="button" class="rec-cancel-btn" onclick="cancelRecording()" style="width:28px;height:28px;border-radius:50%;background:#ff4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+            '</button>' +
+            '<div class="rec-bar">' +
+                '<button type="button" id="recCircleBtn" onclick="stopRecordingToPreview()" style="width:28px;height:28px;border-radius:50%;background:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+                    '<div style="width:10px;height:10px;border-radius:2px;background:#5b5ef4;"></div>' +
+                '</button>' +
+               '<div id="recWaveform" style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;">' +
+                    Array.from({length: 30}, function(_, i) {
+                        return '<div class="rec-live-bar" style="width:3px;border-radius:2px;background:rgba(255,255,255,0.85);animation:liveWave 0.6s ease-in-out infinite alternate;animation-delay:' + (i * 0.04) + 's;"></div>';
+                    }).join('') +
+                '</div>' +
+                '<div class="rec-timer" id="recTimer">0:00</div>' +
+            '</div>' +
+            '<button type="button" class="rec-send-btn" onclick="sendRecordingNow()">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg>' +
+            '</button>';
+    }
+
+    function updateRecTimer(text) {
+        const el = document.getElementById('recTimer');
+        if (el) el.textContent = text;
+    }
+
+    function morphToPreview(duration) {
+        const panel = document.getElementById('recordingIndicator');
+        const audioUrl = URL.createObjectURL(recordedBlob);
+        previewAudio = new Audio(audioUrl);
+       previewAudio.preload = 'auto';
+        previewAudio.load();
+        previewAudio.addEventListener('loadedmetadata', function() {
+            const timerEl = document.getElementById('recTimer');
+            if (timerEl) timerEl.textContent = fmtTime(Math.ceil(previewAudio.duration));
+        });
+        const bar = panel.querySelector('.rec-bar');
+        bar.style.background = '#5b5ef4';
+        bar.style.border = 'none';
+
+       const barCount = 30;
+        const allHeights = [4,10,20,14,28,8,22,16,28,10,24,18,28,12,20,8,24,12,6,26,14,20,10,28,16,8,22,12,26,10];
+        const barsHtml = Array.from({length: barCount}, function(_, i) {
+            return '<div id="pbar-' + i + '" style="width:3px;border-radius:2px;height:' + (allHeights[i] || 14) + 'px;background:rgba(255,255,255,0.3);transition:background 0.08s;"></div>';
+        }).join('');
+
+        bar.innerHTML =
+            '<button type="button" id="recCircleBtn" onclick="toggleVoicePreview()" style="width:28px;height:28px;border-radius:50%;background:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+                '<svg width="11" height="11" viewBox="0 0 24 24" fill="#5b5ef4"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
+            '</button>' +
+           '<div style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;" id="previewWaveform">' +
+                barsHtml +
+            '</div>' +
+           '<div class="rec-timer" id="recTimer">0:00</div>';
+    }
+
+    // Send works at any stage: mid-recording or after stopping to preview
+    function sendRecordingNow() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            const duration = recSeconds;
+            mediaRecorder.onstop = function() {
+                recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                clearInterval(recInterval);
+                mediaRecorder = null;
+                doSendVoice(duration);
+            };
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
+            clearInterval(recInterval);
+        } else if (recordedBlob) {
+            doSendVoice(recSeconds);
+        }
+    }
+
+    function resetVoicePanel() {
+        if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+        previewPlaying = false;
+        recordedBlob = null;
+        audioChunks = [];
+        recSeconds = 0;
+        clearInterval(recInterval);
+        mediaRecorder = null;
+
+        const panel = document.getElementById('recordingIndicator');
+        panel.classList.remove('show');
+        panel.innerHTML = '';
+        document.getElementById('inputRow').style.display = 'flex';
+    }
+
+    function toggleVoicePreview() {
+        const btn = document.getElementById('recCircleBtn');
+        const timerEl = document.getElementById('recTimer');
+        if (!previewAudio) return;
+
+        if (previewPlaying) {
+            previewAudio.pause();
+            previewPlaying = false;
+            if (btn) btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#5b5ef4"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+        } else {
+            previewAudio.play();
+            previewPlaying = true;
+            if (btn) btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#5b5ef4"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+            const barCount = 30;
+            var ticker = setInterval(function() {
+                if (!previewAudio || !previewAudio.duration) return;
+                const pct    = previewAudio.currentTime / previewAudio.duration;
+                const filled = Math.floor(pct * barCount);
+                for (var i = 0; i < barCount; i++) {
+                    var b = document.getElementById('pbar-' + i);
+                    if (b) b.style.background = i < filled ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.3)';
+                }
+                const rem = Math.max(0, Math.ceil(previewAudio.duration - previewAudio.currentTime));
+                if (timerEl) timerEl.textContent = fmtTime(rem);
+            }, 80);
+
+            previewAudio.onpause = function() { clearInterval(ticker); };
+
+            previewAudio.onended = function() {
+                previewPlaying = false;
+                clearInterval(ticker);
+                if (btn) btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#5b5ef4"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+                for (var i = 0; i < barCount; i++) {
+                    var b = document.getElementById('pbar-' + i);
+                    if (b) b.style.background = 'rgba(255,255,255,0.3)';
+                }
+                if (timerEl && previewAudio) timerEl.textContent = fmtTime(Math.ceil(previewAudio.duration));
+            };
+        }
+    }
+
+   function doSendVoice(duration) {
+        if (!recordedBlob) return;
+        if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+        previewPlaying = false;
+
+        const tempUrl = URL.createObjectURL(recordedBlob);
+        appendVoiceBubble(tempUrl, duration);
+
+        const formData = new FormData();
+        formData.append('receiverId', document.getElementById('receiverIdField').value);
+        formData.append('content', '');
+        formData.append('images', recordedBlob, 'voice.webm');
+        fetch('/Message/Send', { method: 'POST', body: formData }).catch(function() {});
+
+        resetVoicePanel();
+    }
+
+    // ── VOICE PLAYBACK ──
+    var voiceAudios = {};
+
+    function appendVoiceBubble(audioUrl, duration) {
+        const id   = 'vb-' + Date.now();
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap mine';
+        const barHeights = [30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45];
+        const bars = barHeights.map(function(h) {
+            return '<div class="voice-bar" style="height:' + h + '%"></div>';
+        }).join('');
+
+        wrap.innerHTML =
+            '<div class="bubble-row mine">' +
+            '<div><div class="voice-bubble" id="' + id + '">' +
+                '<div class="voice-bubble-row">' +
+                    '<button class="voice-play-btn" id="vpb-' + id + '">' + playIcon() + '</button>' +
+                    '<div class="voice-waveform" id="vwf-' + id + '">' + bars + '</div>' +
+                    '<div class="voice-duration" id="vdur-' + id + '">' + fmtTime(duration) + '</div>' +
+                '</div>' +
+            '</div></div></div>';
+
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+        setTimeout(function() { initVoiceBubble(id, audioUrl, duration); }, 50);
+    }
+
+    function initVoiceBubble(id, audioUrl, duration) {
+        const bubble  = document.getElementById(id);
+        if (!bubble) return;
+        const playBtn = document.getElementById('vpb-' + id);
+        const waveEl  = document.getElementById('vwf-' + id);
+        const durEl   = document.getElementById('vdur-' + id);
+        const barEls  = waveEl ? waveEl.querySelectorAll('.voice-bar') : [];
+        const audio   = new Audio(audioUrl);
+        voiceAudios[id] = audio;
+        let playing = false;
+        let ticker  = null;
+
+        bubble.addEventListener('click', function() {
+            if (playing) {
+                audio.pause(); playing = false;
+                clearInterval(ticker);
+                if (playBtn) playBtn.innerHTML = playIcon();
+            } else {
+                Object.keys(voiceAudios).forEach(function(k) {
+                    if (k !== id) { voiceAudios[k].pause(); }
+                    const pb = document.getElementById('vpb-' + k);
+                    if (pb && k !== id) pb.innerHTML = playIcon();
+                });
+                audio.play(); playing = true;
+                if (playBtn) playBtn.innerHTML = pauseIcon();
+                ticker = setInterval(function() {
+                    if (!audio.duration) return;
+                    const pct    = audio.currentTime / audio.duration;
+                    const filled = Math.floor(pct * barEls.length);
+                    barEls.forEach(function(b, i) { b.classList.toggle('played', i < filled); });
+                    const rem = Math.max(0, Math.ceil(audio.duration - audio.currentTime));
+                    if (durEl) durEl.textContent = fmtTime(rem);
+                }, 100);
+                audio.onended = function() {
+                    playing = false; clearInterval(ticker);
+                    if (playBtn) playBtn.innerHTML = playIcon();
+                    barEls.forEach(function(b) { b.classList.remove('played'); });
+                    if (durEl) durEl.textContent = fmtTime(duration || 0);
+                };
+            }
+        });
+    }
+
+    function toggleServerVoice(url, msgId) {
+    const id     = 'vb-server-' + msgId;
+    const bubble = document.getElementById(id);
+    if (!bubble) return;
+
+    if (!voiceAudios[id]) {
+        const audio  = new Audio(url);
+        voiceAudios[id] = audio;
+        const durEl  = document.getElementById('vd-' + msgId);
+        const waveEl = document.getElementById('vw-' + msgId);
+        const barEls = waveEl ? waveEl.querySelectorAll('.voice-bar') : [];
+        let playBtn  = bubble.querySelector('.voice-play-btn');
+        let ticker   = null;
+        let playing  = false;
+
+        audio.addEventListener('loadedmetadata', function() {
+            if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
+        });
+
+        bubble._toggle = function() {
+            if (playing) {
+                audio.pause(); playing = false;
+                clearInterval(ticker);
+                if (playBtn) playBtn.innerHTML = playIcon();
+            } else {
+                Object.keys(voiceAudios).forEach(function(k) {
+                    if (k !== id) voiceAudios[k].pause();
+                    const pb = document.getElementById('vpb-' + k);
+                    if (pb && k !== id) pb.innerHTML = playIcon();
+                });
+                audio.play(); playing = true;
+                if (playBtn) playBtn.innerHTML = pauseIcon();
+                ticker = setInterval(function() {
+                    if (!audio.duration) return;
+                    const pct    = audio.currentTime / audio.duration;
+                    const filled = Math.floor(pct * barEls.length);
+                    barEls.forEach(function(b, i) { b.classList.toggle('played', i < filled); });
+                    const rem = Math.max(0, Math.ceil(audio.duration - audio.currentTime));
+                    if (durEl) durEl.textContent = fmtTime(rem);
+                }, 100);
+                audio.onended = function() {
+                    playing = false; clearInterval(ticker);
+                    if (playBtn) playBtn.innerHTML = playIcon();
+                    barEls.forEach(function(b) { b.classList.remove('played'); });
+                    if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
+                };
+            }
+        };
+    }
+
+    if (bubble._toggle) bubble._toggle();
+}
+
+    function playIcon()  { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>'; }
+    function pauseIcon() { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; }
+    function fmtTime(s)  { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+    // ── REPLY ──
+    function setReply(msgId, preview) {
+        document.getElementById('replyToId').value = msgId;
+        document.getElementById('replyBannerText').textContent = '↩ ' + preview;
+        document.getElementById('replyBanner').classList.add('show');
+        msgInput.focus();
+    }
+    function cancelReply() {
+        document.getElementById('replyToId').value = '';
+        document.getElementById('replyBanner').classList.remove('show');
+    }
+
+    // ── REACT ──
+    function reactToMessage(msgId, emoji) {
+        fetch('/Message/React', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'messageId=' + msgId + '&emoji=' + encodeURIComponent(emoji)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            const display = document.getElementById('reaction-display-' + msgId);
+            if (display) {
+                display.textContent = data.reaction || '';
+                display.style.display = data.reaction ? 'block' : 'none';
+            }
+        });
+    }
+
+    // ── CONVERSATION SEARCH ──
+    function filterConversations(val) {
+        document.querySelectorAll('.conversation').forEach(function(conv) {
+            const name = (conv.querySelector('.conv-name') ? conv.querySelector('.conv-name').textContent : '').toLowerCase();
+            conv.style.display = name.includes(val.toLowerCase()) ? 'flex' : 'none';
+        });
+    }
+
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+</script>

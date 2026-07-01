@@ -1,0 +1,627 @@
+﻿@model Servixa.Models.Data.User
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<style>
+  .settings-wrap {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    border-right: 1px solid #262626;
+    overflow: hidden;
+}
+  .settings-sidebar {
+    width: 300px;
+    border-right: 1px solid #262626;
+    flex-shrink: 0;
+    background: #000;
+}
+
+   .settings-sidebar-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    padding: 28px 24px 16px;
+}
+
+   .settings-nav-link {
+    display: block;
+    padding: 14px 24px;
+    font-size: 16px;
+    color: #a8a8a8;
+    text-decoration: none;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    background: none;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+}
+
+    .settings-nav-link:hover {
+        color: white;
+        background: #111;
+    }
+
+    .settings-nav-link.active {
+        color: white;
+        font-weight: 600;
+        border-left: 2px solid white;
+        background: #111;
+    }
+
+  .settings-content {
+    flex: 1;
+    padding: 40px 60px;
+    background: #000;
+    overflow-y: auto;
+    min-width: 0;
+}
+
+    .settings-section-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 32px;
+}
+
+    .edit-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 16px 0;
+    border-bottom: 1px solid #262626;
+}
+
+    .edit-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #262626;
+    flex-shrink: 0;
+}
+
+    .edit-avatar-name {
+        font-weight: 600;
+        font-size: 15px;
+        color: white;
+    }
+
+    .edit-avatar-change {
+    color: #0095f6;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    display: block;
+    margin-top: 2px;
+    margin-left: auto;
+}
+
+    .edit-avatar-change:hover { opacity: 0.7; }
+
+    .edit-field {
+        margin-bottom: 22px;
+    }
+
+   .edit-label {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: #f5f5f5;
+    margin-bottom: 8px;
+}
+
+    .edit-sublabel {
+        font-size: 12px;
+        color: #a8a8a8;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+   .edit-input,
+.edit-select,
+.edit-textarea {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #363636;
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: white;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+}
+
+    .edit-input:focus,
+    .edit-select:focus,
+    .edit-textarea:focus {
+        border-color: #0095f6;
+    }
+
+    .edit-textarea {
+        resize: none;
+        height: 90px;
+        line-height: 1.5;
+    }
+
+    .edit-select option { background: #1a1a1a; }
+
+    .char-count {
+        font-size: 12px;
+        color: #a8a8a8;
+        text-align: right;
+        margin-top: 4px;
+    }
+
+    .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 0;
+        border-bottom: 1px solid #1a1a1a;
+    }
+
+    .toggle-info { display: flex; flex-direction: column; gap: 3px; }
+    .toggle-label { font-size: 14px; font-weight: 600; color: white; }
+    .toggle-desc { font-size: 12px; color: #a8a8a8; }
+
+    .toggle-switch {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+    .toggle-slider {
+        position: absolute;
+        inset: 0;
+        background: #363636;
+        border-radius: 24px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .toggle-slider:before {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        left: 3px;
+        top: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-slider { background: #0095f6; }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+    .save-btn {
+        padding: 10px 24px;
+        background: #0095f6;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 8px;
+        transition: background 0.15s;
+    }
+
+    .save-btn:hover { background: #1877f2; }
+
+    /* Blocked accounts panel */
+    .blocked-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 20px;
+        color: #a8a8a8;
+        text-align: center;
+        gap: 12px;
+    }
+
+    .blocked-empty-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 2px solid #363636;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .logout-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #ff4444;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 12px 0;
+        cursor: pointer;
+        background: none;
+        border: none;
+        font-family: inherit;
+    }
+
+    .logout-btn:hover { opacity: 0.7; }
+</style>
+
+<div class="settings-wrap">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="settings-sidebar">
+        <div class="settings-sidebar-title">Settings</div>
+
+        <button class="settings-nav-link active" onclick="showPanel('edit', this)">Edit profile</button>
+        <button class="settings-nav-link" onclick="showPanel('privacy', this)">Privacy</button>
+        <button class="settings-nav-link" onclick="showPanel('blocked', this)">Blocked accounts</button>
+        @if (Model.Role == "Artisan")
+        {
+            <button class="settings-nav-link" onclick="showPanel('artisan', this)">Artisan info</button>
+        }
+        <button class="settings-nav-link" onclick="showPanel('password', this)">Change password</button>
+        <a class="settings-nav-link" href="/Auth/Login" style="color:#ff4444; margin-top:20px;">Log out</a>
+    </div>
+
+    <!-- RIGHT CONTENT -->
+    <div class="settings-content">
+
+        <!-- Avatar upload form (hidden) -->
+        <form method="post" action="/Profile/UploadAvatar" enctype="multipart/form-data" id="avatarForm">
+            <input type="file" name="avatar" accept="image/*" id="avatarInput"
+                   style="display:none;" onchange="document.getElementById('avatarForm').submit()" />
+        </form>
+
+        <!-- EDIT PROFILE PANEL -->
+        <div class="panel active" id="panel-edit">
+            <div class="settings-section-title">Edit profile</div>
+
+           <div class="edit-header">
+    <img class="edit-avatar" src="@Model.ProfileImageUrl"
+         onerror="this.src='/images/default.png'" />
+    <div class="edit-avatar-name">@Model.Name</div>
+    <button class="edit-avatar-change" type="button"
+            onclick="document.getElementById('avatarInput').click()">
+        Change photo
+    </button>
+</div>
+
+            <form method="post" action="/Profile/Edit" id="editForm">
+                <input type="hidden" name="skill" value="@Model.Skill" />
+                <input type="hidden" name="state" value="@Model.State" />
+                <input type="hidden" name="lga" value="@Model.LGA" />
+                <input type="hidden" name="area" value="@Model.Area" />
+                <input type="hidden" name="isPrivate" value="@Model.IsPrivate.ToString().ToLower()" />
+
+                <div class="edit-field">
+                    <label class="edit-label">Name</label>
+                    <input class="edit-input" name="name" value="@Model.Name" maxlength="50" />
+                </div>
+
+               <div class="edit-field">
+    <label class="edit-label">Username</label>
+    <span class="edit-sublabel">Unique handle — others can find you with @@yourusername</span>
+    <input class="edit-input" name="username" id="usernameInput" value="@Model.Username"
+           maxlength="30" placeholder="e.g. johndoe" autocomplete="off" />
+    <div id="usernameStatus" style="font-size:13px; margin-top:6px; min-height:18px;"></div>
+</div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Email</label>
+                    <input class="edit-input" name="email" type="email" value="@Model.Email" />
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Phone</label>
+                    <input class="edit-input" name="phone" type="tel" value="@Model.Phone"
+                           placeholder="e.g. 08012345678" />
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Website</label>
+                    <input class="edit-input" name="website" value="@Model.Website"
+                           placeholder="https://yoursite.com" />
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Bio</label>
+                    <span class="edit-sublabel">Tell people a little about yourself</span>
+                    <textarea class="edit-textarea" name="bio" maxlength="150"
+                              id="bioInput" oninput="updateCharCount()">@Model.Bio</textarea>
+                    <div class="char-count"><span id="charCount">@Model.Bio.Length</span> / 150</div>
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Gender</label>
+                    <select class="edit-select" name="gender">
+                        <option value="" @(Model.Gender == "" ? "selected" : "")>Prefer not to say</option>
+                        <option value="Male" @(Model.Gender == "Male" ? "selected" : "")>Male</option>
+                        <option value="Female" @(Model.Gender == "Female" ? "selected" : "")>Female</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="save-btn">Save changes</button>
+            </form>
+        </div>
+
+        <!-- PRIVACY PANEL -->
+        <div class="panel" id="panel-privacy">
+            <div class="settings-section-title">Privacy</div>
+
+            <form method="post" action="/Profile/Edit" id="privacyForm">
+                <input type="hidden" name="name" value="@Model.Name" />
+                <input type="hidden" name="email" value="@Model.Email" />
+                <input type="hidden" name="bio" value="@Model.Bio" />
+                <input type="hidden" name="gender" value="@Model.Gender" />
+                <input type="hidden" name="phone" value="@Model.Phone" />
+                <input type="hidden" name="website" value="@Model.Website" />
+                <input type="hidden" name="skill" value="@Model.Skill" />
+                <input type="hidden" name="state" value="@Model.State" />
+                <input type="hidden" name="lga" value="@Model.LGA" />
+                <input type="hidden" name="area" value="@Model.Area" />
+
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <span class="toggle-label">Private account</span>
+                        <span class="toggle-desc">Only people you approve can see your posts</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="isPrivate" value="true"
+                               @(Model.IsPrivate ? "checked" : "") />
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <button type="submit" class="save-btn" style="margin-top:24px;">Save</button>
+            </form>
+        </div>
+
+        <!-- BLOCKED ACCOUNTS PANEL -->
+        <div class="panel" id="panel-blocked">
+            <div class="settings-section-title">Blocked accounts</div>
+            <div class="blocked-empty">
+                <div class="blocked-empty-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                    </svg>
+                </div>
+                <div style="color:white; font-weight:600; font-size:16px;">No blocked accounts</div>
+                <div style="font-size:14px;">People you block won't be able to find your profile or posts.</div>
+            </div>
+        </div>
+
+        <!-- ARTISAN INFO PANEL -->
+        @if (Model.Role == "Artisan")
+        {
+            <div class="panel" id="panel-artisan">
+                <div class="settings-section-title">Artisan info</div>
+
+                <form method="post" action="/Profile/Edit">
+                    <input type="hidden" name="name" value="@Model.Name" />
+                    <input type="hidden" name="email" value="@Model.Email" />
+                    <input type="hidden" name="bio" value="@Model.Bio" />
+                    <input type="hidden" name="gender" value="@Model.Gender" />
+                    <input type="hidden" name="phone" value="@Model.Phone" />
+                    <input type="hidden" name="website" value="@Model.Website" />
+                    <input type="hidden" name="isPrivate" value="@Model.IsPrivate.ToString().ToLower()" />
+
+                    <div class="edit-field">
+                        <label class="edit-label">Skill</label>
+                        <input class="edit-input" name="skill" value="@Model.Skill"
+                               placeholder="e.g. Plumber, Electrician" />
+                    </div>
+
+                   <div class="edit-field">
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+        <label class="edit-label" style="margin-bottom:0;">Location</label>
+        <button type="button" id="detectLocationBtn" onclick="detectArtisanLocation()"
+                style="background:none; border:none; color:#0095f6; font-size:13px; font-weight:600; cursor:pointer;">
+            Detect my location
+        </button>
+    </div>
+    <span class="edit-sublabel">We'll auto-fill State, LGA, and Area — you can still edit them</span>
+</div>
+
+<div class="edit-field">
+    <label class="edit-label">State</label>
+    <input class="edit-input" name="state" id="stateInput" value="@Model.State"
+           placeholder="e.g. Lagos" />
+</div>
+
+<div class="edit-field">
+    <label class="edit-label">LGA</label>
+    <input class="edit-input" name="lga" id="lgaInput" value="@Model.LGA"
+           placeholder="e.g. Ikeja" />
+</div>
+
+<div class="edit-field">
+    <label class="edit-label">Area</label>
+    <input class="edit-input" name="area" id="areaInput" value="@Model.Area"
+           placeholder="e.g. Allen Avenue" />
+</div>
+
+<div id="locationDetectStatus" style="font-size:12px; margin-top:-12px; margin-bottom:18px; color:#888;"></div>
+
+                    <button type="submit" class="save-btn">Save</button>
+                </form>
+            </div>
+        }
+
+        <!-- CHANGE PASSWORD PANEL -->
+        <div class="panel" id="panel-password">
+            <div class="settings-section-title">Change password</div>
+
+            <form method="post" action="/Profile/ChangePassword">
+                <div class="edit-field">
+                    <label class="edit-label">Current password</label>
+                    <input class="edit-input" name="currentPassword" type="password"
+                           placeholder="Enter current password" />
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">New password</label>
+                    <input class="edit-input" name="newPassword" type="password"
+                           placeholder="Enter new password" />
+                </div>
+
+                <div class="edit-field">
+                    <label class="edit-label">Confirm new password</label>
+                    <input class="edit-input" name="confirmPassword" type="password"
+                           placeholder="Confirm new password" />
+                </div>
+
+                <button type="submit" class="save-btn">Change password</button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function showPanel(name, btn) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.settings-nav-link').forEach(b => b.classList.remove('active'));
+        document.getElementById('panel-' + name).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById('bioInput').value.length;
+        document.getElementById('charCount').textContent = len;
+    }
+    const usernameInput = document.getElementById('usernameInput');
+const usernameStatus = document.getElementById('usernameStatus');
+const originalUsername = usernameInput.value.trim().toLowerCase();
+const currentUserId = @Model.Id;
+let checkTimer = null;
+
+usernameInput.addEventListener('input', () => {
+    clearTimeout(checkTimer);
+    const val = usernameInput.value.trim().toLowerCase();
+
+    if (!val) {
+        usernameStatus.textContent = '';
+        return;
+    }
+    if (val === originalUsername) {
+        usernameStatus.textContent = '';
+        return;
+    }
+
+    usernameStatus.textContent = 'Checking...';
+    usernameStatus.style.color = '#888';
+    checkTimer = setTimeout(() => checkUsername(val), 400);
+});
+
+function checkUsername(value) {
+    fetch('/Auth/CheckUsername?username=' + encodeURIComponent(value) + '&excludeUserId=' + currentUserId)
+        .then(r => r.json())
+        .then(data => {
+            if (data.available) {
+                usernameStatus.textContent = '✓ Username available';
+                usernameStatus.style.color = '#22c55e';
+            } else {
+                let msg = '✗ Username taken.';
+                if (data.suggestions && data.suggestions.length > 0) {
+                    usernameStatus.innerHTML = msg + ' Try: ' + data.suggestions.map(s =>
+                        `<span style="color:#ff6b6b; cursor:pointer; text-decoration:underline; margin-right:8px;" onclick="pickSuggestion('${s}')">${s}</span>`
+                    ).join('');
+                    usernameStatus.style.color = '#ff6666';
+                } else {
+                    usernameStatus.textContent = msg;
+                    usernameStatus.style.color = '#ff6666';
+                }
+            }
+        })
+        .catch(() => { usernameStatus.textContent = ''; });
+}
+
+function pickSuggestion(name) {
+    usernameInput.value = name;
+    checkUsername(name);
+}
+
+function detectArtisanLocation() {
+    const btn = document.getElementById('detectLocationBtn');
+    const stateInput = document.getElementById('stateInput');
+    const lgaInput = document.getElementById('lgaInput');
+    const areaInput = document.getElementById('areaInput');
+    const status = document.getElementById('locationDetectStatus');
+
+    if (!navigator.geolocation) {
+        status.textContent = 'Location is not supported on this browser.';
+        status.style.color = '#ff6666';
+        return;
+    }
+
+    const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3'; // same token used across the app
+
+    btn.textContent = 'Locating...';
+    status.textContent = 'Detecting your location...';
+    status.style.color = '#888';
+
+    navigator.geolocation.getCurrentPosition(
+        async (position) => {
+            const { latitude, longitude } = position.coords;
+            try {
+                const res = await fetch(
+                    `https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
+                );
+                if (!res.ok) throw new Error('API failed');
+
+                const data = await res.json();
+                const addr = data.address || {};
+
+                const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.residential || '';
+                const lga = addr.county || addr.city_district || addr.city || '';
+                const state = addr.state || '';
+
+                if (state) stateInput.value = state;
+                if (lga) lgaInput.value = lga;
+                if (area) areaInput.value = area;
+
+                status.textContent = '📍 Location detected — you can edit any field';
+                status.style.color = '#22c55e';
+
+            } catch {
+                status.textContent = 'Could not resolve address. Please enter manually.';
+                status.style.color = '#f59e0b';
+            }
+            btn.textContent = 'Detect my location';
+        },
+        (err) => {
+            const msgs = {
+                1: 'Location access denied — please type it manually.',
+                2: 'Location unavailable — please type it manually.',
+                3: 'Location timed out — please type it manually.'
+            };
+            status.textContent = msgs[err.code] || 'Location unavailable.';
+            status.style.color = '#888';
+            btn.textContent = 'Detect my location';
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+}
+</script>

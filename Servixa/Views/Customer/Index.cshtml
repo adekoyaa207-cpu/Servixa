@@ -1,0 +1,31 @@
+﻿@model List<Servixa.Models.Data.Service>
+
+@{
+    var messages = ViewBag.Messages as List<Servixa.Models.Data.Message>
+                   ?? new List<Servixa.Models.Data.Message>();
+}
+
+<h2>Messages</h2>
+
+<form method="post" action="/Customer/SendMessage">
+    <input name="content" placeholder="Message" />
+    <button>Send</button>
+</form>
+
+@foreach (var m in messages)
+{
+    <p>
+        @m.Content
+        @(m.IsFlagged ? "(FLAGGED)" : "")
+    </p>
+}
+
+<h2>Available Services</h2>
+
+@foreach (var s in Model)
+{
+    <p>
+        @s.Title - $@s.Price
+        <a href="/Customer/Message?artisanId=@s.ArtisanId">Contact</a>
+    </p>
+}

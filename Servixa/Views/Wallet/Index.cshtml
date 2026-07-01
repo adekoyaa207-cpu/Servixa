@@ -1,0 +1,559 @@
+﻿@{
+    ViewData["Title"] = "My Wallet";
+    var transactions = ViewBag.Transactions as List<Servixa.Models.Data.Transaction> ?? new();
+    decimal balance = ViewBag.Balance ?? 0;
+    string role = ViewBag.UserRole ?? "";
+}
+
+<style>
+    :root {
+        --glass-bg: rgba(18, 18, 18, 0.6);
+        --glass-border: rgba(255, 255, 255, 0.06);
+        --glass-glow: rgba(255, 255, 255, 0.02);
+        --accent-blue: #0a84ff;
+        --accent-green: #00c853;
+        --text-muted: #88888e;
+    }
+
+    .wallet-page {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 40px 24px 60px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* ── PREMIUM GLASSMORPHISM BALANCE CARD ── */
+    .balance-card {
+        background: linear-gradient(135deg, #0e1e38 0%, #050b14 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 36px;
+        margin-bottom: 32px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .balance-card::before {
+        content: '';
+        position: absolute;
+        top: -100px; right: -60px;
+        width: 320px; height: 320px;
+        background: radial-gradient(circle, rgba(10, 132, 255, 0.12) 0%, rgba(0,0,0,0) 70%);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .balance-card::after {
+        content: '';
+        position: absolute;
+        bottom: -120px; left: -20px;
+        width: 280px; height: 280px;
+        background: radial-gradient(circle, rgba(0, 200, 83, 0.05) 0%, rgba(0,0,0,0) 70%);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .balance-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .balance-label {
+        font-size: 13px;
+        color: var(--text-muted);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .eye-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        color: white;
+        cursor: pointer;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        z-index: 2;
+    }
+
+    .eye-btn:hover { 
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .eye-icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .balance-amount {
+        font-size: 52px;
+        font-weight: 700;
+        color: white;
+        letter-spacing: -2px;
+        position: relative;
+        z-index: 2;
+        transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .balance-amount.hidden {
+        filter: blur(14px);
+        user-select: none;
+    }
+
+    .balance-sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-top: 10px;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .balance-sub::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        background: var(--accent-green);
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    /* ── ALERTS ── */
+    .alert {
+        border-radius: 14px;
+        padding: 14px 20px;
+        font-size: 14px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        backdrop-filter: blur(10px);
+    }
+    .alert-success { background: rgba(10, 42, 10, 0.5); border: 1px solid rgba(0, 200, 83, 0.3); color: #34d399; }
+    .alert-error   { background: rgba(42, 10, 10, 0.5); border: 1px solid rgba(255, 68, 68, 0.3); color: #fca5a5; }
+
+    /* ── PRO ASYMMETRICAL INTERACTIVE LAYOUT GRID ── */
+    .dashboard-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+}
+
+    /* ── TRANSACTION TIMELINE (LEFT COLUMN) ── */
+    .tx-panel {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        box-shadow: inset 0 1px 1px var(--glass-glow);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 28px;
+    }
+
+    .tx-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+    }
+
+    .panel-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: -0.3px;
+    }
+
+    .tx-count {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--glass-border);
+        border-radius: 30px;
+        padding: 4px 12px;
+    }
+
+    .tx-item {
+        display: flex;
+        align-items: center;
+        padding: 16px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        gap: 16px;
+        transition: transform 0.2s ease;
+    }
+
+    .tx-item:last-child { border-bottom: none; }
+
+    .tx-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+        border: 1px solid transparent;
+    }
+
+    .tx-icon.credit { 
+        background: rgba(0, 200, 83, 0.06); 
+        border-color: rgba(0, 200, 83, 0.1);
+    }
+    .tx-icon.debit  { 
+        background: rgba(255, 68, 68, 0.06); 
+        border-color: rgba(255, 68, 68, 0.1);
+    }
+
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-desc {
+        font-size: 14px;
+        font-weight: 500;
+        color: #eeeeee;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 3px;
+    }
+    .tx-date { font-size: 12px; color: var(--text-muted); }
+
+    .tx-amount {
+        font-weight: 600;
+        font-size: 15px;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    .tx-amount.positive { color: #34d399; }
+    .tx-amount.negative { color: #f87171; }
+
+    .tx-empty {
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 14px;
+        padding: 60px 0;
+    }
+    .tx-empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+
+    /* ── INTERACTIVE ACTION HUB PANEL (RIGHT COLUMN) ── */
+   .action-hub {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 1px var(--glass-glow), 0 15px 30px rgba(0,0,0,0.2);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    padding: 24px;
+    position: sticky;
+    top: 24px;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+    /* Tab Switcher Headers */
+    .hub-tabs {
+        display: flex;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        border-radius: 14px;
+        padding: 4px;
+        margin-bottom: 24px;
+    }
+
+    .tab-btn {
+        flex: 1;
+        background: transparent;
+        border: none;
+        padding: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .tab-btn.active {
+        background: rgba(255, 255, 255, 0.07);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .hub-content {
+        display: none;
+    }
+    .hub-content.active {
+        display: block;
+        animation: fadeIn 0.25s ease-out;
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Premium Form Inputs */
+    .quick-amounts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .quick-btn {
+        padding: 10px 6px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        color: #ddddee;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+    .quick-btn:hover {
+        background: rgba(10, 132, 255, 0.1);
+        border-color: rgba(10, 132, 255, 0.3);
+        color: #ffffff;
+    }
+
+    .input-wrapper {
+        position: relative;
+        margin-bottom: 16px;
+    }
+
+    .field {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px 16px;
+        color: white;
+        font-size: 14px;
+        outline: none;
+        width: 100%;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+        direction: ltr;
+    }
+
+    .field:focus { 
+        border-color: var(--accent-blue); 
+        background: rgba(0, 0, 0, 0.3);
+        box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.15);
+    }
+    .field::placeholder { color: #555560; }
+
+    .withdraw-form .field:focus {
+        border-color: var(--accent-green);
+        box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.1);
+    }
+
+    /* Core Action Buttons */
+    .btn {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn:active { transform: translateY(1px); }
+    .btn-blue  { background: var(--accent-blue); color: white; box-shadow: 0 4px 14px rgba(10, 132, 255, 0.3); }
+    .btn-green { background: var(--accent-green); color: #000000; box-shadow: 0 4px 14px rgba(0, 200, 83, 0.2); }
+
+    /* Responsive Adapters */
+   @@media (max-width: 1100px) {
+    .dashboard-layout { grid-template-columns: 1fr 320px; gap: 16px; }
+}
+
+@@media (max-width: 860px) {
+    .dashboard-layout { grid-template-columns: 1fr; gap: 24px; }
+    .action-hub { position: static; }
+}
+
+@@media (max-width: 600px) {
+    .wallet-page { padding: 20px 12px 40px; }
+    .balance-amount { font-size: 38px; }
+    .quick-amounts { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<div class="wallet-page">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">✅ @TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-error">⚠️ @TempData["Error"]</div>
+    }
+
+    <div class="balance-card">
+        <div class="balance-top-row">
+            <span class="balance-label">Wallet Balance</span>
+            <button class="eye-btn" onclick="toggleBalance()" id="eyeBtn" title="Show/hide balance">
+                <svg id="eyeOpen" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="eyeSlash" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+            </button>
+        </div>
+        <div class="balance-amount" id="balanceDisplay">₦@balance.ToString("N0")</div>
+        <div class="balance-sub">Available to spend or withdraw</div>
+    </div>
+
+    <div class="dashboard-layout">
+
+        <div class="tx-panel">
+            <div class="tx-header">
+                <span class="panel-title">Transaction History</span>
+                <span class="tx-count">@transactions.Count entries</span>
+            </div>
+
+            @if (!transactions.Any())
+            {
+                <div class="tx-empty">
+                    <div class="tx-empty-icon">💳</div>
+                    <div>No transactions recorded yet</div>
+                </div>
+            }
+            else
+            {
+                @foreach (var tx in transactions)
+                {
+                    bool isCredit = tx.Amount >= 0;
+                    <div class="tx-item">
+                        <div class="tx-icon @(isCredit ? "credit" : "debit")">
+                            @(isCredit ? "💰" : "📤")
+                        </div>
+                        <div class="tx-info">
+                            <div class="tx-desc" title="@tx.Description">@tx.Description</div>
+                            <div class="tx-date">@tx.CreatedAt.ToString("MMM dd, yyyy · h:mm tt")</div>
+                        </div>
+                        <div class="tx-amount @(isCredit ? "positive" : "negative")">
+                            @(isCredit ? "+" : "")₦@Math.Abs(tx.Amount).ToString("N0")
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="action-hub">
+            <div class="hub-tabs">
+                <button class="tab-btn active" onclick="switchHubTab(event, 'topupTab')">Top Up</button>
+                <button class="tab-btn" onclick="switchHubTab(event, 'withdrawTab')">Withdraw</button>
+            </div>
+
+            <div id="topupTab" class="hub-content active">
+                <div class="quick-amounts">
+                    <button class="quick-btn" onclick="setAmount(1000)">+₦1k</button>
+                    <button class="quick-btn" onclick="setAmount(2000)">+₦2k</button>
+                    <button class="quick-btn" onclick="setAmount(5000)">+₦5k</button>
+                    <button class="quick-btn" onclick="setAmount(10000)">+₦10k</button>
+                    <button class="quick-btn" onclick="setAmount(20000)">+₦20k</button>
+                    <button class="quick-btn" onclick="setAmount(50000)">+₦50k</button>
+                </div>
+                <form method="post" action="/Wallet/TopUp">
+                    <div class="input-wrapper">
+                        <input class="field" type="number" name="amount" id="amountInput" placeholder="Enter amount (₦)" min="100" />
+                    </div>
+                    <button type="submit" class="btn btn-blue">Add Money to Wallet</button>
+                </form>
+            </div>
+
+            <div id="withdrawTab" class="hub-content">
+                <form method="post" action="/Wallet/Withdraw" class="withdraw-form">
+                    <div class="input-wrapper">
+                        <input class="field" type="number" name="amount" placeholder="Amount (₦)" min="500" />
+                    </div>
+                    <div class="input-wrapper">
+                        <input class="field" type="text" name="bankName" placeholder="Bank name (e.g. GTBank)" />
+                    </div>
+                    <div class="input-wrapper">
+                        <input class="field" type="text" name="accountNumber" placeholder="Account number" maxlength="10" />
+                    </div>
+                    <div class="input-wrapper">
+                        <input class="field" type="text" name="accountName" placeholder="Account name" />
+                    </div>
+                    <button type="submit" class="btn btn-green">Request Withdrawal</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'servixa_balance_hidden';
+
+    // Interactive Tab Controller for the Action Hub Panel
+    function switchHubTab(event, tabId) {
+        const contents = document.querySelectorAll('.hub-content');
+        contents.forEach(el => el.classList.remove('active'));
+
+        const tabs = document.querySelectorAll('.tab-btn');
+        tabs.forEach(el => el.classList.remove('active'));
+
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function applyVisibility(hidden) {
+        const balance = document.getElementById('balanceDisplay');
+        const eyeOpen = document.getElementById('eyeOpen');
+        const eyeSlash = document.getElementById('eyeSlash');
+        if (hidden) {
+            balance.classList.add('hidden');
+            eyeOpen.style.display = 'none';
+            eyeSlash.style.display = 'block';
+        } else {
+            balance.classList.remove('hidden');
+            eyeOpen.style.display = 'block';
+            eyeSlash.style.display = 'none';
+        }
+    }
+
+    function toggleBalance() {
+        const isHidden = localStorage.getItem(STORAGE_KEY) === 'true';
+        const newState = !isHidden;
+        localStorage.setItem(STORAGE_KEY, newState);
+        applyVisibility(newState);
+    }
+
+    function setAmount(val) {
+        document.getElementById('amountInput').value = val;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const hidden = localStorage.getItem(STORAGE_KEY) === 'true';
+        applyVisibility(hidden);
+    });
+</script>

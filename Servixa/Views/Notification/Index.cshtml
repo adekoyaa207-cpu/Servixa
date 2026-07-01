@@ -1,0 +1,136 @@
+﻿@{
+    ViewData["Title"] = "Notifications";
+    var notifications = ViewBag.Notifications as List<Servixa.Models.Data.Notification> ?? new();
+}
+
+<style>
+    .notif-wrapper {
+        max-width: 550px;
+        margin: 0 auto;
+        padding-top: 30px;
+    }
+
+    .notif-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .notif-title { font-size: 22px; font-weight: bold; }
+
+    .notif-count {
+        background: #ed4956;
+        color: white;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        padding: 4px 10px;
+    }
+
+    .notif-card {
+        background: #111;
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+        color: white;
+        border-left: 3px solid transparent;
+        transition: background 0.2s;
+    }
+
+    .notif-card:hover { background: #1a1a1a; color: white; }
+    .notif-card.unread { background: #161616; }
+
+    .notif-card.message { border-left-color: #0095f6; }
+    .notif-card.warning { border-left-color: #ff4444; }
+    .notif-card.payment { border-left-color: #00c853; }
+    .notif-card.job     { border-left-color: #f5a623; }
+    .notif-card.escrow  { border-left-color: #b44fff; }
+    .notif-card.rating  { border-left-color: #f5c518; }
+    .notif-card.dispute { border-left-color: #ff4444; }
+    .notif-card.like    { border-left-color: #ed4956; }
+    .notif-card.save    { border-left-color: #0095f6; }
+    .notif-card.comment { border-left-color: #a8a8a8; }
+
+    .notif-icon {
+        font-size: 22px;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        background: #1a1a1a;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .notif-body { flex: 1; }
+    .notif-text { font-size: 14px; line-height: 1.5; color: #f5f5f5; }
+    .notif-time { font-size: 12px; color: #555; margin-top: 4px; }
+    .notif-arrow { color: #333; font-size: 16px; flex-shrink: 0; }
+
+    .empty {
+        text-align: center;
+        color: #aaa;
+        margin-top: 60px;
+        font-size: 14px;
+    }
+    .empty-notifications {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: #a8a8a8; /* Grey color for text */
+}
+
+.empty-notifications svg {
+    margin-bottom: 12px;
+    stroke: #f5f5f5; /* Light grey/white to be visible but not overbearing */
+    opacity: 0.6; /* Slight transparency for that "Instagram" look */
+}
+
+.empty-notifications .empty-text {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+}
+</style>
+
+<div class="notif-wrapper">
+    <div class="notif-header">
+        <div class="notif-title">Notifications</div>
+        @if (ViewBag.UnreadCount != null && (int)ViewBag.UnreadCount > 0)
+        {
+            <div class="notif-count">@ViewBag.UnreadCount new</div>
+        }
+    </div>
+
+   @if (!notifications.Any())
+{
+    <div class="empty-notifications">
+        <svg aria-label="Notifications" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        
+        <p class="empty-text">No notifications yet</p>
+    </div>
+}
+
+    @foreach (var notif in notifications)
+    {
+        <a class="notif-card @notif.Type @(!notif.IsRead ? "unread" : "")" href="@notif.Link">
+            <div class="notif-icon">@notif.Icon</div>
+            <div class="notif-body">
+                <div class="notif-text">@notif.Message</div>
+                <div class="notif-time">@notif.CreatedAt.ToString("MMM dd, h:mm tt")</div>
+            </div>
+            <div class="notif-arrow">›</div>
+        </a>
+    }
+</div>

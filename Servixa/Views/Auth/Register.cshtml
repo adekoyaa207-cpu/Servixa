@@ -1,0 +1,720 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Servixa - Create Account</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                min-height: 100vh;
+                display: flex;
+                font-family: 'DM Sans', sans-serif;
+                background: #0a0a0a;
+                color: white;
+            }
+
+            /* LEFT */
+
+            .left {
+                flex: 1;
+                position: relative;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                padding: 60px;
+                background: #111;
+            }
+
+                .left::before {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    background: radial-gradient(circle at left, rgba(220,38,38,0.2), transparent 60%);
+                }
+
+            .left-content {
+                position: relative;
+                z-index: 2;
+                max-width: 500px;
+            }
+
+            .logo {
+                position: absolute;
+                top: 35px;
+                left: 45px;
+                font-size: 28px;
+                font-family: 'Sora', sans-serif;
+                font-weight: 700;
+            }
+
+                .logo span {
+                    color: #dc2626;
+                }
+
+            .badge {
+                display: inline-block;
+                padding: 8px 16px;
+                border-radius: 999px;
+                background: rgba(220,38,38,0.12);
+                border: 1px solid rgba(220,38,38,0.3);
+                color: #ff6b6b;
+                font-size: 13px;
+                margin-bottom: 20px;
+            }
+
+            .headline {
+                font-size: 55px;
+                line-height: 1.1;
+                font-family: 'Sora', sans-serif;
+                margin-bottom: 20px;
+            }
+
+                .headline span {
+                    color: #dc2626;
+                }
+
+            .desc {
+                color: #888;
+                line-height: 1.7;
+                margin-bottom: 35px;
+                font-size: 16px;
+            }
+
+            .perk {
+                margin-bottom: 16px;
+                color: #aaa;
+            }
+
+            /* RIGHT */
+
+            .right {
+                width: 520px;
+                background: #0f0f0f;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 50px;
+                border-left: 1px solid rgba(255,255,255,0.06);
+            }
+
+            .form-box {
+                width: 100%;
+            }
+
+            .form-title {
+                font-size: 34px;
+                font-family: 'Sora', sans-serif;
+                margin-bottom: 10px;
+            }
+
+            .form-sub {
+                color: #666;
+                margin-bottom: 30px;
+            }
+
+            .field {
+                margin-bottom: 18px;
+            }
+
+                .field label {
+                    display: block;
+                    margin-bottom: 8px;
+                    font-size: 13px;
+                    color: #888;
+                    text-transform: uppercase;
+                    letter-spacing: 1px;
+                }
+
+            .input-wrap {
+                position: relative;
+            }
+
+                .input-wrap input,
+                .input-wrap select {
+                    width: 100%;
+                    padding: 14px 16px;
+                    border-radius: 12px;
+                    border: 1px solid #222;
+                    background: #171717;
+                    color: white;
+                    outline: none;
+                    font-size: 15px;
+                }
+
+                    .input-wrap input:focus,
+                    .input-wrap select:focus {
+                        border-color: #dc2626;
+                    }
+
+            .toggle-btn {
+                position: absolute;
+                right: 14px;
+                top: 50%;
+                transform: translateY(-50%);
+                background: none;
+                border: none;
+                color: #777;
+                cursor: pointer;
+                font-size: 16px;
+            }
+
+            .role-toggle {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+                margin-top: 10px;
+            }
+
+            .role-option {
+                display: none;
+            }
+
+            .role-label {
+                padding: 22px 15px;
+                border-radius: 14px;
+                background: #171717;
+                border: 1px solid #222;
+                cursor: pointer;
+                transition: 0.2s;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                min-height: 95px;
+            }
+
+            .role-option:checked + .role-label {
+                border-color: #dc2626;
+                background: rgba(220,38,38,0.08);
+                color: #ff6b6b;
+            }
+
+            .role-icon {
+                font-size: 24px;
+                line-height: 1;
+            }
+
+            .role-text {
+                font-size: 15px;
+                font-weight: 600;
+                letter-spacing: 1px;
+            }
+
+            .artisan-fields {
+                display: none;
+                margin-top: 20px;
+            }
+
+            .btn-signup {
+                width: 100%;
+                padding: 15px;
+                border: none;
+                border-radius: 12px;
+                background: #dc2626;
+                color: white;
+                font-weight: bold;
+                font-size: 15px;
+                cursor: pointer;
+                margin-top: 20px;
+                transition: 0.2s;
+            }
+
+                .btn-signup:hover {
+                    background: #b91c1c;
+                }
+
+            .login-link {
+                text-align: center;
+                margin-top: 25px;
+                color: #666;
+            }
+
+                .login-link a {
+                    color: #dc2626;
+                    text-decoration: none;
+                    font-weight: bold;
+                }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- LEFT -->
+
+    <div class="left">
+
+        <div class="logo">
+            Servi<span>xa</span>
+        </div>
+
+        <div class="left-content">
+
+            <div class="badge">
+                New Members
+            </div>
+
+            <div class="headline">
+                Join the <br />
+                <span>Servixa</span> community
+            </div>
+
+            <div class="desc">
+                Whether you need a skilled artisan or you're ready to offer your craft —
+                this is where work happens.
+            </div>
+
+            <div class="perk">⚡ Get matched with professionals instantly</div>
+            <div class="perk">🛡 Secure and trusted platform</div>
+            <div class="perk">📍 Find artisans near your area</div>
+
+            <div style="
+                margin-top:60px;
+                padding-top:25px;
+                border-top:1px solid rgba(255,255,255,0.08);
+                display:flex;
+                align-items:center;
+                gap:15px;">
+
+                <div style="display:flex;">
+
+                    <img src="/images/work.jpg"
+                         style="
+                    width:40px;
+                    height:40px;
+                    border-radius:50%;
+                    object-fit:cover;
+                    border:2px solid #111;
+                    margin-right:-10px;" />
+
+                    <img src="/images/work2.jpg"
+                         style="
+                    width:40px;
+                    height:40px;
+                    border-radius:50%;
+                    object-fit:cover;
+                    border:2px solid #111;
+                    margin-right:-10px;" />
+
+                    <div style="
+                        width:40px;
+                        height:40px;
+                        border-radius:50%;
+                        background:#222;
+                        border:2px solid #111;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        font-size:12px;">
+                        +
+                    </div>
+
+                </div>
+
+                <div style="
+                    color:#777;
+                    font-size:14px;
+                    line-height:1.4;">
+
+                    <span style="color:white; font-weight:bold;">
+                        8,400+
+                    </span>
+
+                    artisans and customers already on Servixa
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT -->
+
+    <div class="right">
+
+        <div class="form-box">
+
+            <div class="form-title">
+                Create Account
+            </div>
+
+            <div class="form-sub">
+                Fill in your details to get started
+            </div>
+            @if (ViewBag.Error != null)
+            {
+                <div style="background:#2a0000; border:1px solid #ff4444; border-radius:8px; padding:10px 14px; color:#ff6666; font-size:13px; margin-bottom:18px;">
+                    ⚠️ @ViewBag.Error
+                </div>
+            }
+
+            <form method="post" action="/Auth/Register">
+
+                <!-- NAME -->
+
+                <div class="field">
+                    <label>Full Name</label>
+
+                    <div class="input-wrap">
+                        <input type="text"
+                               name="name"
+                               id="name"
+                               value="@ViewBag.Name"
+                               placeholder="Your full name" />
+                    </div>
+                </div>
+
+               
+                <!-- USERNAME -->
+                <div class="field">
+                    <label>Username</label>
+                    <div class="input-wrap">
+                        <input type="text" name="username" id="username" value="@ViewBag.Username" placeholder="username" autocomplete="off" />
+                    </div>
+                    <div id="usernameStatus" style="font-size:13px; margin-top:6px; min-height:18px;"></div>
+                </div>
+
+                <!-- EMAIL -->
+
+                <div class="field">
+                    <label>Email Address</label>
+
+                    <div class="input-wrap">
+                        <input type="email"
+                               name="email"
+                               value="@ViewBag.Email"
+                               placeholder="you@example.com" />
+                    </div>
+                </div>
+
+                <!-- PASSWORD -->
+
+                <div class="field">
+                    <label>Password</label>
+
+                    <div class="input-wrap">
+
+                        <input type="password"
+                               name="password"
+                               id="password"
+                               placeholder="Create password" />
+
+                        <button type="button"
+                                class="toggle-btn"
+                                onclick="togglePassword()">
+                            👁
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- ROLE -->
+
+                <div class="field">
+
+                    <label>I am joining as</label>
+
+                    <div class="role-toggle">
+
+                        <input type="radio"
+                               id="customer"
+                               class="role-option"
+                               name="role"
+                               value="Customer"
+                        @(ViewBag.Role == null || ViewBag.Role == "Customer" ? "checked" : "")>
+
+                        <label for="customer" class="role-label">
+                            <div class="role-icon">🛒</div>
+                            <div class="role-text">CUSTOMER</div>
+                        </label>
+
+                        <input type="radio"
+                               id="artisan"
+                               class="role-option"
+                               name="role"
+                               value="Artisan"
+                        @(ViewBag.Role == "Artisan" ? "checked" : "")>
+
+                        <label for="artisan" class="role-label">
+                            <div class="role-icon">🔧</div>
+                            <div class="role-text">ARTISAN</div>
+                        </label>
+
+                    </div>
+
+                </div>
+                <!-- LOCATION (smart-detected, editable) -->
+                <div class="field">
+                    <label>Your Location</label>
+                    <div class="input-wrap">
+                        <input type="text" name="locationNameDisplay" id="locationNameDisplay"
+                               placeholder="Detecting your location..." />
+                    </div>
+                    <div id="locationStatus" style="font-size:12px; margin-top:6px; color:#888;"></div>
+                </div>
+
+                <input type="hidden" name="lat" id="latInput" />
+                <input type="hidden" name="lng" id="lngInput" />
+                <input type="hidden" name="locationName" id="locationNameInput" />
+
+                <!-- ARTISAN FIELDS -->
+
+                <div id="artisanFields" class="artisan-fields">
+
+                    <div class="field">
+                        <label>Skill</label>
+
+                        <div class="input-wrap">
+
+                            <select name="skill">
+                                <option value="">Select your skill</option>
+                                <option selected="@(ViewBag.Skill == "Plumber")">Plumber</option>
+                                <option selected="@(ViewBag.Skill == "Electrician")">Electrician</option>
+                                <option selected="@(ViewBag.Skill == "Carpenter")">Carpenter</option>
+                                <option selected="@(ViewBag.Skill == "Painter")">Painter</option>
+                                <option selected="@(ViewBag.Skill == "Welder")">Welder</option>
+                                <option selected="@(ViewBag.Skill == "Tailor")">Tailor</option>
+                                <option selected="@(ViewBag.Skill == "Mason")">Mason</option>
+                                <option selected="@(ViewBag.Skill == "Tiler")">Tiler</option>
+                                <option selected="@(ViewBag.Skill == "AC Technician")">AC Technician</option>
+                                <option selected="@(ViewBag.Skill == "Generator Technician")">Generator Technician</option>
+                                <option selected="@(ViewBag.Skill == "Barber")">Barber</option>
+                                <option selected="@(ViewBag.Skill == "Makeup Artist")">Makeup Artist</option>
+                                <option selected="@(ViewBag.Skill == "Cleaner")">Cleaner</option>
+                                <option selected="@(ViewBag.Skill == "Driver")">Driver</option>
+                                <option selected="@(ViewBag.Skill == "Security")">Security</option>
+                                <option selected="@(ViewBag.Skill == "Other")">Other</option>
+                            </select>
+
+                        </div>
+                    </div>
+               </div>
+                    <div class="field">
+                        <label>State</label>
+                        <div class="input-wrap">
+                            <input type="text" name="state" id="stateInput" value="@ViewBag.State" placeholder="e.g Lagos" />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>LGA</label>
+                        <div class="input-wrap">
+                            <input type="text" name="lga" id="lgaInput" value="@ViewBag.Lga" placeholder="e.g Ikorodu" />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>Area</label>
+                        <div class="input-wrap">
+                            <input type="text" name="area" id="areaInput" value="@ViewBag.Area" placeholder="e.g Agric" />
+                        </div>
+                    </div>
+
+                <!-- BUTTON -->
+
+                <button type="submit" class="btn-signup">
+                    Create Account →
+                </button>
+
+            </form>
+
+            <div class="login-link">
+                Already have an account?B
+                <a href="/Auth/Login">Log in</a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+            const nameInput = document.getElementById("name");
+            const usernameInput = document.getElementById("username");
+            const usernameStatus = document.getElementById("usernameStatus");
+            let usernameEdited = usernameInput.value.trim().length > 0;
+            let checkTimer = null;
+
+            function slugify(value) {
+                return value.trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, "");
+            }
+
+            nameInput.addEventListener("input", () => {
+                if (!usernameEdited) {
+                    usernameInput.value = slugify(nameInput.value);
+                    checkUsername(usernameInput.value);
+                }
+            });
+
+            usernameInput.addEventListener("input", () => {
+                usernameEdited = usernameInput.value.trim().length > 0;
+                clearTimeout(checkTimer);
+                const val = usernameInput.value.trim();
+                if (!val) { usernameStatus.textContent = ""; return; }
+                usernameStatus.textContent = "Checking...";
+                usernameStatus.style.color = "#888";
+                checkTimer = setTimeout(() => checkUsername(val), 400);
+            });
+
+            function checkUsername(value) {
+                if (!value) return;
+                fetch("/Auth/CheckUsername?username=" + encodeURIComponent(value))
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.available) {
+                            usernameStatus.textContent = "✓ Username available";
+                            usernameStatus.style.color = "#22c55e";
+                        } else {
+                            let msg = "✗ Username taken.";
+                            if (data.suggestions && data.suggestions.length > 0) {
+                                msg += " Try: ";
+                                usernameStatus.innerHTML = msg + data.suggestions.map(s =>
+                                    `<span style="color:#ff6b6b;cursor:pointer;text-decoration:underline;margin-right:8px;" onclick="pickSuggestion('${s}')">${s}</span>`
+                                ).join("");
+                                usernameStatus.style.color = "#ff6666";
+                                return;
+                            }
+                            usernameStatus.textContent = msg;
+                            usernameStatus.style.color = "#ff6666";
+                        }
+                    })
+                    .catch(() => { usernameStatus.textContent = ""; });
+            }
+
+            function pickSuggestion(name) {
+                usernameInput.value = name;
+                usernameEdited = true;
+                checkUsername(name);
+            }
+
+            if (usernameInput.value.trim()) checkUsername(usernameInput.value.trim());
+
+            function togglePassword() {
+                const input = document.getElementById("password");
+                input.type = input.type === "password" ? "text" : "password";
+            }
+
+            const customerRadio = document.getElementById("customer");
+            const artisanRadio  = document.getElementById("artisan");
+            const artisanFields = document.getElementById("artisanFields");
+
+            function toggleArtisanFields() {
+                artisanFields.style.display = artisanRadio.checked ? "block" : "none";
+            }
+
+            customerRadio.addEventListener("change", toggleArtisanFields);
+            artisanRadio.addEventListener("change", toggleArtisanFields);
+            toggleArtisanFields();
+
+                                                            // ── LOCATION (GPS-based, autofills State/LGA/Area too) ──
+                const locationDisplay   = document.getElementById('locationNameDisplay');
+                const locationStatus    = document.getElementById('locationStatus');
+                const latInput          = document.getElementById('latInput');
+                const lngInput          = document.getElementById('lngInput');
+                const locationNameInput = document.getElementById('locationNameInput');
+                const stateInput        = document.getElementById('stateInput');
+                const lgaInput          = document.getElementById('lgaInput');
+                const areaInput         = document.getElementById('areaInput');
+
+                const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3';
+
+                function detectLocation() {
+                    if (!navigator.geolocation) {
+                        locationStatus.textContent = 'Geolocation not supported by your browser.';
+                        locationStatus.style.color = '#888';
+                        locationDisplay.placeholder = 'Enter your location';
+                        return;
+                    }
+
+                    locationStatus.textContent = 'Detecting your location...';
+                    locationStatus.style.color = '#888';
+
+                    navigator.geolocation.getCurrentPosition(
+                        async (position) => {
+                            const { latitude, longitude } = position.coords;
+                            latInput.value = latitude;
+                            lngInput.value = longitude;
+
+                            try {
+                                const res = await fetch(
+                                    `https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
+                                );
+                                if (!res.ok) throw new Error('API failed');
+
+                                const data = await res.json();
+                                const addr = data.address || {};
+
+                                // Nigeria-specific breakdown:
+                                // state           -> e.g. "Lagos"
+                                // city/county     -> often the LGA (e.g. "Ikeja")
+                                // suburb/quarter  -> the specific area (e.g. "Ogba")
+                                const state = addr.state || '';
+                                const lga   = addr.county || addr.city_district || addr.city || '';
+                                const area  = addr.suburb || addr.neighbourhood || addr.quarter || addr.residential || '';
+
+                                // Fill the main location display field
+                                let place = '';
+                                if (area && lga) place = `${lga}, ${area}`;
+                                else if (lga) place = lga;
+                                else place = data.display_name || '';
+
+                                locationDisplay.value   = place;
+                                locationNameInput.value = place;
+
+                                // Auto-fill State / LGA / Area boxes
+                                if (stateInput) stateInput.value = state;
+                                if (lgaInput)   lgaInput.value   = lga;
+                                if (areaInput)  areaInput.value  = area;
+
+                                locationStatus.textContent = '📍 Location detected — you can edit any field';
+                                locationStatus.style.color = '#22c55e';
+
+                            } catch {
+                                const fallback = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                                locationDisplay.value   = fallback;
+                                locationNameInput.value = fallback;
+                                locationDisplay.placeholder = 'Enter your location';
+                                locationStatus.textContent = 'Could not resolve address — you can edit.';
+                                locationStatus.style.color = '#f59e0b';
+                            }
+                        },
+                        (err) => {
+                            const msgs = {
+                                1: 'Location access denied — please type your location.',
+                                2: 'Location unavailable — please type your location.',
+                                3: 'Location timed out — please type your location.'
+                            };
+                            locationStatus.textContent = msgs[err.code] || 'Location unavailable.';
+                            locationStatus.style.color = '#888';
+                            locationDisplay.placeholder = 'Enter your location manually';
+                        },
+                        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                    );
+                }
+
+                detectLocation();
+
+                locationDisplay.addEventListener('input', () => {
+                    locationNameInput.value = locationDisplay.value;
+                });
+    </script>
+
+</body>
+</html>

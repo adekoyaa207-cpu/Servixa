@@ -1,0 +1,459 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Servixa - Login</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                min-height: 100vh;
+                display: flex;
+                font-family: 'DM Sans', sans-serif;
+                background: #0a0a0a;
+                color: white;
+            }
+
+            /* LEFT SIDE */
+
+            .left-side {
+                flex: 1;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 60px;
+                position: relative;
+                overflow: hidden;
+                background: #000;
+            }
+
+                .left-side::before {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    background: radial-gradient(circle at left, rgba(220,38,38,0.18), transparent 60%);
+                }
+
+            .left-content {
+                position: relative;
+                z-index: 2;
+                max-width: 500px;
+            }
+
+            .logo {
+                position: absolute;
+                top: 35px;
+                left: 45px;
+                font-size: 28px;
+                font-family: 'Sora', sans-serif;
+                font-weight: 700;
+            }
+
+                .logo span {
+                    color: #dc2626;
+                }
+
+            .small-title {
+                color: #dc2626;
+                text-transform: uppercase;
+                letter-spacing: 2px;
+                font-size: 13px;
+                margin-bottom: 20px;
+            }
+
+            .main-title {
+                font-size: 55px;
+                font-family: 'Sora', sans-serif;
+                line-height: 1.1;
+                margin-bottom: 20px;
+            }
+
+                .main-title span {
+                    color: #dc2626;
+                }
+
+            .sub-text {
+                color: #888;
+                line-height: 1.7;
+                margin-bottom: 40px;
+                font-size: 16px;
+            }
+
+            .image-wrapper {
+                display: flex;
+                align-items: flex-end;
+                gap: 20px;
+            }
+
+            .img-card {
+                border-radius: 18px;
+                overflow: hidden;
+                border: 1px solid rgba(255,255,255,0.08);
+                background: #111;
+            }
+
+                .img-card img {
+                    display: block;
+                    object-fit: cover;
+                }
+
+                .img-card:first-child {
+                    transform: rotate(-5deg);
+                }
+
+                .img-card:last-child {
+                    transform: rotate(5deg);
+                }
+
+                .img-card:first-child img {
+                    width: 210px;
+                    height: 150px;
+                }
+
+                .img-card:last-child img {
+                    width: 160px;
+                    height: 120px;
+                }
+
+            .pill {
+                padding: 10px 18px;
+                border-radius: 999px;
+                background: rgba(220,38,38,0.12);
+                border: 1px solid rgba(220,38,38,0.3);
+                color: #ff6b6b;
+                font-size: 14px;
+                white-space: nowrap;
+            }
+
+            /* RIGHT SIDE */
+
+            .right-side {
+                width: 470px;
+                background: #111;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 50px;
+                border-left: 1px solid rgba(255,255,255,0.06);
+            }
+
+            .login-box {
+                width: 100%;
+            }
+
+            .login-title {
+                font-size: 36px;
+                font-family: 'Sora', sans-serif;
+                margin-bottom: 10px;
+            }
+
+            .login-sub {
+                color: #666;
+                margin-bottom: 35px;
+            }
+
+            .field {
+                margin-bottom: 20px;
+            }
+
+                .field label {
+                    display: block;
+                    margin-bottom: 8px;
+                    color: #888;
+                    font-size: 13px;
+                    text-transform: uppercase;
+                    letter-spacing: 1px;
+                }
+
+            .input-wrap {
+                position: relative;
+            }
+
+                .input-wrap input {
+                    width: 100%;
+                    padding: 14px 16px;
+                    border-radius: 12px;
+                    border: 1px solid #222;
+                    background: #1a1a1a;
+                    color: white;
+                    outline: none;
+                    font-size: 15px;
+                    transition: 0.2s;
+                }
+
+                    .input-wrap input:focus {
+                        border-color: #dc2626;
+                    }
+
+                    .input-wrap input::placeholder {
+                        color: #555;
+                    }
+
+            .toggle-btn {
+                position: absolute;
+                right: 14px;
+                top: 50%;
+                transform: translateY(-50%);
+                background: none;
+                border: none;
+                color: #777;
+                cursor: pointer;
+                font-size: 16px;
+            }
+
+            .forgot {
+                display: block;
+                text-align: right;
+                margin-top: -8px;
+                margin-bottom: 25px;
+                color: #666;
+                text-decoration: none;
+                font-size: 13px;
+            }
+
+                .forgot:hover {
+                    color: #dc2626;
+                }
+
+            .login-btn {
+                width: 100%;
+                padding: 15px;
+                border: none;
+                border-radius: 12px;
+                background: #dc2626;
+                color: white;
+                font-weight: bold;
+                font-size: 15px;
+                cursor: pointer;
+                transition: 0.2s;
+            }
+
+                .login-btn:hover {
+                    background: #b91c1c;
+                }
+
+            .signup-text {
+                text-align: center;
+                margin-top: 25px;
+                color: #666;
+            }
+
+                .signup-text a {
+                    color: #dc2626;
+                    text-decoration: none;
+                    font-weight: bold;
+                }
+
+            .error-box {
+                background: rgba(220,38,38,0.12);
+                border: 1px solid rgba(220,38,38,0.3);
+                color: #ff6b6b;
+                padding: 14px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                text-align: center;
+            }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- LEFT -->
+
+    <div class="left-side">
+
+        <div class="logo">
+            Servi<span>xa</span>
+        </div>
+
+        <div class="left-content">
+
+            <div class="small-title">
+                Artisan Marketplace
+            </div>
+
+            <div class="main-title">
+                Need a service?<br />
+                <span>Find an Artisan.</span>
+            </div>
+
+            <div class="sub-text">
+                Connect with skilled professionals in your area.
+                Fast, reliable, and trusted by thousands.
+            </div>
+
+            <div class="image-wrapper">
+
+                <div class="img-card">
+                    <img src="/images/work.jpg" />
+                </div>
+
+                <div class="pill">
+                    ⚡ 4,200+ Artisans
+                </div>
+
+                <div class="img-card">
+                    <img src="/images/work2.jpg" />
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT -->
+
+    <div class="right-side">
+
+        <div class="login-box">
+
+            <div class="login-title">
+                Welcome back
+            </div>
+
+            <div class="login-sub">
+                Log in to your Servixa account
+            </div>
+
+            @if (TempData["ResetSuccess"] != null)
+            {
+                <div class="error-box" id="resetSuccessBox" style="background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.3); color:#4ade80;">
+                    @TempData["ResetSuccess"]
+                </div>
+            }
+            else if (ViewBag.Error != null)
+            {
+                <div class="error-box" id="loginErrorBox">
+                    @ViewBag.Error
+                </div>
+            }
+
+            <script>
+                            // Auto-dismiss any login/reset message after 60 seconds
+                            (function() {
+                                const box = document.getElementById('loginErrorBox') || document.getElementById('resetSuccessBox');
+                                if (box) {
+                                    setTimeout(function() {
+                                        box.style.transition = 'opacity 0.4s';
+                                        box.style.opacity = '0';
+                                        setTimeout(function() { box.remove(); }, 400);
+                                    }, 60000);
+                                }
+                            })();
+            </script>
+
+            <form method="post" action="/Auth/Login">
+
+                <div class="field">
+                    <label>Email or Username</label>
+
+                    <div class="input-wrap">
+                        <input type="text"
+                               name="email"
+                               placeholder="Email or username" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Password</label>
+
+                    <div class="input-wrap">
+
+                        <input type="password"
+                               name="password"
+                               id="password"
+                               placeholder="••••••••" />
+
+                        <button type="button"
+                                class="toggle-btn"
+                                onclick="togglePassword()">
+                            👁
+                        </button>
+
+                    </div>
+                </div>
+
+                <a href="/Auth/ForgotPassword" class="forgot">
+                    Forgot password?
+                </a>
+
+                <button type="submit" class="login-btn">
+                    Log In
+                </button>
+
+                <input type="hidden" name="lat" id="latInput" />
+<input type="hidden" name="lng" id="lngInput" />
+<input type="hidden" name="locationName" id="locationNameInput" />
+
+            </form>
+
+            <div class="signup-text">
+                Don't have an account?
+                <a href="/Auth/Register">Sign up</a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+            function togglePassword() {
+
+                const input = document.getElementById("password");
+
+                if (input.type === "password") {
+                    input.type = "text";
+                }
+                else {
+                    input.type = "password";
+                }
+            }
+
+    </script>
+
+    <script>
+            // Silently request location as soon as the page loads
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+                        document.getElementById('latInput').value = latitude;
+                        document.getElementById('lngInput').value = longitude;
+
+                        try {
+                            const res = await fetch(
+                                `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
+                            );
+                            const data = await res.json();
+                            const place = data.address.city || data.address.town || data.address.village || data.display_name;
+                            document.getElementById('locationNameInput').value = place || '';
+                        } catch {
+                            // Reverse geocoding failed — coordinates alone are still saved
+                        }
+                    },
+                    () => {
+                        // User declined or it failed — silently proceed, fields stay empty
+                    }
+                );
+            }
+    </script>
+
+</body>
+</html>

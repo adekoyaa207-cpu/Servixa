@@ -1,0 +1,108 @@
+﻿@model List<Servixa.Models.Data.Service>
+@{
+    ViewData["Title"] = "My Services";
+}
+
+<style>
+    .services-wrapper {
+        max-width: 500px;
+        margin: 0 auto;
+        padding-top: 30px;
+    }
+
+        .services-wrapper h2 {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+    .add-service-form {
+        background-color: #111;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+        .add-service-form input {
+            background-color: #1a1a1a;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            direction: ltr;
+        }
+
+        .add-service-form button {
+            padding: 12px;
+            background-color: #0095f6;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+    .service-card {
+        background-color: #111;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .service-title {
+        font-weight: bold;
+        font-size: 15px;
+    }
+
+    .service-price {
+        color: #00c853;
+        font-weight: bold;
+    }
+
+    .no-services {
+        color: #aaa;
+        text-align: center;
+        margin-top: 20px;
+        font-size: 14px;
+    }
+</style>
+
+<div class="services-wrapper">
+    <h2>My Services</h2>
+
+    <div class="add-service-form">
+        <form method="post" action="/Artisan/Create">
+            <input name="title" placeholder="Service Title" />
+            <input name="description" placeholder="Description" />
+            <input name="price" placeholder="Price (e.g. 5000)" />
+            <button type="submit">+ Add Service</button>
+        </form>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        @foreach (var s in Model)
+        {
+            <div class="service-card">
+                <div>
+                    <div class="service-title">@s.Title</div>
+                    <div style="color:#aaa; font-size:13px;">@s.Description</div>
+                </div>
+                <div class="service-price">₦@s.Price</div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="no-services">No services yet. Add your first service above.</div>
+    }
+</div>

@@ -1,0 +1,312 @@
+﻿@using Servixa.Models.Data
+@model List<Servixa.Models.Data.User>
+@{
+    ViewData["Title"] = "Search";
+}
+
+<style>
+    .search-panel {
+        position: fixed;
+        top: 0;
+        left: 72px;
+        width: 340px;
+        height: 100vh;
+        background: #000;
+        border-right: 1px solid #262626;
+        display: flex;
+        flex-direction: column;
+        z-index: 100;
+    }
+
+    .search-header {
+        padding: 24px 16px 12px;
+        flex-shrink: 0;
+    }
+
+    .search-title {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 14px;
+    }
+
+    .search-input-wrap {
+        display: flex;
+        align-items: center;
+        background: #1a1a1a;
+        border-radius: 12px;
+        padding: 10px 14px;
+        gap: 8px;
+    }
+
+    .search-input-wrap input {
+        background: none;
+        border: none;
+        outline: none;
+        color: white;
+        font-size: 14px;
+        width: 100%;
+        direction: ltr;
+    }
+
+    .search-input-wrap input::placeholder { color: #555; }
+
+    .near-me-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        background: none;
+        border: 1px solid #262626;
+        border-radius: 20px;
+        padding: 7px 14px;
+        color: #a8a8a8;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.15s;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .near-me-btn:hover { background: #1a1a1a; color: white; }
+    .near-me-btn.loading { color: #0095f6; border-color: #0095f6; }
+
+    .search-results {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 8px 20px;
+    }
+
+    .search-results::-webkit-scrollbar { width: 4px; }
+    .search-results::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
+
+    .section-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #555;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        padding: 8px 8px 6px;
+    }
+
+    .user-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 8px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: white;
+        transition: background 0.15s;
+    }
+
+    .user-card:hover { background: #111; }
+
+    .user-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #262626;
+        flex-shrink: 0;
+    }
+
+    .user-info { flex: 1; min-width: 0; }
+
+    .user-name {
+        font-weight: 600;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .user-username {
+        font-size: 13px;
+        color: #a8a8a8;
+        margin-top: 1px;
+    }
+
+    .user-meta {
+        font-size: 12px;
+        color: #555;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .skill-badge {
+        display: inline-flex;
+        align-items: center;
+        background: #1a1a1a;
+        border: 1px solid #262626;
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-size: 11px;
+        color: #0095f6;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .no-results {
+        text-align: center;
+        color: #555;
+        padding: 40px 20px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .hint {
+        font-size: 12px;
+        color: #333;
+        padding: 8px 8px 4px;
+        line-height: 1.6;
+    }
+</style>
+
+<div class="search-panel">
+    <div class="search-header">
+        <div class="search-title">Search</div>
+
+        <div class="search-input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="#555" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text"
+                   id="searchInput"
+                   placeholder="Search name, @@username, skill..."
+                   value="@ViewBag.Query"
+                   autocomplete="off" />
+        </div>
+
+        <button class="near-me-btn" id="nearMeBtn" onclick="searchNearMe()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+            Artisans near me
+        </button>
+    </div>
+
+    <div class="search-results" id="results">
+        @if (Model.Count == 0 && !string.IsNullOrEmpty(ViewBag.Query as string))
+        {
+            <div class="no-results">
+                No results for "<strong>@ViewBag.Query</strong>"<br/>
+                <span style="font-size:12px; color:#333;">
+                    Try searching by skill, location or @@username
+                </span>
+            </div>
+        }
+      
+        else
+        {
+            <div class="section-label">Results</div>
+            @foreach (var user in Model)
+            {
+                <a class="user-card" href="/Profile/View/@user.Id">
+                    <img class="user-avatar"
+                         src="@user.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="user-info">
+                        <div class="user-name">@user.Name</div>
+                        @if (!string.IsNullOrEmpty(user.Username))
+                        {
+                            <div class="user-username">@@@user.Username</div>
+                        }
+                        <div class="user-meta">
+                            @if (!string.IsNullOrEmpty(user.LGA))
+                            {
+                                @user.LGA
+                                if (!string.IsNullOrEmpty(user.State))
+                                {
+                                    <span>, @user.State</span>
+                                }
+                            }
+                            else if (!string.IsNullOrEmpty(user.State))
+                            {
+                                @user.State
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(user.Skill))
+                    {
+                        <div class="skill-badge">@user.Skill</div>
+                    }
+                </a>
+            }
+        }
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById('searchInput');
+    let timer;
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            const q = input.value.trim();
+            if (q.length === 0) {
+                document.getElementById('results').innerHTML =
+                    '<div class="hint">Try:<br/><strong style="color:#a8a8a8;">Plumber in Ikeja</strong><br/><strong style="color:#a8a8a8;">@@username</strong><br/><strong style="color:#a8a8a8;">Electrician Lagos</strong></div>';
+                return;
+            }
+            fetch('/Search/Index?q=' + encodeURIComponent(q))
+                .then(r => r.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newResults = doc.getElementById('results');
+                    document.getElementById('results').innerHTML = newResults.innerHTML;
+                });
+        }, 350);
+    });
+
+    function searchNearMe() {
+        const btn = document.getElementById('nearMeBtn');
+        if (!navigator.geolocation) {
+            alert('Location not supported on this browser.');
+            return;
+        }
+        btn.classList.add('loading');
+        btn.textContent = 'Locating...';
+
+        navigator.geolocation.getCurrentPosition(pos => {
+            const { latitude, longitude } = pos.coords;
+
+            // Save location to user profile silently
+            fetch('/Search/UpdateLocation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `latitude=${latitude}&longitude=${longitude}&locationName=My Location`
+            });
+
+            // Search near me
+            fetch(`/Search/Index?lat=${latitude}&lng=${longitude}`)
+                .then(r => r.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newResults = doc.getElementById('results');
+                    document.getElementById('results').innerHTML =
+                        '<div class="section-label">Artisans near you</div>' +
+                        newResults.innerHTML;
+                    btn.classList.remove('loading');
+                    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg> Artisans near me`;
+                });
+        }, () => {
+            alert('Could not get your location.');
+            btn.classList.remove('loading');
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg> Artisans near me`;
+        });
+    }
+
+    input.focus();
+</script>
+@await Html.PartialAsync("_MyArtisansWidget")
+<script src="/js/myArtisansWidget.js"></script>

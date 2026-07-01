@@ -1,0 +1,54 @@
+﻿@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Transactions";
+    var transactions = ViewBag.Transactions as List<Servixa.Models.Data.Transaction> ?? new();
+}
+
+<style>
+    .tx-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #111;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 8px;
+    }
+    .tx-desc { font-size: 13px; color: #ddd; }
+    .tx-meta { font-size: 11px; color: #555; margin-top: 3px; }
+    .tx-amount { font-size: 15px; font-weight: bold; }
+    .tx-amount.positive { color: #00c853; }
+    .tx-amount.negative { color: #ff4444; }
+    .tx-type {
+        font-size: 11px; font-weight: bold;
+        padding: 3px 8px; border-radius: 20px;
+        margin-bottom: 4px; display: inline-block;
+    }
+    .type-TopUp     { background:#001a33; color:#0095f6; }
+    .type-Payment   { background:#1a1a00; color:#f5a623; }
+    .type-Release   { background:#002200; color:#00c853; }
+    .type-Withdrawal{ background:#2a0000; color:#ff4444; }
+    .empty { color:#555; font-size:14px; }
+</style>
+
+@if (!transactions.Any())
+{
+    <div class="empty">No transactions yet</div>
+}
+
+@foreach (var t in transactions)
+{
+    <div class="tx-row">
+        <div>
+            <div class="tx-type type-@t.Type">@t.Type</div>
+            <div class="tx-desc">@t.Description</div>
+            <div class="tx-meta">
+                User #@t.UserId &nbsp;|&nbsp;
+                @t.CreatedAt.ToString("MMM dd, yyyy h:mm tt")
+            </div>
+        </div>
+        <div class="tx-amount @(t.Amount >= 0 ? "positive" : "negative")">
+            @(t.Amount >= 0 ? "+" : "")₦@Math.Abs(t.Amount).ToString("N0")
+        </div>
+    </div>
+}

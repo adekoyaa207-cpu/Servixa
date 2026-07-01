@@ -1,0 +1,141 @@
+﻿@{
+    Layout = null;
+}
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Verify Email - Servixa</title>
+    <link rel="icon" href="data:," />
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+<style>
+    .otp-wrap {
+        max-width: 380px;
+        margin: 80px auto;
+        background: #111;
+        border: 1px solid #262626;
+        border-radius: 12px;
+        padding: 32px 28px;
+        text-align: center;
+    }
+    .otp-wrap h2 { color: white; font-size: 20px; margin-bottom: 8px; }
+    .otp-wrap p { color: #aaa; font-size: 14px; margin-bottom: 24px; }
+    .otp-input {
+        width: 100%;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 14px;
+        color: white;
+        font-size: 22px;
+        text-align: center;
+        letter-spacing: 8px;
+        outline: none;
+        margin-bottom: 16px;
+    }
+    .otp-submit {
+        width: 100%;
+        background: #0095f6;
+        border: none;
+        border-radius: 8px;
+        padding: 12px;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .otp-resend {
+        margin-top: 16px;
+        background: none;
+        border: none;
+        color: #0095f6;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .otp-error {
+        background: #2a0000;
+        border: 1px solid #ff4444;
+        color: #ff6666;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+    .otp-info {
+        background: #002a0a;
+        border: 1px solid #00c853;
+        color: #6bffa0;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+</style>
+
+<div class="otp-wrap">
+    <h2>Verify your email</h2>
+    <p>We sent a 6-digit code to <strong style="color:white;">@ViewBag.Email</strong></p>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="otp-error">@ViewBag.Error</div>
+    }
+    @if (TempData["Info"] != null)
+    {
+        <div class="otp-info">@TempData["Info"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="otp-error">@TempData["Error"]</div>
+    }
+
+    <form method="post" action="/Auth/VerifyRegisterOtp">
+        <input type="text" name="otp" class="otp-input" maxlength="6"
+               inputmode="numeric" pattern="[0-9]*" placeholder="------" required autofocus />
+        <button type="submit" class="otp-submit">Verify & Create Account</button>
+    </form>
+
+   <button type="button" class="otp-resend" onclick="showResendPrompt()">Didn't get a code?</button>
+
+<!-- Resend confirmation prompt -->
+<div id="resendPrompt" style="display:none; margin-top:14px; background:#1a1a1a; border:1px solid #333; border-radius:10px; padding:16px;">
+    <p style="color:#ccc; font-size:13px; margin-bottom:14px;">
+        Have you checked your <strong style="color:white;">Spam</strong> or <strong style="color:white;">Promotions</strong> folder? Sometimes the code lands there first.
+    </p>
+    <div style="display:flex; gap:8px;">
+        <button type="button" onclick="hideResendPrompt()"
+                style="flex:1; background:#262626; border:none; border-radius:8px; padding:10px; color:white; font-size:13px; font-weight:600; cursor:pointer;">
+            I'll check spam
+        </button>
+        <form method="post" action="/Auth/ResendRegisterOtp" style="flex:1; margin:0;">
+            <button type="submit"
+                    style="width:100%; background:#0095f6; border:none; border-radius:8px; padding:10px; color:white; font-size:13px; font-weight:600; cursor:pointer;">
+                Send new code
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showResendPrompt() {
+        document.getElementById('resendPrompt').style.display = 'block';
+    }
+    function hideResendPrompt() {
+        document.getElementById('resendPrompt').style.display = 'none';
+    }
+</script>
+</div>
+</body>
+</html> 

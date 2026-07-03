@@ -285,5 +285,23 @@ namespace Servixa.Controllers
 
             return RedirectToAction("Chat", new { id = customerId });
         }
+        [HttpPost]
+        public IActionResult React(int messageId, string emoji)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Unauthorized();
+
+            var message = _context.Messages.Find(messageId);
+            if (message == null) return NotFound();
+
+            if (message.SenderId != userId && message.ReceiverId != userId)
+                return Forbid();
+
+            // Toggle — same emoji removes it, different emoji replaces it
+            message.Reaction = message.Reaction == emoji ? "" : emoji;
+            _context.SaveChanges();
+
+            return Json(new { reaction = message.Reaction });
+        }
     }
 }

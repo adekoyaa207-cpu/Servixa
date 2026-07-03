@@ -107,13 +107,14 @@
         gap: 4px;
     }
 
-    .bubble-wrap {
-        display: flex;
-        flex-direction: column;
-        max-width: 65%;
-        position: relative;
-        width: fit-content;
-    }
+   .bubble-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 65%;
+    position: relative;
+    width: fit-content;
+    overflow: visible;
+}
     .bubble-wrap.mine { align-self: flex-end; align-items: flex-end; }
     .bubble-wrap.theirs { align-self: flex-start; align-items: flex-start; }
 
@@ -186,21 +187,23 @@
     }
 
     /* Reaction bar */
-    .reaction-bar {
-        display: none;
-        position: absolute;
-        bottom: 100%;
-        background: #1a1a1a;
-        border: 1px solid #333;
-        border-radius: 24px;
-        padding: 6px 10px;
-        gap: 6px;
-        z-index: 10;
-        white-space: nowrap;
-    }
-    .bubble-wrap.mine .reaction-bar { right: 0; }
-    .bubble-wrap.theirs .reaction-bar { left: 0; }
-    .bubble-wrap:hover .reaction-bar { display: flex; }
+   .reaction-bar {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 4px);
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 24px;
+    padding: 6px 10px;
+    gap: 6px;
+    z-index: 100;
+    white-space: nowrap;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+}
+.bubble-wrap:hover .reaction-bar { display: flex; }
+.bubble-wrap.mine .reaction-bar { right: 0; }
+.bubble-wrap.theirs .reaction-bar { left: 0; }
+   
 
     .reaction-btn {
         background: none;
@@ -565,6 +568,17 @@
         min-height: 4px;
         max-height: 28px;
     }
+    .media-frameless + .reaction-display,
+.voice-bubble + .reaction-display {
+    margin-top: 2px;
+}
+.bubble-wrap {
+    overflow: visible !important;
+}
+.chat-messages {
+    overflow-y: auto;
+    overflow-x: visible;
+}
 </style>
 
 <!-- Lightbox -->
@@ -578,17 +592,23 @@
     <!-- SIDEBAR -->
     <div class="chat-sidebar">
         <div class="chat-sidebar-header">Messages</div>
-        <div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"
-                 style="position:absolute; left:22px; top:50%; transform:translateY(-50%);">
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input type="text" id="convSearch" placeholder="Search"
-                   oninput="filterConversations(this.value)"
-                   style="width:100%; background:#1a1a1a; border:none; border-radius:10px;
-                          padding:8px 12px 8px 36px; color:white; font-size:14px; outline:none;" />
-        </div>
+       <div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"
+         style="position:absolute; left:22px; top:50%; transform:translateY(-50%); pointer-events:none;">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input type="text" id="convSearch" placeholder="Search messages..."
+           oninput="filterConversations(this.value)"
+           style="width:100%; background:#1a1a1a; border:none; border-radius:10px;
+                  padding:8px 32px 8px 36px; color:white; font-size:14px; outline:none;" />
+    <button id="convSearchClear" onclick="clearConvSearch()"
+            style="display:none; position:absolute; right:20px; top:50%; transform:translateY(-50%);
+                   background:none; border:none; color:#555; cursor:pointer; font-size:16px; line-height:1;">✕</button>
+</div>
+<div id="convNoResults" style="display:none; text-align:center; color:#555; font-size:13px; padding:20px 12px;">
+    No conversations found
+</div>
         @if (ViewBag.Conversations != null)
         {
             @foreach (var conv in (IEnumerable<dynamic>)ViewBag.Conversations)
@@ -661,12 +681,13 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
                 var hasText = !string.IsNullOrEmpty(msg.Content);
 
                 <div class="bubble-wrap @wrapClass" id="msg-@msg.Id">
-                    <div class="reaction-bar">
-                        @foreach (var emoji in new[] { "❤️", "😂", "😮", "😢", "😡", "👍" })
-                        {
-                            <button class="reaction-btn" onclick="reactToMessage(@msg.Id, '@emoji')">@emoji</button>
-                        }
-                    </div>
+                   <div class="reaction-bar" id="rbar-@msg.Id">
+    @foreach (var emoji in new[] { "❤️", "😂", "😮", "😢", "😡", "👍" })
+    {
+        <button class="reaction-btn"
+                onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent)">@emoji</button>
+    }
+</div>
 
                     <div class="bubble-row @wrapClass">
                         @if (!isMine)
@@ -750,14 +771,16 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
                                 <div class="bubble @wrapClass">@msg.Content</div>
                             }
 
-                            @if (!string.IsNullOrEmpty(msg.Reaction))
-                            {
-                                <div class="reaction-display" id="reaction-display-@msg.Id">@msg.Reaction</div>
-                            }
-                            else
-                            {
-                                <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
-                            }
+                          @if (!string.IsNullOrEmpty(msg.Reaction))
+{
+    <div class="reaction-display" id="reaction-display-@msg.Id"
+         onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent)"
+         style="cursor:pointer; display:block;" title="Click to remove">@msg.Reaction</div>
+}
+else
+{
+    <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
+}
 
                             @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
                             {
@@ -890,16 +913,27 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     const msgs = document.getElementById('chatMessages');
     msgs.scrollTop = msgs.scrollHeight;
 
-    const msgInput  = document.getElementById('msgInput');
+    const msgInput   = document.getElementById('msgInput');
     const rightIcons = document.getElementById('rightIcons');
-    const sendBtn   = document.getElementById('sendBtn');
+    const sendBtn    = document.getElementById('sendBtn');
 
-    // ── SELECTED FILES list (parallel to thumbnails) ──
+    // ── HELPERS ──
+    function playIcon()  { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>'; }
+    function pauseIcon() { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; }
+    function fmtTime(s)  { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── SEND STATE ──
     var selectedFiles = [];
 
     function updateSendState() {
-        const hasText   = msgInput.value.trim().length > 0;
-        const hasFiles  = selectedFiles.length > 0;
+        const hasText    = msgInput.value.trim().length > 0;
+        const hasFiles   = selectedFiles.length > 0;
         const hasContent = hasText || hasFiles;
         rightIcons.style.display = hasContent ? 'none' : 'flex';
         sendBtn.classList.toggle('show', hasContent);
@@ -910,45 +944,37 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
 
-    // ── MULTI-IMAGE SELECTION ──
+    // ── MULTI-IMAGE ──
     function onImagesSelected(input) {
-        const newFiles = Array.from(input.files);
-        newFiles.forEach(function(file) { selectedFiles.push(file); });
-        // Reset input so same file can be re-added if needed
+        Array.from(input.files).forEach(function(f) { selectedFiles.push(f); });
         input.value = '';
         renderThumbs();
         updateSendState();
     }
 
     function renderThumbs() {
-        const strip = document.getElementById('imgPreviewStrip');
-        // Remove all existing thumbs (keep the add-more button)
+        const strip  = document.getElementById('imgPreviewStrip');
         strip.querySelectorAll('.img-thumb-wrap').forEach(function(el) { el.remove(); });
         const addBtn = strip.querySelector('.add-more-btn');
 
         selectedFiles.forEach(function(file, idx) {
             const wrap = document.createElement('div');
             wrap.className = 'img-thumb-wrap';
-
             const url = URL.createObjectURL(file);
             if (file.type.startsWith('video/')) {
                 const v = document.createElement('video');
-                v.src = url;
-                v.preload = 'metadata';
-                v.muted = true;
+                v.src = url; v.preload = 'metadata'; v.muted = true;
                 wrap.appendChild(v);
             } else {
                 const img = document.createElement('img');
                 img.src = url;
                 wrap.appendChild(img);
             }
-
-            const removeBtn = document.createElement('button');
-            removeBtn.className = 'img-thumb-remove';
-            removeBtn.textContent = '✕';
-            removeBtn.onclick = function() { removeFile(idx); };
-            wrap.appendChild(removeBtn);
-
+            const rb = document.createElement('button');
+            rb.className = 'img-thumb-remove';
+            rb.textContent = '✕';
+            rb.onclick = function() { removeFile(idx); };
+            wrap.appendChild(rb);
             strip.insertBefore(wrap, addBtn);
         });
 
@@ -973,21 +999,16 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         formData.append('receiverId', receiverId);
         formData.append('content', content);
         if (replyToId) formData.append('replyToId', replyToId);
-        selectedFiles.forEach(function(file) {
-            formData.append('images', file);
-        });
+        selectedFiles.forEach(function(f) { formData.append('images', f); });
 
         const replyText = document.getElementById('replyBannerText').textContent;
 
-        // Optimistic: show text bubble first if there's text + images
         if (content && selectedFiles.length > 0) {
             appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
         }
-        // Show each media frameless
         selectedFiles.forEach(function(file) {
-            appendMediaBubble(file, (!content) && replyToId ? replyText.replace('↩ ', '') : null);
+            appendMediaBubble(file, (!content && replyToId) ? replyText.replace('↩ ', '') : null);
         });
-        // Text only
         if (content && selectedFiles.length === 0) {
             appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
         }
@@ -999,6 +1020,33 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         cancelReply();
 
         fetch('/Message/Send', { method: 'POST', body: formData }).catch(function() {});
+    }
+
+    function buildReactionBar() {
+        const emojis = ['❤️','😂','😮','😢','😡','👍'];
+        return '<div class="reaction-bar">' +
+            emojis.map(function(em) {
+                return '<button class="reaction-btn" onclick="event.stopPropagation();showLocalReaction(this.closest(\'.bubble-wrap\'),\'' + em + '\')">' + em + '</button>';
+            }).join('') +
+        '</div>';
+    }
+
+    function showLocalReaction(wrap, emoji) {
+        const rd = wrap ? wrap.querySelector('.reaction-display') : null;
+        if (!rd) return;
+        if (rd.textContent.trim() === emoji && rd.style.display !== 'none') {
+            rd.textContent = '';
+            rd.style.display = 'none';
+        } else {
+            rd.textContent = emoji;
+            rd.style.display = 'block';
+            rd.style.cursor = 'pointer';
+            rd.onclick = function(e) {
+                e.stopPropagation();
+                rd.textContent = '';
+                rd.style.display = 'none';
+            };
+        }
     }
 
     function appendTextBubble(content, replyText) {
@@ -1018,18 +1066,25 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     }
 
     function appendMediaBubble(file, replyText) {
-        const url = URL.createObjectURL(file);
+        const url  = URL.createObjectURL(file);
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap mine';
 
         let mediaHtml = '';
         if (file.type.startsWith('video/')) {
-            mediaHtml = '<div class="media-frameless" onclick="openLightbox(\'' + url + '\', \'video\')">' +
-                '<video src="' + url + '" preload="metadata" playsinline muted style="max-width:260px;max-height:320px;border-radius:16px;display:block;"></video>' +
+            mediaHtml =
+                '<div class="media-frameless" style="position:relative;" onclick="openLightbox(\'' + url + '\',\'video\')">' +
+                    '<video src="' + url + '" preload="metadata" playsinline muted ' +
+                        'onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0;" ' +
+                        'style="max-width:260px;max-height:320px;border-radius:16px;display:block;"></video>' +
+                    '<div style="position:absolute;top:8px;right:8px;pointer-events:none;">' +
+                        '<svg width="18" height="18" viewBox="0 0 24 24" fill="white" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.7));"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
+                    '</div>' +
                 '</div>';
         } else {
-            mediaHtml = '<div class="media-frameless" onclick="openLightbox(\'' + url + '\', \'image\')">' +
-                '<img src="' + url + '" style="max-width:260px;max-height:320px;border-radius:16px;display:block;object-fit:cover;" />' +
+            mediaHtml =
+                '<div class="media-frameless" onclick="openLightbox(\'' + url + '\',\'image\')">' +
+                    '<img src="' + url + '" style="max-width:260px;max-height:320px;border-radius:16px;display:block;object-fit:cover;" />' +
                 '</div>';
         }
 
@@ -1046,18 +1101,31 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         msgs.scrollTop = msgs.scrollHeight;
     }
 
-    function buildReactionBar() {
-        const emojis = ['❤️','😂','😮','😢','😡','👍'];
-        return '<div class="reaction-bar">' +
-            emojis.map(function(em) {
-                return '<button class="reaction-btn" onclick="showLocalReaction(this.closest(\'.bubble-wrap\'), \'' + em + '\')">' + em + '</button>';
-            }).join('') +
-        '</div>';
-    }
+    function appendVoiceBubble(audioUrl, duration) {
+        const id   = 'vb-' + Date.now();
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap mine';
+        const barHeights = [30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45];
+        const bars = barHeights.map(function(h) {
+            return '<div class="voice-bar" style="height:' + h + '%"></div>';
+        }).join('');
 
-    function showLocalReaction(wrap, emoji) {
-        const rd = wrap.querySelector('.reaction-display');
-        if (rd) { rd.textContent = emoji; rd.style.display = 'block'; }
+        wrap.innerHTML =
+            buildReactionBar() +
+            '<div class="bubble-row mine"><div>' +
+                '<div class="voice-bubble" id="' + id + '">' +
+                    '<div class="voice-bubble-row">' +
+                        '<button class="voice-play-btn" id="vpb-' + id + '">' + playIcon() + '</button>' +
+                        '<div class="voice-waveform" id="vwf-' + id + '">' + bars + '</div>' +
+                        '<div class="voice-duration" id="vdur-' + id + '">' + fmtTime(duration) + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="reaction-display" style="display:none;"></div>' +
+            '</div></div>';
+
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+        setTimeout(function() { initVoiceBubble(id, audioUrl, duration); }, 50);
     }
 
     // ── LIGHTBOX ──
@@ -1067,10 +1135,7 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         inner.innerHTML = '';
         if (type === 'video') {
             const v = document.createElement('video');
-            v.src = src;
-            v.controls = true;
-            v.autoplay = true;
-            v.playsinline = true;
+            v.src = src; v.controls = true; v.autoplay = true; v.playsinline = true;
             inner.appendChild(v);
         } else {
             const img = document.createElement('img');
@@ -1081,8 +1146,7 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     }
 
     function closeLightbox() {
-        const overlay = document.getElementById('lightboxOverlay');
-        overlay.classList.remove('show');
+        document.getElementById('lightboxOverlay').classList.remove('show');
         document.getElementById('lightboxInner').innerHTML = '';
     }
 
@@ -1090,7 +1154,7 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         if (e.target === document.getElementById('lightboxOverlay')) closeLightbox();
     }
 
-  // ── VOICE RECORDING ──
+    // ── VOICE RECORDING ──
     var mediaRecorder  = null;
     var audioChunks    = [];
     var recInterval    = null;
@@ -1114,15 +1178,12 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
             audioChunks   = [];
             recSeconds    = 0;
             recordedBlob  = null;
-
             mediaRecorder.ondataavailable = function(e) {
                 if (e.data.size > 0) audioChunks.push(e.data);
             };
             mediaRecorder.start(100);
-
             document.getElementById('inputRow').style.display = 'none';
             showRecordingPanel();
-
             recInterval = setInterval(function() {
                 recSeconds++;
                 updateRecTimer(fmtTime(recSeconds));
@@ -1161,16 +1222,16 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         const panel = document.getElementById('recordingIndicator');
         panel.classList.add('show');
         panel.innerHTML =
-            '<button type="button" class="rec-cancel-btn" onclick="cancelRecording()" style="width:28px;height:28px;border-radius:50%;background:#ff4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+            '<button type="button" onclick="cancelRecording()" style="width:28px;height:28px;border-radius:50%;background:#ff4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
                 '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
             '</button>' +
             '<div class="rec-bar">' +
                 '<button type="button" id="recCircleBtn" onclick="stopRecordingToPreview()" style="width:28px;height:28px;border-radius:50%;background:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
                     '<div style="width:10px;height:10px;border-radius:2px;background:#5b5ef4;"></div>' +
                 '</button>' +
-               '<div id="recWaveform" style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;">' +
+                '<div id="recWaveform" style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;">' +
                     Array.from({length: 30}, function(_, i) {
-                        return '<div class="rec-live-bar" style="width:3px;border-radius:2px;background:rgba(255,255,255,0.85);animation:liveWave 0.6s ease-in-out infinite alternate;animation-delay:' + (i * 0.04) + 's;"></div>';
+                        return '<div style="width:3px;border-radius:2px;background:rgba(255,255,255,0.85);min-height:4px;max-height:28px;animation:liveWave 0.6s ease-in-out infinite alternate;animation-delay:' + (i * 0.04) + 's;"></div>';
                     }).join('') +
                 '</div>' +
                 '<div class="rec-timer" id="recTimer">0:00</div>' +
@@ -1186,22 +1247,23 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     }
 
     function morphToPreview(duration) {
-        const panel = document.getElementById('recordingIndicator');
+        const panel    = document.getElementById('recordingIndicator');
         const audioUrl = URL.createObjectURL(recordedBlob);
-        previewAudio = new Audio(audioUrl);
-       previewAudio.preload = 'auto';
+        previewAudio   = new Audio(audioUrl);
+        previewAudio.preload = 'auto';
         previewAudio.load();
         previewAudio.addEventListener('loadedmetadata', function() {
-            const timerEl = document.getElementById('recTimer');
-            if (timerEl) timerEl.textContent = fmtTime(Math.ceil(previewAudio.duration));
+            const el = document.getElementById('recTimer');
+            if (el) el.textContent = fmtTime(Math.ceil(previewAudio.duration));
         });
+
         const bar = panel.querySelector('.rec-bar');
         bar.style.background = '#5b5ef4';
         bar.style.border = 'none';
 
-       const barCount = 30;
+        const barCount  = 30;
         const allHeights = [4,10,20,14,28,8,22,16,28,10,24,18,28,12,20,8,24,12,6,26,14,20,10,28,16,8,22,12,26,10];
-        const barsHtml = Array.from({length: barCount}, function(_, i) {
+        const barsHtml  = Array.from({length: barCount}, function(_, i) {
             return '<div id="pbar-' + i + '" style="width:3px;border-radius:2px;height:' + (allHeights[i] || 14) + 'px;background:rgba(255,255,255,0.3);transition:background 0.08s;"></div>';
         }).join('');
 
@@ -1209,13 +1271,12 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
             '<button type="button" id="recCircleBtn" onclick="toggleVoicePreview()" style="width:28px;height:28px;border-radius:50%;background:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
                 '<svg width="11" height="11" viewBox="0 0 24 24" fill="#5b5ef4"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
             '</button>' +
-           '<div style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;" id="previewWaveform">' +
+            '<div style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;" id="previewWaveform">' +
                 barsHtml +
             '</div>' +
-           '<div class="rec-timer" id="recTimer">0:00</div>';
+            '<div class="rec-timer" id="recTimer">0:00</div>';
     }
 
-    // Send works at any stage: mid-recording or after stopping to preview
     function sendRecordingNow() {
         if (mediaRecorder && mediaRecorder.state === 'recording') {
             const duration = recSeconds;
@@ -1236,12 +1297,11 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     function resetVoicePanel() {
         if (previewAudio) { previewAudio.pause(); previewAudio = null; }
         previewPlaying = false;
-        recordedBlob = null;
-        audioChunks = [];
-        recSeconds = 0;
+        recordedBlob   = null;
+        audioChunks    = [];
+        recSeconds     = 0;
         clearInterval(recInterval);
-        mediaRecorder = null;
-
+        mediaRecorder  = null;
         const panel = document.getElementById('recordingIndicator');
         panel.classList.remove('show');
         panel.innerHTML = '';
@@ -1249,7 +1309,7 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     }
 
     function toggleVoicePreview() {
-        const btn = document.getElementById('recCircleBtn');
+        const btn     = document.getElementById('recCircleBtn');
         const timerEl = document.getElementById('recTimer');
         if (!previewAudio) return;
 
@@ -1276,7 +1336,6 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
             }, 80);
 
             previewAudio.onpause = function() { clearInterval(ticker); };
-
             previewAudio.onended = function() {
                 previewPlaying = false;
                 clearInterval(ticker);
@@ -1290,7 +1349,7 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         }
     }
 
-   function doSendVoice(duration) {
+    function doSendVoice(duration) {
         if (!recordedBlob) return;
         if (previewAudio) { previewAudio.pause(); previewAudio = null; }
         previewPlaying = false;
@@ -1310,30 +1369,6 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     // ── VOICE PLAYBACK ──
     var voiceAudios = {};
 
-    function appendVoiceBubble(audioUrl, duration) {
-        const id   = 'vb-' + Date.now();
-        const wrap = document.createElement('div');
-        wrap.className = 'bubble-wrap mine';
-        const barHeights = [30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45];
-        const bars = barHeights.map(function(h) {
-            return '<div class="voice-bar" style="height:' + h + '%"></div>';
-        }).join('');
-
-        wrap.innerHTML =
-            '<div class="bubble-row mine">' +
-            '<div><div class="voice-bubble" id="' + id + '">' +
-                '<div class="voice-bubble-row">' +
-                    '<button class="voice-play-btn" id="vpb-' + id + '">' + playIcon() + '</button>' +
-                    '<div class="voice-waveform" id="vwf-' + id + '">' + bars + '</div>' +
-                    '<div class="voice-duration" id="vdur-' + id + '">' + fmtTime(duration) + '</div>' +
-                '</div>' +
-            '</div></div></div>';
-
-        msgs.appendChild(wrap);
-        msgs.scrollTop = msgs.scrollHeight;
-        setTimeout(function() { initVoiceBubble(id, audioUrl, duration); }, 50);
-    }
-
     function initVoiceBubble(id, audioUrl, duration) {
         const bubble  = document.getElementById(id);
         if (!bubble) return;
@@ -1346,57 +1381,8 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
         let playing = false;
         let ticker  = null;
 
-        bubble.addEventListener('click', function() {
-            if (playing) {
-                audio.pause(); playing = false;
-                clearInterval(ticker);
-                if (playBtn) playBtn.innerHTML = playIcon();
-            } else {
-                Object.keys(voiceAudios).forEach(function(k) {
-                    if (k !== id) { voiceAudios[k].pause(); }
-                    const pb = document.getElementById('vpb-' + k);
-                    if (pb && k !== id) pb.innerHTML = playIcon();
-                });
-                audio.play(); playing = true;
-                if (playBtn) playBtn.innerHTML = pauseIcon();
-                ticker = setInterval(function() {
-                    if (!audio.duration) return;
-                    const pct    = audio.currentTime / audio.duration;
-                    const filled = Math.floor(pct * barEls.length);
-                    barEls.forEach(function(b, i) { b.classList.toggle('played', i < filled); });
-                    const rem = Math.max(0, Math.ceil(audio.duration - audio.currentTime));
-                    if (durEl) durEl.textContent = fmtTime(rem);
-                }, 100);
-                audio.onended = function() {
-                    playing = false; clearInterval(ticker);
-                    if (playBtn) playBtn.innerHTML = playIcon();
-                    barEls.forEach(function(b) { b.classList.remove('played'); });
-                    if (durEl) durEl.textContent = fmtTime(duration || 0);
-                };
-            }
-        });
-    }
-
-    function toggleServerVoice(url, msgId) {
-    const id     = 'vb-server-' + msgId;
-    const bubble = document.getElementById(id);
-    if (!bubble) return;
-
-    if (!voiceAudios[id]) {
-        const audio  = new Audio(url);
-        voiceAudios[id] = audio;
-        const durEl  = document.getElementById('vd-' + msgId);
-        const waveEl = document.getElementById('vw-' + msgId);
-        const barEls = waveEl ? waveEl.querySelectorAll('.voice-bar') : [];
-        let playBtn  = bubble.querySelector('.voice-play-btn');
-        let ticker   = null;
-        let playing  = false;
-
-        audio.addEventListener('loadedmetadata', function() {
-            if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
-        });
-
-        bubble._toggle = function() {
+        bubble.addEventListener('click', function(e) {
+            if (e.target.closest('.reaction-btn') || e.target.closest('.reaction-bar')) return;
             if (playing) {
                 audio.pause(); playing = false;
                 clearInterval(ticker);
@@ -1421,33 +1407,76 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
                     playing = false; clearInterval(ticker);
                     if (playBtn) playBtn.innerHTML = playIcon();
                     barEls.forEach(function(b) { b.classList.remove('played'); });
-                    if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
+                    if (durEl) durEl.textContent = fmtTime(duration || 0);
                 };
             }
-        };
+        });
     }
 
-    if (bubble._toggle) bubble._toggle();
-}
+    function toggleServerVoice(url, msgId) {
+        const id     = 'vb-server-' + msgId;
+        const bubble = document.getElementById(id);
+        if (!bubble) return;
 
-    function playIcon()  { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>'; }
-    function pauseIcon() { return '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; }
-    function fmtTime(s)  { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+        if (!voiceAudios[id]) {
+            const audio  = new Audio(url);
+            voiceAudios[id] = audio;
+            const durEl  = document.getElementById('vd-' + msgId);
+            const waveEl = document.getElementById('vw-' + msgId);
+            const barEls = waveEl ? waveEl.querySelectorAll('.voice-bar') : [];
+            const playBtn = bubble.querySelector('.voice-play-btn');
+            let ticker   = null;
+            let playing  = false;
 
-    // ── REPLY ──
-    function setReply(msgId, preview) {
-        document.getElementById('replyToId').value = msgId;
-        document.getElementById('replyBannerText').textContent = '↩ ' + preview;
-        document.getElementById('replyBanner').classList.add('show');
-        msgInput.focus();
+            audio.addEventListener('loadedmetadata', function() {
+                if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
+            });
+
+            var doToggle = function() {
+                if (playing) {
+                    audio.pause(); playing = false;
+                    clearInterval(ticker);
+                    if (playBtn) playBtn.innerHTML = playIcon();
+                } else {
+                    Object.keys(voiceAudios).forEach(function(k) {
+                        if (k !== id) voiceAudios[k].pause();
+                        const pb = document.getElementById('vpb-' + k);
+                        if (pb && k !== id) pb.innerHTML = playIcon();
+                    });
+                    audio.play(); playing = true;
+                    if (playBtn) playBtn.innerHTML = pauseIcon();
+                    ticker = setInterval(function() {
+                        if (!audio.duration) return;
+                        const pct    = audio.currentTime / audio.duration;
+                        const filled = Math.floor(pct * barEls.length);
+                        barEls.forEach(function(b, i) { b.classList.toggle('played', i < filled); });
+                        const rem = Math.max(0, Math.ceil(audio.duration - audio.currentTime));
+                        if (durEl) durEl.textContent = fmtTime(rem);
+                    }, 100);
+                    audio.onended = function() {
+                        playing = false; clearInterval(ticker);
+                        if (playBtn) playBtn.innerHTML = playIcon();
+                        barEls.forEach(function(b) { b.classList.remove('played'); });
+                        if (durEl) durEl.textContent = fmtTime(Math.ceil(audio.duration));
+                    };
+                }
+            };
+
+            bubble._toggle = doToggle;
+
+            bubble.addEventListener('click', function(e) {
+                if (e.target.closest('.reaction-btn') || e.target.closest('.reaction-bar')) return;
+                doToggle();
+            });
+        }
+
+        if (bubble._toggle) bubble._toggle();
     }
-    function cancelReply() {
-        document.getElementById('replyToId').value = '';
-        document.getElementById('replyBanner').classList.remove('show');
-    }
 
-    // ── REACT ──
-    function reactToMessage(msgId, emoji) {
+    // ── REACTIONS ──
+    function doReact(msgId, emoji) {
+        emoji = (emoji || '').trim();
+        if (!emoji) return;
         fetch('/Message/React', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1459,21 +1488,51 @@ var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
             if (display) {
                 display.textContent = data.reaction || '';
                 display.style.display = data.reaction ? 'block' : 'none';
+                if (data.reaction) {
+                    display.style.cursor = 'pointer';
+                    display.onclick = function(e) {
+                        e.stopPropagation();
+                        doReact(msgId, data.reaction);
+                    };
+                }
             }
         });
     }
 
-    // ── CONVERSATION SEARCH ──
-    function filterConversations(val) {
-        document.querySelectorAll('.conversation').forEach(function(conv) {
-            const name = (conv.querySelector('.conv-name') ? conv.querySelector('.conv-name').textContent : '').toLowerCase();
-            conv.style.display = name.includes(val.toLowerCase()) ? 'flex' : 'none';
-        });
+    // ── REPLY ──
+    function setReply(msgId, preview) {
+        document.getElementById('replyToId').value = msgId;
+        document.getElementById('replyBannerText').textContent = '↩ ' + preview;
+        document.getElementById('replyBanner').classList.add('show');
+        msgInput.focus();
     }
 
-    function escHtml(str) {
-        return String(str)
-            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    function cancelReply() {
+        document.getElementById('replyToId').value = '';
+        document.getElementById('replyBanner').classList.remove('show');
+    }
+
+    // ── CONVERSATION SEARCH ──
+    function filterConversations(val) {
+        const clearBtn  = document.getElementById('convSearchClear');
+        const noResults = document.getElementById('convNoResults');
+        if (clearBtn) clearBtn.style.display = val.length > 0 ? 'block' : 'none';
+
+        let anyVisible = false;
+        document.querySelectorAll('.conversation').forEach(function(conv) {
+            const name  = (conv.querySelector('.conv-name')  ? conv.querySelector('.conv-name').textContent  : '').toLowerCase();
+            const last  = (conv.querySelector('.conv-last')  ? conv.querySelector('.conv-last').textContent  : '').toLowerCase();
+            const match = name.includes(val.toLowerCase()) || last.includes(val.toLowerCase());
+            conv.style.display = match ? 'flex' : 'none';
+            if (match) anyVisible = true;
+        });
+
+        if (noResults) noResults.style.display = (!anyVisible && val.length > 0) ? 'block' : 'none';
+    }
+
+    function clearConvSearch() {
+        const input = document.getElementById('convSearch');
+        if (input) { input.value = ''; input.focus(); }
+        filterConversations('');
     }
 </script>

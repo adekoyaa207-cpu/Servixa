@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Servixa.Models.Data;
 using Servixa.Services;
@@ -9,11 +10,13 @@ namespace Servixa.Controllers
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
+        private readonly Microsoft.AspNetCore.SignalR.IHubContext<Servixa.Hubs.ChatHub> _hub;
 
-        public MessageController(AppDbContext context, ServixaEngine engine)
+        public MessageController(AppDbContext context, ServixaEngine engine, Microsoft.AspNetCore.SignalR.IHubContext<Servixa.Hubs.ChatHub> hub)
         {
             _context = context;
             _engine = engine;
+            _hub = hub;
         }
 
         public IActionResult Index()
@@ -106,21 +109,59 @@ namespace Servixa.Controllers
             ViewBag.CurrentUserRole = HttpContext.Session.GetString("UserRole");
             return View(messages);
         }
+        private async Task BroadcastNewMessage(Message msg, int toUserId)
+        {
+            string? replyPreview = null;
+            if (msg.ReplyToId.HasValue)
+            {
+                var replyTo = _context.Messages.Find(msg.ReplyToId.Value);
+                if (replyTo != null)
+                {
+                    var rLower = replyTo.ImageUrl?.ToLower() ?? "";
+                    bool rVoice = !string.IsNullOrEmpty(replyTo.ImageUrl) && rLower.Contains("voice");
+                    bool rVideo = !string.IsNullOrEmpty(replyTo.ImageUrl) && (rLower.Contains(".webm") || rLower.Contains(".mp4") || rLower.Contains("video")) && !rVoice;
+                    bool rImage = !string.IsNullOrEmpty(replyTo.ImageUrl) && !rVoice && !rVideo;
 
+                    if (replyTo.IsDeleted) replyPreview = "🚫 Deleted message";
+                    else if (rVoice) replyPreview = "🎤 Voice message";
+                    else if (rVideo) replyPreview = "🎥 Video";
+                    else if (rImage) replyPreview = "📷 Photo";
+                    else replyPreview = replyTo.Content.Length > 50 ? replyTo.Content.Substring(0, 50) + "..." : replyTo.Content;
+                }
+            }
+
+            var imgLower = msg.ImageUrl?.ToLower() ?? "";
+            bool isVoice = !string.IsNullOrEmpty(msg.ImageUrl) && imgLower.Contains("voice");
+            bool isVideo = !string.IsNullOrEmpty(msg.ImageUrl) && (imgLower.Contains(".webm") || imgLower.Contains(".mp4") || imgLower.Contains("video")) && !isVoice;
+            bool isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
+
+            await _hub.Clients.Group("user-" + toUserId).SendAsync("ReceiveMessage", new
+            {
+                id = msg.Id,
+                senderId = msg.SenderId,
+                receiverId = msg.ReceiverId,
+                content = msg.Content,
+                imageUrl = msg.ImageUrl,
+                isVoice,
+                isVideo,
+                isImage,
+                replyPreview,
+                createdAt = msg.CreatedAt
+            });
+        }
         [HttpPost]
         public async Task<IActionResult> Send(int receiverId, string content,
-    int? replyToId, List<IFormFile>? images)
+      int? replyToId, List<IFormFile>? images)
         {
             var senderId = HttpContext.Session.GetInt32("UserId");
-            if (senderId == null) return RedirectToAction("Login", "Auth");
+            if (senderId == null) return Json(new { error = "Not logged in" });
 
             var receiver = _context.Users.Find(receiverId);
             if (receiver != null)
             {
                 if (receiver.IsBanned || receiver.IsSuspended)
                 {
-                    TempData["Error"] = "This account has been suspended for violating Servixa's community guidelines. You cannot message them at this time.";
-                    return RedirectToAction("Chat", new { id = receiverId });
+                    return Json(new { error = "This account has been suspended for violating Servixa's community guidelines. You cannot message them at this time." });
                 }
 
                 if (receiver.IsDmRestricted && receiver.DmRestrictedUntil.HasValue &&
@@ -130,8 +171,7 @@ namespace Servixa.Controllers
                     string timeLeft = remaining.TotalHours >= 1
                         ? $"{(int)remaining.TotalHours} hour(s)"
                         : $"{(int)remaining.TotalMinutes} minute(s)";
-                    TempData["Error"] = $"This artisan is temporarily restricted from receiving messages for {timeLeft} due to a community guideline violation. Please try again later.";
-                    return RedirectToAction("Chat", new { id = receiverId });
+                    return Json(new { error = $"This artisan is temporarily restricted from receiving messages for {timeLeft} due to a community guideline violation. Please try again later." });
                 }
             }
 
@@ -139,10 +179,29 @@ namespace Servixa.Controllers
             Directory.CreateDirectory("wwwroot/images/messages");
 
             bool hasImages = images != null && images.Any(f => f != null && f.Length > 0);
+            var messageIds = new List<int>();
 
             if (hasImages)
             {
-                // Save each image as its own message
+                if (!string.IsNullOrWhiteSpace(content))
+                {
+                    try
+                    {
+                        var textMsg = _engine.SendMessage(senderId.Value, receiverId, content);
+                        if (replyToId.HasValue)
+                        {
+                            textMsg.ReplyToId = replyToId;
+                            _context.SaveChanges();
+                        }
+                        messageIds.Add(textMsg.Id);
+                        await BroadcastNewMessage(textMsg, receiverId);
+                    }
+                    catch (Exception ex)
+                    {
+                        return Json(new { error = ex.Message, messageIds });
+                    }
+                }
+
                 foreach (var image in images!.Where(f => f != null && f.Length > 0))
                 {
                     var isVoiceUpload = image.FileName == "voice.webm" ||
@@ -164,26 +223,10 @@ namespace Servixa.Controllers
                         IsRead = false
                     };
                     _context.Messages.Add(msg);
+                    _context.SaveChanges();
+                    messageIds.Add(msg.Id);
+                    await BroadcastNewMessage(msg, receiverId);
                 }
-
-                // If there's also text, save it as a separate message after the images
-                if (!string.IsNullOrWhiteSpace(content))
-                {
-                    try
-                    {
-                        var textMsg = _engine.SendMessage(senderId.Value, receiverId, content);
-                        if (replyToId.HasValue)
-                        {
-                            textMsg.ReplyToId = replyToId;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        TempData["Error"] = ex.Message;
-                    }
-                }
-
-                _context.SaveChanges();
 
                 _engine.AddNotification(receiverId, "📷",
                     $"{sender?.Name ?? "Someone"} sent you a photo",
@@ -191,7 +234,6 @@ namespace Servixa.Controllers
             }
             else if (!string.IsNullOrWhiteSpace(content))
             {
-                // Text-only message through engine (handles flagging)
                 try
                 {
                     var textMsg = _engine.SendMessage(senderId.Value, receiverId, content);
@@ -200,14 +242,16 @@ namespace Servixa.Controllers
                         textMsg.ReplyToId = replyToId;
                         _context.SaveChanges();
                     }
+                    messageIds.Add(textMsg.Id);
+                    await BroadcastNewMessage(textMsg, receiverId);
                 }
                 catch (Exception ex)
                 {
-                    TempData["Error"] = ex.Message;
+                    return Json(new { error = ex.Message });
                 }
             }
 
-            return RedirectToAction("Chat", new { id = receiverId });
+            return Json(new { messageIds });
         }
 
         [HttpPost]
@@ -285,8 +329,10 @@ namespace Servixa.Controllers
 
             return RedirectToAction("Chat", new { id = customerId });
         }
+
         [HttpPost]
-        public IActionResult React(int messageId, string emoji)
+        [Produces("application/json")]
+        public async Task<IActionResult> React(int messageId, string emoji)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return Unauthorized();
@@ -297,11 +343,76 @@ namespace Servixa.Controllers
             if (message.SenderId != userId && message.ReceiverId != userId)
                 return Forbid();
 
-            // Toggle — same emoji removes it, different emoji replaces it
-            message.Reaction = message.Reaction == emoji ? "" : emoji;
+            var newReaction = (message.Reaction ?? "") == emoji ? "" : emoji;
+
+            message.Reaction = newReaction;
+            _context.Entry(message).State = EntityState.Modified;
             _context.SaveChanges();
 
-            return Json(new { reaction = message.Reaction });
+            var otherUserId = message.SenderId == userId ? message.ReceiverId : message.SenderId;
+            await _hub.Clients.Group("user-" + otherUserId).SendAsync("MessageReacted", new { messageId, reaction = newReaction });
+
+            return Json(new { reaction = newReaction });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(int messageId)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Json(new { success = false, error = "Not logged in" });
+
+            var message = _context.Messages.Find(messageId);
+            if (message == null) return Json(new { success = false, error = "Message not found" });
+            if (message.SenderId != userId) return Json(new { success = false, error = "You can only delete your own messages" });
+
+            message.IsDeleted = true;
+            message.Content = "";
+            message.ImageUrl = null;
+            _context.SaveChanges();
+
+            await _hub.Clients.Group("user-" + message.ReceiverId).SendAsync("MessageDeleted", new { messageId });
+
+            return Json(new { success = true });
+        }
+
+        [HttpPost]
+        public IActionResult Pin(int messageId)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Json(new { success = false, error = "Not logged in" });
+
+            var message = _context.Messages.Find(messageId);
+            if (message == null) return Json(new { success = false, error = "Message not found" });
+            if (message.SenderId != userId && message.ReceiverId != userId) return Json(new { success = false, error = "Not allowed" });
+
+            message.IsPinned = !message.IsPinned;
+            _context.SaveChanges();
+
+            return Json(new { success = true, isPinned = message.IsPinned });
+        }
+
+        [HttpPost]
+        public IActionResult Forward(int messageId, int toUserId)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Json(new { success = false, error = "Not logged in" });
+
+            var original = _context.Messages.Find(messageId);
+            if (original == null) return Json(new { success = false, error = "Message not found" });
+
+            var forwarded = new Message
+            {
+                SenderId = userId.Value,
+                ReceiverId = toUserId,
+                Content = original.Content,
+                ImageUrl = original.ImageUrl,
+                CreatedAt = DateTime.Now,
+                IsRead = false
+            };
+            _context.Messages.Add(forwarded);
+            _context.SaveChanges();
+
+            return Json(new { success = true, messageId = forwarded.Id });
         }
     }
 }

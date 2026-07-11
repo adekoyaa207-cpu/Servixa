@@ -90,12 +90,29 @@ namespace Servixa.Controllers
                 .ToList();
             return View();
         }
-        public IActionResult Ban(int id)
+        public IActionResult Ban(int id, string? returnFilter)
         {
             var user = _context.Users.Find(id);
             if (user != null) { user.IsBanned = true; _context.SaveChanges(); }
             TempData["Success"] = "User banned.";
-            return RedirectToAction("Dashboard");
+            return returnFilter != null
+                ? RedirectToAction("FilteredUsers", new { filter = returnFilter })
+                : RedirectToAction("Dashboard");
+        }
+
+        public IActionResult Unban(int id, string? returnFilter)
+        {
+            var user = _context.Users.Find(id);
+            if (user != null)
+            {
+                user.IsBanned = false;
+                user.StrikeCount = 0;
+                _context.SaveChanges();
+            }
+            TempData["Success"] = "User unbanned.";
+            return returnFilter != null
+                ? RedirectToAction("FilteredUsers", new { filter = returnFilter })
+                : RedirectToAction("Dashboard");
         }
 
         public IActionResult Unban(int id)
@@ -117,6 +134,56 @@ namespace Servixa.Controllers
             if (msg != null) { _context.Messages.Remove(msg); _context.SaveChanges(); }
             TempData["Success"] = "Message deleted.";
             return RedirectToAction("Dashboard");
+        }
+        public IActionResult FilteredUsers(string filter)
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin") return RedirectToAction("Login", "Auth");
+
+            var allUsers = _context.Users.ToList();
+
+            List<Servixa.Models.Data.User>? users = null;
+            List<Servixa.Models.Data.Job>? jobs = null;
+            List<Servixa.Models.Data.Transaction>? topups = null;
+
+            string title = filter switch
+            {
+                "artisan" => "Artisans",
+                "customer" => "Customers",
+                "banned" => "Banned Users",
+                "jobs" => "All Jobs",
+                "topups" => "Top-Up Transactions",
+                _ => "All Users"
+            };
+
+            if (filter == "jobs")
+            {
+                jobs = _context.Jobs.OrderByDescending(j => j.CreatedAt).ToList();
+            }
+            else if (filter == "topups")
+            {
+                topups = _context.Transactions
+                    .Where(t => t.Type == "TopUp")
+                    .OrderByDescending(t => t.CreatedAt)
+                    .ToList();
+            }
+            else
+            {
+                users = filter switch
+                {
+                    "artisan" => allUsers.Where(u => u.Role == "Artisan").ToList(),
+                    "customer" => allUsers.Where(u => u.Role == "Customer").ToList(),
+                    "banned" => allUsers.Where(u => u.IsBanned).ToList(),
+                    _ => allUsers
+                };
+            }
+
+            ViewBag.Filter = filter;
+            ViewBag.Title = title;
+            ViewBag.Users = users;
+            ViewBag.Jobs = jobs;
+            ViewBag.TopUps = topups;
+            return View();
         }
     }
 }

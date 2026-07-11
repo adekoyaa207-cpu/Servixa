@@ -6,6 +6,7 @@
     var existingJob = ViewBag.ExistingJob as Servixa.Models.Data.Job;
 }
 
+<link rel="stylesheet" href="~/css/chat-animations.css" />
 <style>
     .chat-layout {
         position: fixed;
@@ -200,7 +201,7 @@
     white-space: nowrap;
     box-shadow: 0 2px 12px rgba(0,0,0,0.5);
 }
-.bubble-wrap:hover .reaction-bar { display: flex; }
+.reaction-bar.show { display: flex; }
 .bubble-wrap.mine .reaction-bar { right: 0; }
 .bubble-wrap.theirs .reaction-bar { left: 0; }
    
@@ -222,17 +223,7 @@
         padding: 0 4px;
     }
 
-    .reply-action {
-        display: none;
-        background: none;
-        border: none;
-        color: #a8a8a8;
-        cursor: pointer;
-        padding: 4px;
-        font-size: 16px;
-        align-self: center;
-    }
-    .bubble-row:hover .reply-action { display: block; }
+   
 
     .booking-actions { display: flex; gap: 8px; margin-top: 6px; }
     .btn-accept {
@@ -560,10 +551,8 @@
         object-fit: contain;
     }
 
-    @@keyframes liveWave {
-        0%   { height: 4px; }
-        100% { height: 28px; }
-    }
+   
+
     .rec-live-bar {
         min-height: 4px;
         max-height: 28px;
@@ -572,13 +561,78 @@
 .voice-bubble + .reaction-display {
     margin-top: 2px;
 }
-.bubble-wrap {
-    overflow: visible !important;
-}
-.chat-messages {
-    overflow-y: auto;
-    overflow-x: visible;
-}
+
+
+    .live-wave-bar {
+        transform-origin: bottom;
+    }
+    /* IG-style hover action row (reply / react / more) */
+    .msg-hover-actions {
+        display: none;
+        align-items: center;
+        gap: 2px;
+        margin-top: 2px;
+    }
+    .bubble-wrap:hover .msg-hover-actions { display: flex; }
+    .bubble-wrap.mine .msg-hover-actions { justify-content: flex-end; }
+    .bubble-wrap.theirs .msg-hover-actions { justify-content: flex-start; }
+
+    .hover-action-btn {
+        background: none;
+        border: none;
+        color: #a8a8a8;
+        cursor: pointer;
+        padding: 0;
+        font-size: 14px;
+        border-radius: 50%;
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s, color 0.15s;
+    }
+    .hover-action-btn:hover { background: rgba(255,255,255,0.08); color: white; }
+
+    .msg-options-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        background: #1c1c1c;
+        border: 1px solid #333;
+        border-radius: 12px;
+        padding: 6px;
+        min-width: 170px;
+        z-index: 200;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+    .msg-options-menu.show { display: block; }
+    .bubble-wrap.mine .msg-options-menu { right: 0; }
+    .bubble-wrap.theirs .msg-options-menu { left: 0; }
+
+    .msg-options-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: 8px;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        background: none;
+        border: none;
+        width: 100%;
+        text-align: left;
+    }
+    .msg-options-item:hover { background: rgba(255,255,255,0.08); }
+    .msg-options-item.danger { color: #ff4d4d; }
+
+    .unsent-text {
+        font-style: italic;
+        color: #777;
+        font-size: 13px;
+        padding: 10px 14px;
+    }
 </style>
 
 <!-- Lightbox -->
@@ -649,200 +703,258 @@
         <div class="chat-messages" id="chatMessages">
             @if (!Model.Any())
             {
-                <div style="text-align:center; color:#555; margin:auto; font-size:14px;">
-                    Say hi to @otherUser?.Name 👋
-                </div>
+                <div id="sayHiMsg" style="text-align:center; color:#555; margin:auto; font-size:14px;">
+    Say hi to @otherUser?.Name 👋
+</div>
             }
 
             @{
                 DateTime? lastTime = null;
             }
-            @foreach (var msg in Model)
-            {
-                var isMine = msg.SenderId == myId;
-                var wrapClass = isMine ? "mine" : "theirs";
-                bool showTime = lastTime == null || (msg.CreatedAt - lastTime.Value).TotalMinutes > 15;
-                lastTime = msg.CreatedAt;
+           @foreach (var msg in Model)
+{
+    var isMine = msg.SenderId == myId;
+    var wrapClass = isMine ? "mine" : "theirs";
+    bool showTime = lastTime == null || (msg.CreatedAt - lastTime.Value).TotalMinutes > 15;
+    lastTime = msg.CreatedAt;
 
-                if (showTime)
-                {
-                    <div style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;">
-                        @msg.CreatedAt.ToString("ddd h:mm tt")
-                    </div>
-                }
-
-              var imgUrlLower = msg.ImageUrl?.ToLower() ?? "";
-var isVoice = !string.IsNullOrEmpty(msg.ImageUrl) && imgUrlLower.Contains("voice");
-var isVideo = !string.IsNullOrEmpty(msg.ImageUrl) &&
-              (imgUrlLower.Contains(".webm") || imgUrlLower.Contains(".mp4") || imgUrlLower.Contains("video")) &&
-              !isVoice;
-var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
-                var hasMedia = isVoice || isVideo || isImage;
-                var hasText = !string.IsNullOrEmpty(msg.Content);
-
-                <div class="bubble-wrap @wrapClass" id="msg-@msg.Id">
-                   <div class="reaction-bar" id="rbar-@msg.Id">
-    @foreach (var emoji in new[] { "❤️", "😂", "😮", "😢", "😡", "👍" })
+    if (showTime)
     {
-        <button class="reaction-btn"
-                onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent)">@emoji</button>
+        <div style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;">
+            @msg.CreatedAt.ToString("ddd h:mm tt")
+        </div>
     }
-</div>
 
-                    <div class="bubble-row @wrapClass">
-                        @if (!isMine)
+    var isDeleted = msg.IsDeleted;
+    var imgUrlLower = msg.ImageUrl?.ToLower() ?? "";
+    var isVoice = !string.IsNullOrEmpty(msg.ImageUrl) && imgUrlLower.Contains("voice");
+    var isVideo = !string.IsNullOrEmpty(msg.ImageUrl) &&
+                  (imgUrlLower.Contains(".webm") || imgUrlLower.Contains(".mp4") || imgUrlLower.Contains("video")) &&
+                  !isVoice;
+    var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
+    var hasMedia = isVoice || isVideo || isImage;
+    var hasText = !string.IsNullOrEmpty(msg.Content);
+
+    string replyPreviewLabel;
+    if (isVoice) { replyPreviewLabel = "Voice message"; }
+    else if (isVideo) { replyPreviewLabel = "Video"; }
+    else if (isImage) { replyPreviewLabel = "Photo"; }
+    else { replyPreviewLabel = msg.Content; }
+
+    var mediaCaptionStyle = isMine
+        ? "border-bottom-left-radius:22px;border-bottom-right-radius:4px;margin-bottom:4px;"
+        : "border-bottom-left-radius:4px;border-bottom-right-radius:22px;margin-bottom:4px;";
+
+    <div class="bubble-wrap @wrapClass" id="msg-@msg.Id">
+
+        @if (!isDeleted)
+        {
+            <div class="reaction-bar" id="rbar-@msg.Id">
+                @foreach (var emoji in new[] { "❤️", "😂", "😮", "😢", "😡", "👍" })
+                {
+                    <button class="reaction-btn"
+                            onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent); closeAllPopups();">@emoji</button>
+                }
+            </div>
+
+            <div class="msg-options-menu" id="opts-@msg.Id">
+                <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">↪ Forward</button>
+                @if (hasText)
+                {
+                    <button class="msg-options-item" onclick="copyMessage(@msg.Id)"> Copy</button>
+                }
+                <button class="msg-options-item" onclick="pinMessage(@msg.Id)">📌 @(msg.IsPinned ? "Unpin" : "Pin")</button>
+                @if (isMine)
+                {
+                    <button class="msg-options-item danger" onclick="deleteMessage(@msg.Id)"> Delete</button>
+                }
+            </div>
+        }
+
+        <div class="bubble-row @wrapClass">
+            @if (!isMine)
+            {
+                <a href="/Profile/View/@otherUser?.Id">
+                    <img class="bubble-avatar-small"
+                         src="@otherUser?.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                </a>
+            }
+
+            <div>
+                @if (isDeleted)
+                {
+                    <div class="unsent-text">🚫 This message was unsent</div>
+                }
+                else
+                {
+                    @if (msg.ReplyTo != null)
+                    {
+                        var replyToImgLower = msg.ReplyTo.ImageUrl?.ToLower() ?? "";
+                        var replyToIsVoice = !string.IsNullOrEmpty(msg.ReplyTo.ImageUrl) && replyToImgLower.Contains("voice");
+                        var replyToIsVideo = !string.IsNullOrEmpty(msg.ReplyTo.ImageUrl) &&
+                                      (replyToImgLower.Contains(".webm") || replyToImgLower.Contains(".mp4") || replyToImgLower.Contains("video")) &&
+                                      !replyToIsVoice;
+                        var replyToIsImage = !string.IsNullOrEmpty(msg.ReplyTo.ImageUrl) && !replyToIsVoice && !replyToIsVideo;
+
+                        string quotedText;
+                        if (msg.ReplyTo.IsDeleted) { quotedText = "Unsent message"; }
+                        else if (replyToIsVoice) { quotedText = "Voice message"; }
+                        else if (replyToIsVideo) { quotedText = "Video"; }
+                        else if (replyToIsImage) { quotedText = "Photo"; }
+                        else
                         {
-                            <a href="/Profile/View/@otherUser?.Id">
-                                <img class="bubble-avatar-small"
-                                     src="@otherUser?.ProfileImageUrl"
-                                     onerror="this.src='/images/default.png'" />
-                            </a>
+                            quotedText = msg.ReplyTo.Content.Length > 50
+                                ? msg.ReplyTo.Content.Substring(0, 50) + "..."
+                                : msg.ReplyTo.Content;
                         }
 
-                        <button class="reply-action"
-                                onclick="setReply(@msg.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(msg.Content.Length > 40 ? msg.Content.Substring(0, 40) + "..." : msg.Content)')"
-                                title="Reply">↩</button>
+                        <div class="reply-preview">↩ @quotedText</div>
+                    }
 
-                        <div>
-                            @if (msg.ReplyTo != null)
-                            {
-                                <div class="reply-preview">
-                                    ↩ @(msg.ReplyTo.Content.Length > 50
-                                        ? msg.ReplyTo.Content.Substring(0, 50) + "..."
-                                        : msg.ReplyTo.Content)
-                                </div>
-                            }
+                    @if (hasText && hasMedia && !isVoice)
+                    {
+                        <div class="bubble @wrapClass" style="@mediaCaptionStyle">
+                            @msg.Content
+                        </div>
+                    }
 
-                            @* Text above media *@
-                            @if (hasText && hasMedia && !isVoice)
-                            {
-                                <div class="bubble @wrapClass" style="border-bottom-left-radius:@(isMine?"22px":"4px");border-bottom-right-radius:@(isMine?"4px":"22px");margin-bottom:4px;">
-                                    @msg.Content
+                    @if (isVoice)
+                    {
+                        <div class="voice-bubble @(isMine ? "" : "theirs")"
+                             id="vb-server-@msg.Id">
+                            <div class="voice-bubble-row">
+                                <button class="voice-play-btn" type="button"
+                                        onclick="event.stopPropagation(); toggleServerVoice('@msg.ImageUrl', @msg.Id)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
+                                        <polygon points="5 3 19 12 5 21 5 3"/>
+                                    </svg>
+                                </button>
+                                <div class="voice-waveform" id="vw-@msg.Id">
+                                    @{
+                                        var voiceBarHeights = new[] {30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45};
+                                    }
+                                    @for (int b = 0; b < 24; b++)
+                                    {
+                                        var voiceBarStyle = "height:" + voiceBarHeights[b % voiceBarHeights.Length] + "%";
+                                        <div class="voice-bar" style="@voiceBarStyle"></div>
+                                    }
                                 </div>
-                            }
+                                <div class="voice-duration" id="vd-@msg.Id">0:00</div>
+                            </div>
+                        </div>
+                    }
+                    else if (isImage)
+                    {
+                        <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'image')">
+                            <img src="@msg.ImageUrl" />
+                        </div>
+                    }
+                    else if (isVideo)
+                    {
+                        <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'video')"
+                             style="position:relative;">
+                            <video preload="metadata" playsinline muted
+                                   onmouseenter="this.play()"
+                                   onmouseleave="this.pause(); this.currentTime=0;">
+                                <source src="@msg.ImageUrl" />
+                            </video>
+                            <div style="position:absolute;top:8px;right:8px;pointer-events:none;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"
+                                     style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6));">
+                                    <polygon points="5 3 19 12 5 21 5 3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    }
+                    else if (!hasMedia && hasText)
+                    {
+                        <div class="bubble @wrapClass">@msg.Content</div>
+                    }
 
-                            @if (isVoice)
-                            {
-                                <div class="voice-bubble @(isMine ? "" : "theirs")"
-                                     id="vb-server-@msg.Id">
-                                    <div class="voice-bubble-row">
-                                        <button class="voice-play-btn" type="button"
-                                                onclick="toggleServerVoice('@msg.ImageUrl', @msg.Id)">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
-                                                <polygon points="5 3 19 12 5 21 5 3"/>
-                                            </svg>
-                                        </button>
-                                        <div class="voice-waveform" id="vw-@msg.Id">
-                                            @for (int b = 0; b < 24; b++)
-                                            {
-                                                var heights = new[] {30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45};
-                                                <div class="voice-bar" style="height:@(heights[b % heights.Length])%"></div>
-                                            }
-                                        </div>
-                                        <div class="voice-duration" id="vd-@msg.Id">0:00</div>
-                                    </div>
-                                </div>
-                            }
-                            else if (isImage)
-                            {
-                                <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'image')">
-                                    <img src="@msg.ImageUrl" />
-                                </div>
-                            }
-                          else if (isVideo)
-{
-    <div class="media-frameless" onclick="openLightbox('@msg.ImageUrl', 'video')"
-         style="position:relative;">
-       <video preload="metadata" playsinline muted
-       onmouseenter="this.play()"
-       onmouseleave="this.pause(); this.currentTime=0;">
-    <source src="@msg.ImageUrl" />
-</video>
-        <div style="position:absolute;top:8px;right:8px;pointer-events:none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"
-                 style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6));">
-                <polygon points="5 3 19 12 5 21 5 3"/>
-            </svg>
+                    @if (!string.IsNullOrEmpty(msg.Reaction))
+                    {
+                        <div class="reaction-display" id="reaction-display-@msg.Id"
+                             onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent)"
+                             style="cursor:pointer; display:block;" title="Click to remove">@msg.Reaction</div>
+                    }
+                    else
+                    {
+                        <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
+                    }
+
+                    @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
+                    {
+                        if (existingJob != null && existingJob.Status == Servixa.Models.Enums.JobStatus.Pending)
+                        {
+                            <div class="booking-actions">
+                                <form method="post" action="/Message/AcceptJob">
+                                    <input type="hidden" name="customerId" value="@msg.SenderId" />
+                                    <button type="submit" class="btn-accept">✅ Accept</button>
+                                </form>
+                                <form method="post" action="/Message/PassJob">
+                                    <input type="hidden" name="customerId" value="@msg.SenderId" />
+                                    <input type="hidden" name="messageId" value="@msg.Id" />
+                                    <button type="submit" class="btn-decline">❌ Decline</button>
+                                </form>
+                            </div>
+                        }
+                        else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted)
+                        {
+                            <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Accepted</div>
+                        }
+                        else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Cancelled)
+                        {
+                            <div style="margin-top:4px; font-size:13px; color:#ff4444;">❌ Declined</div>
+                        }
+                    }
+
+                    @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Customer")
+                    {
+                        if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted && existingJob.AgreedPrice > 0)
+                        {
+                            <div style="margin-top:8px; background:#111; border-radius:10px; padding:10px;">
+                                <p style="font-size:13px; color:#aaa; margin-bottom:8px;">
+                                    Price: <strong style="color:white;">₦@existingJob.AgreedPrice.ToString("N0")</strong>
+                                </p>
+                                <form method="post" action="/Job/Pay">
+                                    <input type="hidden" name="jobId" value="@existingJob.Id" />
+                                    <button type="submit"
+                                            style="width:100%; padding:10px; background:#00c853; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;">
+                                        💰 Pay ₦@existingJob.AgreedPrice.ToString("N0") into Escrow
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                        else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Paid)
+                        {
+                            <div style="margin-top:8px;">
+                                <form method="post" action="/Job/Release">
+                                    <input type="hidden" name="jobId" value="@existingJob.Id" />
+                                    <button type="submit"
+                                            style="width:100%; padding:10px; background:#0095f6; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;"
+                                            onclick="return confirm('Confirm job is complete?')">
+                                        ✅ Job Done — Release Payment
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    }
+                }
+            </div>
         </div>
+
+        @if (!isDeleted)
+        {
+            <div class="msg-hover-actions">
+                <button class="hover-action-btn" title="More" onclick="event.stopPropagation(); toggleOptionsMenu(@msg.Id);">⋮</button>
+                <button class="hover-action-btn" title="Reply"
+                        onclick="setReply(@msg.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(replyPreviewLabel.Length > 40 ? replyPreviewLabel.Substring(0, 40) + "..." : replyPreviewLabel)')">↩</button>
+                <button class="hover-action-btn" title="React" onclick="event.stopPropagation(); toggleReactionBar(@msg.Id);">🙂</button>
+            </div>
+        }
     </div>
 }
-                            else if (!hasMedia && hasText)
-                            {
-                                <div class="bubble @wrapClass">@msg.Content</div>
-                            }
-
-                          @if (!string.IsNullOrEmpty(msg.Reaction))
-{
-    <div class="reaction-display" id="reaction-display-@msg.Id"
-         onclick="event.stopPropagation(); doReact(@msg.Id, this.textContent)"
-         style="cursor:pointer; display:block;" title="Click to remove">@msg.Reaction</div>
-}
-else
-{
-    <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
-}
-
-                            @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
-                            {
-                                if (existingJob != null && existingJob.Status == Servixa.Models.Enums.JobStatus.Pending)
-                                {
-                                    <div class="booking-actions">
-                                        <form method="post" action="/Message/AcceptJob">
-                                            <input type="hidden" name="customerId" value="@msg.SenderId" />
-                                            <button type="submit" class="btn-accept">✅ Accept</button>
-                                        </form>
-                                        <form method="post" action="/Message/PassJob">
-                                            <input type="hidden" name="customerId" value="@msg.SenderId" />
-                                            <input type="hidden" name="messageId" value="@msg.Id" />
-                                            <button type="submit" class="btn-decline">❌ Decline</button>
-                                        </form>
-                                    </div>
-                                }
-                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted)
-                                {
-                                    <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Accepted</div>
-                                }
-                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Cancelled)
-                                {
-                                    <div style="margin-top:4px; font-size:13px; color:#ff4444;">❌ Declined</div>
-                                }
-                            }
-
-                            @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Customer")
-                            {
-                                if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted && existingJob.AgreedPrice > 0)
-                                {
-                                    <div style="margin-top:8px; background:#111; border-radius:10px; padding:10px;">
-                                        <p style="font-size:13px; color:#aaa; margin-bottom:8px;">
-                                            Price: <strong style="color:white;">₦@existingJob.AgreedPrice.ToString("N0")</strong>
-                                        </p>
-                                        <form method="post" action="/Job/Pay">
-                                            <input type="hidden" name="jobId" value="@existingJob.Id" />
-                                            <button type="submit"
-                                                    style="width:100%; padding:10px; background:#00c853; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;">
-                                                💰 Pay ₦@existingJob.AgreedPrice.ToString("N0") into Escrow
-                                            </button>
-                                        </form>
-                                    </div>
-                                }
-                                else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Paid)
-                                {
-                                    <div style="margin-top:8px;">
-                                        <form method="post" action="/Job/Release">
-                                            <input type="hidden" name="jobId" value="@existingJob.Id" />
-                                            <button type="submit"
-                                                    style="width:100%; padding:10px; background:#0095f6; border:none; border-radius:8px; color:white; font-weight:bold; cursor:pointer;"
-                                                    onclick="return confirm('Confirm job is complete?')">
-                                                ✅ Job Done — Release Payment
-                                            </button>
-                                        </form>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    </div>
-                </div>
-            }
         </div>
 
         <!-- Input Area -->
@@ -908,11 +1020,98 @@ else
         </div>
     </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
 
 <script>
     const msgs = document.getElementById('chatMessages');
     msgs.scrollTop = msgs.scrollHeight;
 
+    // ── SIGNALR ──
+    const CURRENT_USER_ID = @myId;
+    const OTHER_USER_ID = @(otherUser?.Id ?? 0);
+
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/chatHub")
+        .withAutomaticReconnect()
+        .build();
+
+    connection.start()
+        .then(function() { return connection.invoke("JoinUserGroup", CURRENT_USER_ID); })
+        .catch(function(err) { console.error('SignalR connection error:', err); });
+
+    connection.on("ReceiveMessage", function(data) {
+        // Only render it inline if it's part of THIS open conversation
+        if (data.senderId === OTHER_USER_ID && data.receiverId === CURRENT_USER_ID) {
+            appendIncomingBubble(data);
+            bumpConversationToTop(
+                data.content || (data.isVoice ? '🎤 Voice message' : data.isVideo ? '🎥 Video' : data.isImage ? '📷 Photo' : '')
+            );
+        }
+    });
+
+    connection.on("MessageReacted", function(data) {
+        const display = document.getElementById('reaction-display-' + data.messageId);
+        if (display) {
+            display.textContent = data.reaction || '';
+            display.style.display = data.reaction ? 'block' : 'none';
+        }
+    });
+
+    connection.on("MessageDeleted", function(data) {
+        applyDeletedState(data.messageId);
+    });
+
+    function appendIncomingBubble(data) {
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap theirs';
+        wrap.id = 'msg-' + data.id;
+        wrap.dataset.msgId = data.id;
+
+        let mediaHtml = '';
+        if (data.isVoice) {
+            mediaHtml =
+                '<div class="voice-bubble theirs" id="vb-server-' + data.id + '">' +
+                    '<div class="voice-bubble-row">' +
+                        '<button class="voice-play-btn" type="button" onclick="event.stopPropagation(); toggleServerVoice(\'' + data.imageUrl + '\', ' + data.id + ')">' + playIcon() + '</button>' +
+                        '<div class="voice-waveform" id="vw-' + data.id + '"></div>' +
+                        '<div class="voice-duration" id="vd-' + data.id + '">0:00</div>' +
+                    '</div>' +
+                '</div>';
+        } else if (data.isImage) {
+            mediaHtml = '<div class="media-frameless" onclick="openLightbox(\'' + data.imageUrl + '\',\'image\')"><img src="' + data.imageUrl + '" /></div>';
+        } else if (data.isVideo) {
+            mediaHtml =
+                '<div class="media-frameless" onclick="openLightbox(\'' + data.imageUrl + '\',\'video\')" style="position:relative;">' +
+                    '<video preload="metadata" playsinline muted onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0;"><source src="' + data.imageUrl + '" /></video>' +
+                '</div>';
+        }
+
+        wrap.dataset.previewText = data.content || (data.isVoice ? '🎤 Voice message' : data.isVideo ? '🎥 Video' : data.isImage ? '📷 Photo' : '');
+
+        wrap.innerHTML =
+            buildReactionBar() +
+            buildOptionsMenu(!!data.content) +
+            '<div class="bubble-row theirs">' +
+                '<a href="/Profile/View/' + OTHER_USER_ID + '">' +
+                    '<img class="bubble-avatar-small" src="' + (document.querySelector('.chat-top-avatar') ? document.querySelector('.chat-top-avatar').src : '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" />' +
+                '</a>' +
+                '<div>' +
+                    (data.replyPreview ? '<div class="reply-preview">↩ ' + escHtml(data.replyPreview) + '</div>' : '') +
+                    (data.content && mediaHtml ? '<div class="bubble theirs" style="border-bottom-left-radius:4px;border-bottom-right-radius:22px;margin-bottom:4px;">' + escHtml(data.content) + '</div>' : '') +
+                    (mediaHtml || (!mediaHtml && data.content ? '<div class="bubble theirs">' + escHtml(data.content) + '</div>' : '')) +
+                    '<div class="reaction-display" id="reaction-display-' + data.id + '" style="display:none;"></div>' +
+                '</div>' +
+            '</div>' +
+            buildHoverActions();
+
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+
+        wireBubbleActions(wrap, data.id);
+        if (data.isVoice) {
+            setTimeout(function() { initVoiceBubble('vb-server-' + data.id, data.imageUrl, 0); }, 50);
+        }
+    }
     const msgInput   = document.getElementById('msgInput');
     const rightIcons = document.getElementById('rightIcons');
     const sendBtn    = document.getElementById('sendBtn');
@@ -987,6 +1186,8 @@ else
         updateSendState();
     }
 
+   
+
     // ── SEND MESSAGE ──
     function sendMessage() {
         const content    = msgInput.value.trim();
@@ -1001,74 +1202,276 @@ else
         if (replyToId) formData.append('replyToId', replyToId);
         selectedFiles.forEach(function(f) { formData.append('images', f); });
 
-        const replyText = document.getElementById('replyBannerText').textContent;
+        const replyText     = document.getElementById('replyBannerText').textContent;
+        const replyPreview  = replyToId ? replyText.replace('↩ ', '') : null;
+
+        // Track the bubbles we appended locally so we can wire them up
+        // once the server tells us their real message IDs.
+        var pendingWraps = [];
 
         if (content && selectedFiles.length > 0) {
-            appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
+            pendingWraps.push(appendTextBubble(content, replyPreview));
         }
         selectedFiles.forEach(function(file) {
-            appendMediaBubble(file, (!content && replyToId) ? replyText.replace('↩ ', '') : null);
+            pendingWraps.push(appendMediaBubble(file, (!content && replyPreview) ? replyPreview : null));
         });
         if (content && selectedFiles.length === 0) {
-            appendTextBubble(content, replyToId ? replyText.replace('↩ ', '') : null);
+            pendingWraps.push(appendTextBubble(content, replyPreview));
         }
-
+        // Remove "Say hi" placeholder on first message
+const sayHi = document.getElementById('sayHiMsg');
+if (sayHi) sayHi.remove();
+        bumpConversationToTop(content || (selectedFiles.length ? (selectedFiles[0].type.startsWith('video/') ? 'Video' : 'Photo') : ''));
         msgInput.value = '';
         selectedFiles = [];
         renderThumbs();
         updateSendState();
         cancelReply();
 
-        fetch('/Message/Send', { method: 'POST', body: formData }).catch(function() {});
+        fetch('/Message/Send', { method: 'POST', body: formData })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                const ids = (data && data.messageIds) ? data.messageIds : [];
+                pendingWraps.forEach(function(wrap, i) {
+                    if (ids[i] != null) wireBubbleActions(wrap, ids[i]);
+                });
+            })
+            .catch(function(err) { console.error('Send error:', err); });
+    }
+
+   // ── WIRE UP A FRESHLY-SENT BUBBLE ONCE WE KNOW ITS REAL DB ID ──
+    function wireBubbleActions(wrap, msgId) {
+        if (!wrap || msgId == null) return;
+
+        wrap.id = 'msg-' + msgId;
+        wrap.dataset.msgId = msgId;
+
+        const rbar = wrap.querySelector('.reaction-bar');
+        if (rbar) {
+            rbar.id = 'rbar-' + msgId;
+            rbar.querySelectorAll('.reaction-btn').forEach(function(btn) {
+                btn.onclick = function(e) {
+                    e.stopPropagation();
+                    doReact(msgId, btn.textContent);
+                    closeAllPopups();
+                };
+            });
+        }
+
+        const opts = wrap.querySelector('.msg-options-menu');
+        if (opts) {
+            opts.id = 'opts-' + msgId;
+            const forwardBtn = opts.querySelector('.forward-item');
+            if (forwardBtn) forwardBtn.onclick = function() { forwardMessage(msgId); };
+            const copyBtn = opts.querySelector('.copy-item');
+            if (copyBtn) copyBtn.onclick = function() { copyMessage(msgId); };
+            const pinBtn = opts.querySelector('.pin-item');
+            if (pinBtn) pinBtn.onclick = function() { pinMessage(msgId); };
+            const deleteBtn = opts.querySelector('.delete-item');
+if (deleteBtn) deleteBtn.onclick = function() { deleteMessage(msgId); };
+        }
+
+        const moreBtn = wrap.querySelector('.more-btn');
+        if (moreBtn) moreBtn.onclick = function(e) { e.stopPropagation(); toggleOptionsMenu(msgId); };
+
+        const reactBtn = wrap.querySelector('.react-btn');
+        if (reactBtn) reactBtn.onclick = function(e) { e.stopPropagation(); toggleReactionBar(msgId); };
+
+        const replyBtn = wrap.querySelector('.reply-btn');
+        if (replyBtn) {
+            replyBtn.onclick = function() {
+                setReply(msgId, wrap.dataset.previewText || '');
+            };
+        }
+
+        const rd = wrap.querySelector('.reaction-display');
+        if (rd) rd.id = 'reaction-display-' + msgId;
     }
 
     function buildReactionBar() {
         const emojis = ['❤️','😂','😮','😢','😡','👍'];
         return '<div class="reaction-bar">' +
             emojis.map(function(em) {
-                return '<button class="reaction-btn" onclick="event.stopPropagation();showLocalReaction(this.closest(\'.bubble-wrap\'),\'' + em + '\')">' + em + '</button>';
+                return '<button class="reaction-btn">' + em + '</button>';
             }).join('') +
         '</div>';
     }
 
-    function showLocalReaction(wrap, emoji) {
-        const rd = wrap ? wrap.querySelector('.reaction-display') : null;
-        if (!rd) return;
-        if (rd.textContent.trim() === emoji && rd.style.display !== 'none') {
-            rd.textContent = '';
-            rd.style.display = 'none';
-        } else {
-            rd.textContent = emoji;
-            rd.style.display = 'block';
-            rd.style.cursor = 'pointer';
-            rd.onclick = function(e) {
-                e.stopPropagation();
-                rd.textContent = '';
-                rd.style.display = 'none';
-            };
+    function buildOptionsMenu(hasText) {
+        return '<div class="msg-options-menu">' +
+            '<button class="msg-options-item forward-item">↪ Forward</button>' +
+            (hasText ? '<button class="msg-options-item copy-item"> Copy</button>' : '') +
+            '<button class="msg-options-item pin-item">📌 Pin</button>' +
+            '<button class="msg-options-item danger delete-item"> Delete</button>' +
+        '</div>';
+    }
+
+    function buildHoverActions() {
+        return '<div class="msg-hover-actions">' +
+            '<button class="hover-action-btn more-btn" title="More">⋮</button>' +
+            '<button class="hover-action-btn reply-btn" title="Reply">↩</button>' +
+            '<button class="hover-action-btn react-btn" title="React">🙂</button>' +
+        '</div>';
+    }
+
+    // ── POPUP MANAGEMENT ──
+    function closeAllPopups() {
+        document.querySelectorAll('.reaction-bar.show').forEach(function(el) { el.classList.remove('show'); });
+        document.querySelectorAll('.msg-options-menu.show').forEach(function(el) { el.classList.remove('show'); });
+    }
+
+    function toggleReactionBar(msgId) {
+        const bar = document.getElementById('rbar-' + msgId);
+        if (!bar) return;
+        const isOpen = bar.classList.contains('show');
+        closeAllPopups();
+        if (!isOpen) bar.classList.add('show');
+    }
+
+    function toggleOptionsMenu(msgId) {
+        const menu = document.getElementById('opts-' + msgId);
+        if (!menu) return;
+        const isOpen = menu.classList.contains('show');
+        closeAllPopups();
+        if (!isOpen) menu.classList.add('show');
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.reaction-bar') &&
+            !e.target.closest('.msg-options-menu') &&
+            !e.target.closest('.hover-action-btn')) {
+            closeAllPopups();
         }
+    });
+
+    // ── MESSAGE OPTIONS ACTIONS ──
+    function copyMessage(msgId) {
+        const wrap = document.getElementById('msg-' + msgId);
+        const bubble = wrap ? wrap.querySelector('.bubble') : null;
+        const text = bubble ? bubble.textContent : '';
+        if (text) {
+            navigator.clipboard.writeText(text).catch(function() {});
+        }
+        closeAllPopups();
+    }
+
+    function deleteMessage(msgId) {
+    closeAllPopups();
+    if (!confirm('Delete this message?')) return;
+    fetch('/Message/Delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'messageId=' + msgId
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) applyDeletedState(msgId);
+    })
+    .catch(function(err) { console.error('Delete error:', err); });
+}
+
+function applyDeletedState(msgId) {
+    const wrap = document.getElementById('msg-' + msgId);
+    if (!wrap) return;
+    const contentArea = wrap.querySelector('.bubble-row > div');
+    if (contentArea) {
+        contentArea.innerHTML = '<div class="unsent-text">🚫 This message was deleted</div>';
+    }
+    const hoverActions = wrap.querySelector('.msg-hover-actions');
+    if (hoverActions) hoverActions.remove();
+    const rbar = wrap.querySelector('.reaction-bar');
+    if (rbar) rbar.remove();
+    const opts = wrap.querySelector('.msg-options-menu');
+    if (opts) opts.remove();
+}
+
+    function pinMessage(msgId) {
+        closeAllPopups();
+        fetch('/Message/Pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'messageId=' + msgId
+        })
+        .catch(function(err) { console.error('Pin error:', err); });
+    }
+
+    function forwardMessage(msgId) {
+        closeAllPopups();
+        const convs = Array.from(document.querySelectorAll('.conversation')).map(function(c) {
+            const parts = c.getAttribute('href').split('/');
+            return {
+                id: parts[parts.length - 1],
+                name: c.querySelector('.conv-name') ? c.querySelector('.conv-name').textContent : 'Unknown',
+                avatar: c.querySelector('.conv-avatar') ? c.querySelector('.conv-avatar').src : ''
+            };
+        });
+        showForwardPicker(msgId, convs);
+    }
+
+    function showForwardPicker(msgId, convs) {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;';
+        overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+
+        const panel = document.createElement('div');
+        panel.style.cssText = 'background:#111;border-radius:16px;padding:16px;width:320px;max-height:70vh;overflow-y:auto;';
+
+        const title = document.createElement('div');
+        title.textContent = 'Forward to...';
+        title.style.cssText = 'color:white;font-weight:600;font-size:15px;margin-bottom:12px;';
+        panel.appendChild(title);
+
+        convs.forEach(function(c) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:pointer;';
+            row.onmouseenter = function() { row.style.background = '#1a1a1a'; };
+            row.onmouseleave = function() { row.style.background = 'none'; };
+            row.innerHTML =
+                '<img src="' + c.avatar + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.src=\'/images/default.png\'" />' +
+                '<span style="color:white;font-size:14px;">' + escHtml(c.name) + '</span>';
+            row.onclick = function() {
+                fetch('/Message/Forward', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'messageId=' + msgId + '&toUserId=' + c.id
+                })
+                .then(function() { overlay.remove(); })
+                .catch(function(err) { console.error('Forward error:', err); });
+            };
+            panel.appendChild(row);
+        });
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
     }
 
     function appendTextBubble(content, replyText) {
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap mine';
-        wrap.innerHTML = buildReactionBar() +
+        wrap.dataset.previewText = replyText || (content.length > 40 ? content.substring(0, 40) + '...' : content);
+
+        wrap.innerHTML =
+            buildReactionBar() +
+            buildOptionsMenu(true) +
             '<div class="bubble-row mine">' +
-                '<button class="reply-action" title="Reply">↩</button>' +
                 '<div>' +
                     (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
                     '<div class="bubble mine">' + escHtml(content) + '</div>' +
                     '<div class="reaction-display" style="display:none;"></div>' +
                 '</div>' +
-            '</div>';
+            '</div>' +
+            buildHoverActions();
+
         msgs.appendChild(wrap);
         msgs.scrollTop = msgs.scrollHeight;
+        return wrap;
     }
 
     function appendMediaBubble(file, replyText) {
         const url  = URL.createObjectURL(file);
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap mine';
+        wrap.dataset.previewText = replyText || (file.type.startsWith('video/') ? '🎥 Video' : '📷 Photo');
 
         let mediaHtml = '';
         if (file.type.startsWith('video/')) {
@@ -1088,46 +1491,57 @@ else
                 '</div>';
         }
 
-        wrap.innerHTML = buildReactionBar() +
+        wrap.innerHTML =
+            buildReactionBar() +
+            buildOptionsMenu(false) +
             '<div class="bubble-row mine">' +
-                '<button class="reply-action" title="Reply">↩</button>' +
                 '<div>' +
                     (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
                     mediaHtml +
                     '<div class="reaction-display" style="display:none;"></div>' +
                 '</div>' +
-            '</div>';
+            '</div>' +
+            buildHoverActions();
+
         msgs.appendChild(wrap);
         msgs.scrollTop = msgs.scrollHeight;
+        return wrap;
     }
 
     function appendVoiceBubble(audioUrl, duration) {
-        const id   = 'vb-' + Date.now();
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap mine';
+        wrap.dataset.previewText = '🎤 Voice message';
+
         const barHeights = [30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45];
         const bars = barHeights.map(function(h) {
             return '<div class="voice-bar" style="height:' + h + '%"></div>';
         }).join('');
 
+        const voiceId = 'vb-local-' + Date.now();
+
         wrap.innerHTML =
             buildReactionBar() +
-            '<div class="bubble-row mine"><div>' +
-                '<div class="voice-bubble" id="' + id + '">' +
-                    '<div class="voice-bubble-row">' +
-                        '<button class="voice-play-btn" id="vpb-' + id + '">' + playIcon() + '</button>' +
-                        '<div class="voice-waveform" id="vwf-' + id + '">' + bars + '</div>' +
-                        '<div class="voice-duration" id="vdur-' + id + '">' + fmtTime(duration) + '</div>' +
+            buildOptionsMenu(false) +
+            '<div class="bubble-row mine">' +
+                '<div>' +
+                    '<div class="voice-bubble" id="' + voiceId + '">' +
+                        '<div class="voice-bubble-row">' +
+                            '<button class="voice-play-btn" id="vpb-' + voiceId + '">' + playIcon() + '</button>' +
+                            '<div class="voice-waveform" id="vwf-' + voiceId + '">' + bars + '</div>' +
+                            '<div class="voice-duration" id="vdur-' + voiceId + '">' + fmtTime(duration) + '</div>' +
+                        '</div>' +
                     '</div>' +
+                    '<div class="reaction-display" style="display:none;"></div>' +
                 '</div>' +
-                '<div class="reaction-display" style="display:none;"></div>' +
-            '</div></div>';
+            '</div>' +
+            buildHoverActions();
 
         msgs.appendChild(wrap);
         msgs.scrollTop = msgs.scrollHeight;
-        setTimeout(function() { initVoiceBubble(id, audioUrl, duration); }, 50);
+        setTimeout(function() { initVoiceBubble(voiceId, audioUrl, duration); }, 50);
+        return wrap;
     }
-
     // ── LIGHTBOX ──
     function openLightbox(src, type) {
         const overlay = document.getElementById('lightboxOverlay');
@@ -1215,6 +1629,7 @@ else
             mediaRecorder.stop();
             mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
         }
+        bumpConversationToTop('Voice message');
         resetVoicePanel();
     }
 
@@ -1229,9 +1644,9 @@ else
                 '<button type="button" id="recCircleBtn" onclick="stopRecordingToPreview()" style="width:28px;height:28px;border-radius:50%;background:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
                     '<div style="width:10px;height:10px;border-radius:2px;background:#5b5ef4;"></div>' +
                 '</button>' +
-                '<div id="recWaveform" style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;">' +
+'<div id="recWaveform" style="flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px;">' +
                     Array.from({length: 30}, function(_, i) {
-                        return '<div style="width:3px;border-radius:2px;background:rgba(255,255,255,0.85);min-height:4px;max-height:28px;animation:liveWave 0.6s ease-in-out infinite alternate;animation-delay:' + (i * 0.04) + 's;"></div>';
+                        return '<div class="live-wave-bar" style="width:3px;border-radius:2px;background:rgba(255,255,255,0.85);min-height:4px;max-height:28px;animation:liveWave 0.6s ease-in-out infinite alternate;animation-delay:' + (i * 0.04) + 's;"></div>';
                     }).join('') +
                 '</div>' +
                 '<div class="rec-timer" id="recTimer">0:00</div>' +
@@ -1355,13 +1770,20 @@ else
         previewPlaying = false;
 
         const tempUrl = URL.createObjectURL(recordedBlob);
-        appendVoiceBubble(tempUrl, duration);
+        const wrap = appendVoiceBubble(tempUrl, duration);
 
         const formData = new FormData();
         formData.append('receiverId', document.getElementById('receiverIdField').value);
         formData.append('content', '');
         formData.append('images', recordedBlob, 'voice.webm');
-        fetch('/Message/Send', { method: 'POST', body: formData }).catch(function() {});
+
+        fetch('/Message/Send', { method: 'POST', body: formData })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                const ids = (data && data.messageIds) ? data.messageIds : [];
+                if (ids[0] != null) wireBubbleActions(wrap, ids[0]);
+            })
+            .catch(function(err) { console.error('Voice send error:', err); });
 
         resetVoicePanel();
     }
@@ -1479,7 +1901,11 @@ else
         if (!emoji) return;
         fetch('/Message/React', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             body: 'messageId=' + msgId + '&emoji=' + encodeURIComponent(emoji)
         })
         .then(function(r) { return r.json(); })
@@ -1496,7 +1922,8 @@ else
                     };
                 }
             }
-        });
+        })
+        .catch(function(err) { console.error('React error:', err); });
     }
 
     // ── REPLY ──
@@ -1529,6 +1956,46 @@ else
 
         if (noResults) noResults.style.display = (!anyVisible && val.length > 0) ? 'block' : 'none';
     }
+   function bumpConversationToTop(previewText) {
+    const list = document.querySelector('.chat-sidebar');
+    if (!list) return;
+
+    let activeConv = document.querySelector('.conversation.active');
+
+    // ── NEW CONVERSATION: no sidebar entry yet — create one ──
+    if (!activeConv) {
+        const otherAvatar = document.querySelector('.chat-top-avatar')?.src || '/images/default.png';
+        const otherName   = document.querySelector('.chat-top-name')?.textContent?.trim() || '';
+
+        activeConv = document.createElement('a');
+        activeConv.className = 'conversation active';
+        activeConv.href = '/Message/Chat/' + OTHER_USER_ID;
+        activeConv.innerHTML =
+            '<img class="conv-avatar" src="' + otherAvatar + '" onerror="this.src=\'/images/default.png\'" />' +
+            '<div class="conv-info">' +
+                '<div class="conv-name">' + otherName + '</div>' +
+                '<div class="conv-last">' + previewText + '</div>' +
+            '</div>';
+
+        // Insert after the search box (second child of sidebar)
+        const searchBox = list.querySelector('input[id="convSearch"]')?.closest('div');
+        if (searchBox && searchBox.nextSibling) {
+            list.insertBefore(activeConv, searchBox.nextSibling);
+        } else {
+            list.appendChild(activeConv);
+        }
+        return;
+    }
+
+    // ── EXISTING CONVERSATION: update preview and move to top ──
+    const last = activeConv.querySelector('.conv-last');
+    if (last) last.textContent = previewText;
+
+    const firstConv = list.querySelector('.conversation');
+    if (firstConv && firstConv !== activeConv) {
+        list.insertBefore(activeConv, firstConv);
+    }
+}
 
     function clearConvSearch() {
         const input = document.getElementById('convSearch');

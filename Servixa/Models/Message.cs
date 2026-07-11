@@ -16,5 +16,7 @@ public class Message
     public int? ReplyToId { get; set; }
     public Message? ReplyTo { get; set; }
     public string Reaction { get; set; } = "";
-    public string ImageUrl { get; set; } = "";
+    public string? ImageUrl { get; set; } = "";
+    public bool IsPinned { get; set; } = false;
+    public bool IsDeleted { get; set; } = false;
 }

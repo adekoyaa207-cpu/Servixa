@@ -546,3 +546,32 @@ div[href*="Profile/Index"] {
         width: 100%;
     }
 }
+@keyframes liveWave {
+    0% {
+        height: 4px;
+    }
+
+    100% {
+        height: 28px;
+    }
+}
+
+@keyframes recBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.2;
+    }
+}
+
+@keyframes wavePulse {
+    0%, 100% {
+        transform: scaleY(1);
+    }
+
+    50% {
+        transform: scaleY(1.6);
+    }
+}

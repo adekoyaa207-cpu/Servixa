@@ -42,3 +42,19 @@
         opacity: 1;
     }
 }
+
+@keyframes pinFlash {
+    0% {
+        background: rgba(0,149,246,0.25);
+    }
+
+    100% {
+        background: transparent;
+    }
+}
+
+.bubble-wrap.flash-highlight .bubble,
+.bubble-wrap.flash-highlight .voice-bubble,
+.bubble-wrap.flash-highlight .media-frameless {
+    animation: pinFlash 1.4s ease-out;
+}

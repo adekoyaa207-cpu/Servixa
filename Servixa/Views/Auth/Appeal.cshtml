@@ -1,0 +1,111 @@
+﻿@{
+    Layout = null;
+    var state = ViewBag.AppealState as string ?? "form";
+    var latestAppeal = ViewBag.LatestAppeal as Servixa.Models.Data.Appeal;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Appeal Ban - Servixa</title>
+    <style>
+        html, body { margin:0; padding:0; background:#000; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+        .wrap { max-width:520px; margin:60px auto; background:#111; border:1px solid #262626; border-radius:14px; padding:32px 28px; }
+        h2 { color:white; font-size:20px; margin-bottom:8px; }
+        p { color:#aaa; font-size:14px; margin-bottom:16px; line-height:1.6; }
+        textarea { width:100%; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:12px; color:white; font-size:14px; outline:none; resize:vertical; min-height:120px; box-sizing:border-box; margin-bottom:14px; }
+        textarea:focus { border-color:#0095f6; }
+        .btn-submit { width:100%; background:#0095f6; border:none; border-radius:8px; padding:12px; color:white; font-weight:600; font-size:14px; cursor:pointer; margin-bottom:10px; }
+        .btn-wallet {
+            width:100%; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:12px;
+            color:#0095f6; font-weight:600; font-size:14px; cursor:pointer; text-decoration:none;
+            display:block; text-align:center; box-sizing:border-box; margin-bottom:10px;
+        }
+        .btn-logout { display:block; text-align:center; color:#888; font-size:13px; text-decoration:none; margin-top:6px; }
+        .btn-logout:hover { color:white; }
+        .icon-big { font-size:44px; text-align:center; margin-bottom:12px; }
+        .quick-reasons { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+        .quick-chip {
+            background:#1a1a1a; border:1px solid #333; color:#ccc; font-size:12px;
+            padding:7px 12px; border-radius:20px; cursor:pointer; transition:background 0.15s,border-color 0.15s;
+        }
+        .quick-chip:hover { background:#222; border-color:#0095f6; color:white; }
+        .meta { color:#666; font-size:12px; margin-top:-6px; margin-bottom:16px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+
+        @if (state == "pending")
+        {
+            <div class="icon-big">⏳</div>
+            <h2 style="text-align:center;">Your appeal is under review</h2>
+            <p style="text-align:center;">
+                Thanks for reaching out. Our team has received your appeal and is currently reviewing your account and the details you shared with us.
+                This usually takes a little time, so we appreciate your patience while we look into it properly.
+            </p>
+            <p style="text-align:center;">
+                We'll send an update to your email as soon as a decision has been made — please check your inbox
+                (and your spam or promotions folder, just in case) over the next few days. There's nothing further you need to do right now.
+            </p>
+            @if (latestAppeal != null)
+            {
+                <div class="meta" style="text-align:center;">Submitted @latestAppeal.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt")</div>
+            }
+
+            <a href="/Wallet/Index" class="btn-wallet">💰 Go to Wallet</a>
+            <a href="/Auth/Logout" class="btn-logout">Log Out</a>
+        }
+        else if (state == "denied")
+        {
+            <div class="icon-big">🚫</div>
+            <h2 style="text-align:center;">Account Permanently Banned</h2>
+            <p style="text-align:center;">
+                We have carefully reviewed your account, your appeal, and the activity associated with it. Based on this review,
+                we've determined that your account does not comply with Servixa's <strong style="color:white;">Community Guidelines</strong>.
+            </p>
+            <p style="text-align:center;">
+                As a result, your account has been <strong style="color:#ff4444;">permanently banned</strong> from Servixa, and this decision is final.
+                No further appeals will be accepted for this account. If you have any outstanding funds in your wallet, you're still able to withdraw them below.
+            </p>
+
+            <a href="/Wallet/Index" class="btn-wallet">💰 Go to Wallet</a>
+            <a href="/Auth/Logout" class="btn-logout">Log Out</a>
+        }
+        else
+        {
+            <h2>Appeal your ban</h2>
+            <p>
+                Your account has been suspended for not following Servixa's Community Guidelines. If you believe this was a mistake,
+                let us know below and our team will review your case. Please be as clear and honest as possible — this helps us make the right decision faster.
+            </p>
+
+            <div class="quick-reasons">
+                <button type="button" class="quick-chip" onclick="fillReason('I believe this was a misunderstanding. I did not intend to break any rules, and I would like the chance to explain my side.')">You misunderstood me</button>
+                <button type="button" class="quick-chip" onclick="fillReason('I do not believe I did anything wrong. Please review my account activity again \u2014 I don\'t think this ban is justified.')">I didn't do anything wrong</button>
+                <button type="button" class="quick-chip" onclick="fillReason('This may have been a mistake or an automatic action. Could you please take another look at my account?')">This might be a mistake</button>
+                <button type="button" class="quick-chip" onclick="fillReason('Someone else may have had access to my account and could be responsible for this. I take my account security seriously and did not do this myself.')">Someone else used my account</button>
+                <button type="button" class="quick-chip" onclick="fillReason('I understand why this action was taken, and I am sorry. I would like a chance to correct my behavior and continue using Servixa responsibly.')">I'm sorry, give me a chance</button>
+            </div>
+
+            <form method="post" action="/Auth/Appeal">
+                <textarea name="reason" id="reasonBox" placeholder="Explain your situation..." required></textarea>
+                <button type="submit" class="btn-submit">Submit Appeal</button>
+            </form>
+
+            <a href="/Wallet/Index" class="btn-wallet">💰 Go to Wallet</a>
+            <a href="/Auth/Logout" class="btn-logout">Log Out</a>
+        }
+    </div>
+
+    <script>
+        function fillReason(text) {
+            var box = document.getElementById('reasonBox');
+            if (box) {
+                box.value = text;
+                box.focus();
+            }
+        }
+    </script>
+</body>
+</html>

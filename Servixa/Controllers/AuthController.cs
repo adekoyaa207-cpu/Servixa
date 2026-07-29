@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using MimeKit;
 using Servixa.Models.Data;
 using Servixa.Services;
 namespace Servixa.Controllers
@@ -50,6 +51,9 @@ namespace Servixa.Controllers
                     user.LocationName = locationName;
                 _context.SaveChanges();
             }
+
+            if (user.IsBanned)
+                return RedirectToAction("Appeal", "Auth");
 
             if (user.Role == "Admin")
                 return RedirectToAction("Dashboard", "Admin");
@@ -455,6 +459,76 @@ namespace Servixa.Controllers
 
             return View();
         }
+
+        [HttpGet]
+        public IActionResult Appeal()
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            var user = userId.HasValue ? _context.Users.Find(userId.Value) : null;
+
+            if (user == null) return RedirectToAction("Login");
+            if (!user.IsBanned) return RedirectToAction("Index", "Home");
+
+            var latestAppeal = _context.Appeals
+                .Where(a => a.UserId == user.Id)
+                .OrderByDescending(a => a.CreatedAt)
+                .FirstOrDefault();
+
+            string state = "form";
+            if (latestAppeal != null)
+            {
+                if (latestAppeal.Status == "Pending") state = "pending";
+                else if (latestAppeal.Status == "Denied") state = "denied";
+                // "Approved" shouldn't normally reach here since IsBanned would already be false
+            }
+
+            ViewBag.AppealState = state;
+            ViewBag.LatestAppeal = latestAppeal;
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Appeal(string reason)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            var user = userId.HasValue ? _context.Users.Find(userId.Value) : null;
+
+            if (user == null) return RedirectToAction("Login");
+            if (!user.IsBanned) return RedirectToAction("Index", "Home");
+
+            var latestAppeal = _context.Appeals
+                .Where(a => a.UserId == user.Id)
+                .OrderByDescending(a => a.CreatedAt)
+                .FirstOrDefault();
+
+            // Already has a pending or a final (denied) appeal — don't let them submit another
+            if (latestAppeal != null && (latestAppeal.Status == "Pending" || latestAppeal.Status == "Denied"))
+            {
+                return RedirectToAction("Appeal");
+            }
+
+            var appeal = new Appeal
+            {
+                UserId = user.Id,
+                Reason = reason,
+                CreatedAt = DateTime.Now,
+                Status = "Pending"
+            };
+            _context.Appeals.Add(appeal);
+            _context.SaveChanges();
+
+            try
+            {
+                await _emailService.SendAppealAsync(user.Email, user.Name, reason);
+            }
+            catch
+            {
+                // Non-fatal — the appeal is already saved and visible to admins even if this email fails
+            }
+
+            return RedirectToAction("Appeal");
+        }
+
 
     }
 }

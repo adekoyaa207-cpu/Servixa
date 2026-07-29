@@ -17,6 +17,36 @@ namespace Servixa.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
 
+            modelBuilder.Entity("Servixa.Models.Data.Appeal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Appeals");
+                });
+
             modelBuilder.Entity("Servixa.Models.Data.ArtisanContact", b =>
                 {
                     b.Property<int>("Id")
@@ -111,6 +141,10 @@ namespace Servixa.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Resolution")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -211,10 +245,16 @@ namespace Servixa.Migrations
                     b.Property<bool>("IsFlagged")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsForwarded")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsPinned")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("JobId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Reaction")
@@ -230,13 +270,20 @@ namespace Servixa.Migrations
                     b.Property<int>("SenderId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SharedPostId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("JobId");
 
                     b.HasIndex("ReceiverId");
 
                     b.HasIndex("ReplyToId");
 
                     b.HasIndex("SenderId");
+
+                    b.HasIndex("SharedPostId");
 
                     b.ToTable("Messages");
                 });
@@ -587,6 +634,17 @@ namespace Servixa.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Servixa.Models.Data.Appeal", b =>
+                {
+                    b.HasOne("Servixa.Models.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Servixa.Models.Data.ArtisanContact", b =>
                 {
                     b.HasOne("Servixa.Models.Data.User", "Artisan")
@@ -702,6 +760,11 @@ namespace Servixa.Migrations
 
             modelBuilder.Entity("Servixa.Models.Data.Message", b =>
                 {
+                    b.HasOne("Servixa.Models.Data.Job", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Servixa.Models.Data.User", "Receiver")
                         .WithMany()
                         .HasForeignKey("ReceiverId")
@@ -718,11 +781,20 @@ namespace Servixa.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Servixa.Models.Data.Post", "SharedPost")
+                        .WithMany()
+                        .HasForeignKey("SharedPostId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Job");
+
                     b.Navigation("Receiver");
 
                     b.Navigation("ReplyTo");
 
                     b.Navigation("Sender");
+
+                    b.Navigation("SharedPost");
                 });
 
             modelBuilder.Entity("Servixa.Models.Data.Notification", b =>
@@ -761,7 +833,7 @@ namespace Servixa.Migrations
             modelBuilder.Entity("Servixa.Models.Data.PostTag", b =>
                 {
                     b.HasOne("Servixa.Models.Data.Post", "Post")
-                        .WithMany()
+                        .WithMany("PostTags")
                         .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -819,6 +891,8 @@ namespace Servixa.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("Likes");
+
+                    b.Navigation("PostTags");
                 });
 #pragma warning restore 612, 618
         }

@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<PostTag> PostTags { get; set; }
     public DbSet<ArtisanContact> ArtisanContacts { get; set; }
+    public DbSet<Appeal> Appeals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -32,5 +33,18 @@ public class AppDbContext : DbContext
             .WithMany(c => c.Replies)
             .HasForeignKey(c => c.ParentCommentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Message>()
+    .HasOne(m => m.SharedPost)
+    .WithMany()
+    .HasForeignKey(m => m.SharedPostId)
+    .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Message>()
+    .HasOne(m => m.Job)
+    .WithMany()
+    .HasForeignKey(m => m.JobId)
+    .OnDelete(DeleteBehavior.SetNull);
     }
+
 }

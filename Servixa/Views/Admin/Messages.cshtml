@@ -1,44 +1,94 @@
 ﻿@{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
-    ViewData["Title"] = "Flagged Messages";
-    var flagged = ViewBag.Flagged as List<Servixa.Models.Data.Message> ?? new();
+    ViewData["Title"] = "Admin Messages";
+    var conversations = ViewBag.Conversations as List<object> ?? new();
+    var users = ViewBag.AllUsers as List<Servixa.Models.Data.User> ?? new();
 }
 
 <style>
-    .flag-card {
-        background: #1a0000;
-        border: 1px solid #ff4444;
-        border-radius: 10px;
-        padding: 14px 16px;
-        margin-bottom: 10px;
+    .admin-msg-layout { display:flex; gap:20px; height:calc(100vh - 120px); }
+    .conv-list { width:280px; flex-shrink:0; background:#111; border-radius:12px; overflow-y:auto; }
+    .conv-item {
+        display:flex; align-items:center; gap:10px;
+        padding:12px 14px; cursor:pointer; text-decoration:none; color:white;
+        border-bottom:1px solid #1a1a1a; transition:background 0.15s;
     }
-    .flag-content { font-size: 13px; color: #ddd; margin-bottom: 6px; }
-    .flag-reason  { font-size: 12px; color: #ff6666; margin-bottom: 10px; }
-    .flag-meta    { font-size: 11px; color: #555; margin-bottom: 8px; }
-    .btn { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
-    .btn-red { background:#ff4444; color:white; }
-    .empty { color:#555; font-size:14px; }
-    .success-msg { background:#002200; border:1px solid #00c853; border-radius:8px; padding:10px 14px; color:#00c853; font-size:13px; margin-bottom:16px; }
+    .conv-item:hover { background:#1a1a1a; }
+    .conv-item img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+    .conv-name { font-size:13px; font-weight:600; }
+    .conv-last { font-size:12px; color:#666; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+
+    .msg-compose { flex:1; background:#111; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:16px; }
+    .msg-compose h3 { font-size:15px; font-weight:700; margin:0; }
+    .compose-select {
+        background:#1a1a1a; border:1px solid #333; border-radius:10px;
+        padding:10px 14px; color:white; font-size:14px; outline:none; width:100%;
+    }
+    .compose-textarea {
+        background:#1a1a1a; border:1px solid #333; border-radius:10px;
+        padding:12px 14px; color:white; font-size:14px; outline:none;
+        width:100%; resize:none; min-height:100px;
+    }
+    .compose-textarea:focus, .compose-select:focus { border-color:#0095f6; }
+    .send-btn {
+        background:#0095f6; border:none; color:white; border-radius:10px;
+        padding:11px 24px; font-size:14px; font-weight:700; cursor:pointer;
+        align-self:flex-start; transition:background 0.15s;
+    }
+    .send-btn:hover { background:#1877f2; }
+    .success-msg { background:#002200; border:1px solid #00c853; border-radius:8px; padding:10px 14px; color:#00c853; font-size:13px; }
 </style>
 
 @if (TempData["Success"] != null)
 {
-    <div class="success-msg">✅ @TempData["Success"]</div>
+    <div class="success-msg" style="margin-bottom:16px;">✅ @TempData["Success"]</div>
 }
 
-@if (!flagged.Any())
-{
-    <div class="empty">No flagged messages</div>
-}
-
-@foreach (var m in flagged)
-{
-    <div class="flag-card">
-        <div class="flag-meta">
-            From User #@m.SenderId → To User #@m.ReceiverId
-        </div>
-        <div class="flag-content">@m.Content</div>
-        <div class="flag-reason">⚠️ @m.FlagReason</div>
-        <a class="btn btn-red" href="/Admin/DeleteMessage/@m.Id">Delete</a>
+<div class="admin-msg-layout">
+    <!-- Conversation list -->
+    <div class="conv-list">
+        <div style="padding:14px;font-size:13px;font-weight:700;color:#aaa;border-bottom:1px solid #1a1a1a;">Previous Conversations</div>
+        @{
+            var convList = ViewBag.Conversations as System.Collections.IEnumerable;
+        }
+        @if (convList != null)
+        {
+            @foreach (dynamic conv in convList)
+            {
+                <a class="conv-item" href="/Message/Chat/@conv.OtherUserId">
+                    <img src="@conv.OtherUserAvatar" onerror="this.src='/images/default.png'" />
+                    <div>
+                        <div class="conv-name">@conv.OtherUserName</div>
+                        <div class="conv-last">@conv.LastMessage</div>
+                    </div>
+                </a>
+            }
+        }
+        else
+        {
+            <div style="padding:16px;color:#555;font-size:13px;">No conversations yet</div>
+        }
     </div>
+
+    <!-- Compose new message -->
+    <div class="msg-compose">
+        <h3>Send a Message to a User</h3>
+        <form method="post" action="/Admin/AdminSendMessage" style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+                <label style="font-size:12px;color:#aaa;margin-bottom:6px;display:block;">Select User</label>
+                <select name="toUserId" class="compose-select" required>
+                    <option value="">Choose a user...</option>
+                   @foreach (var u in (ViewBag.AllUsers as List<Servixa.Models.Data.User> ?? new()))
+{
+    <option value="@u.Id">@u.Name (@u.Role) — @u.Email</option>
 }
+                </select>
+            </div>
+            <div>
+                <label style="font-size:12px;color:#aaa;margin-bottom:6px;display:block;">Message</label>
+                <textarea name="content" class="compose-textarea" placeholder="Type your message to this user..." required></textarea>
+            </div>
+            <button type="submit" class="send-btn">Send Message</button>
+        </form>
+    </div>
+</div>

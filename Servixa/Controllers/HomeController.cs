@@ -19,26 +19,28 @@ namespace Servixa.Controllers
             if (userId == null) return RedirectToAction("Login", "Auth");
 
             var posts = _context.Posts
-     .Include(p => p.User)
-     .Include(p => p.Likes)
-     .Include(p => p.Comments)
-         .ThenInclude(c => c.User)
-     .Include(p => p.Comments)
-         .ThenInclude(c => c.Likes)
-     .Include(p => p.Comments)
-         .ThenInclude(c => c.Replies)
-             .ThenInclude(r => r.User)
-     .Include(p => p.Comments)
-         .ThenInclude(c => c.Replies)
-             .ThenInclude(r => r.Likes)
-     .OrderByDescending(p => p.CreatedAt)
-     .ToList();
+                .Include(p => p.User)
+                .Include(p => p.Likes)
+                .Include(p => p.PostTags)
+                    .ThenInclude(t => t.User)
+                .Include(p => p.Comments)
+                    .ThenInclude(c => c.User)
+                .Include(p => p.Comments)
+                    .ThenInclude(c => c.Likes)
+                .Include(p => p.Comments)
+                    .ThenInclude(c => c.Replies)
+                        .ThenInclude(r => r.User)
+                .Include(p => p.Comments)
+                    .ThenInclude(c => c.Replies)
+                        .ThenInclude(r => r.Likes)
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
 
             ViewBag.CurrentUserId = userId;
             var savedIds = _context.Saves
-    .Where(s => s.UserId == userId)
-    .Select(s => s.PostId)
-    .ToHashSet();
+                .Where(s => s.UserId == userId)
+                .Select(s => s.PostId)
+                .ToHashSet();
 
             ViewBag.SavedPostIds = savedIds;
             return View(posts);

@@ -169,6 +169,13 @@ namespace Servixa.Services
 
             dispute.Status = DisputeStatus.Resolved;
             dispute.ResolutionType = resolution;
+            dispute.Resolution = resolution switch
+            {
+                ResolutionType.Refund => "Refunded",
+                ResolutionType.Release => "Released",
+                ResolutionType.Split => "Split",
+                _ => resolution.ToString()
+            };
 
             switch (resolution)
             {
@@ -185,6 +192,7 @@ namespace Servixa.Services
 
             if (job != null)
             {
+                job.Status = Servixa.Models.Enums.JobStatus.Completed;
                 var artisan = _context.Users.FirstOrDefault(u => u.Id == job.ArtisanId);
 
                 if (artisan != null)
@@ -193,30 +201,30 @@ namespace Servixa.Services
                     {
                         artisan.TrustScore = Math.Max(0, artisan.TrustScore - 20);
                         artisan.StrikeCount += 1;
-                        AddNotification(job.ArtisanId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved. Refund issued. Trust score -20.",
+                        AddNotification(job.ArtisanId, "💰",
+                            $"Money has been refunded to the customer for Job #{jobId}. Trust score -20.",
                             "/Job/History", "dispute");
-                        AddNotification(job.CustomerId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved. Your refund is being processed.",
+                        AddNotification(job.CustomerId, "💰",
+                            $"Money has been refunded to you for Job #{jobId}.",
                             "/Wallet/Index", "dispute");
                     }
                     else if (resolution == ResolutionType.Split)
                     {
                         artisan.TrustScore = Math.Max(0, artisan.TrustScore - 10);
                         AddNotification(job.ArtisanId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved. Payment split. Trust score -10.",
+                            $"The payment for Job #{jobId} has been split between you and the customer. Trust score -10.",
                             "/Job/History", "dispute");
                         AddNotification(job.CustomerId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved. Payment was split.",
+                            $"The payment for Job #{jobId} has been split between you and the artisan.",
                             "/Wallet/Index", "dispute");
                     }
                     else
                     {
-                        AddNotification(job.ArtisanId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved in your favor.",
+                        AddNotification(job.ArtisanId, "✅",
+                            $"Money has been released to you for Job #{jobId}.",
                             "/Wallet/Index", "dispute");
-                        AddNotification(job.CustomerId, "⚖️",
-                            $"Dispute on Job #{jobId} resolved.",
+                        AddNotification(job.CustomerId, "✅",
+                            $"Money has been released to the artisan for Job #{jobId}.",
                             "/Job/History", "dispute");
                     }
 

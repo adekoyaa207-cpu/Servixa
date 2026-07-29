@@ -22,6 +22,8 @@ namespace Servixa.Controllers
                 .Include(p => p.User)
                 .Include(p => p.Likes)
                 .Include(p => p.Comments)
+                .Include(p => p.PostTags)
+                    .ThenInclude(t => t.User)
                 .Where(p => p.VideoUrl != null && p.VideoUrl != "")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();

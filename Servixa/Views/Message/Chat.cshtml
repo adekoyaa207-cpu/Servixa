@@ -22,7 +22,7 @@
         border-right: 1px solid #262626;
         display: flex;
         flex-direction: column;
-        background: #000;
+       background: #121212;
         flex-shrink: 0;
     }
 
@@ -46,8 +46,8 @@
         transition: background 0.15s;
         position: relative;
     }
-    .conversation:hover { background: #0a0a0a; }
-    .conversation.active { background: #111; }
+   .conversation:hover { background: #1a1a1a; }
+.conversation.active { background: #1e1e1e; }
 
     .conv-avatar {
         width: 52px;
@@ -72,7 +72,7 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        background: #000;
+       background: #121212;
         min-width: 0;
     }
 
@@ -187,35 +187,42 @@
         cursor: pointer;
     }
 
-    /* Reaction bar */
-   .reaction-bar {
+  /* Reaction bar — IG style */
+.reaction-bar {
     display: none;
     position: absolute;
-    bottom: calc(100% + 4px);
-    background: #1a1a1a;
+    bottom: calc(100% + 8px);
+    background: #1c1c1c;
     border: 1px solid #333;
-    border-radius: 24px;
+    border-radius: 30px;
     padding: 6px 10px;
-    gap: 6px;
+    gap: 2px;
     z-index: 100;
     white-space: nowrap;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.55);
 }
-.reaction-bar.show { display: flex; }
+.reaction-bar.show { display: flex; align-items: center; }
 .bubble-wrap.mine .reaction-bar { right: 0; }
 .bubble-wrap.theirs .reaction-bar { left: 0; }
-   
 
-    .reaction-btn {
-        background: none;
-        border: none;
-        font-size: 20px;
-        cursor: pointer;
-        padding: 2px;
-        border-radius: 50%;
-        transition: transform 0.1s;
-    }
-    .reaction-btn:hover { transform: scale(1.3); }
+.reaction-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.reaction-btn:hover {
+    transform: scale(1.35) translateY(-6px);
+    background: rgba(255,255,255,0.07);
+}
 
     .reaction-display {
         font-size: 16px;
@@ -567,15 +574,39 @@
         transform-origin: bottom;
     }
     /* IG-style hover action row (reply / react / more) */
-    .msg-hover-actions {
-        display: none;
-        align-items: center;
-        gap: 2px;
-        margin-top: 2px;
-    }
-    .bubble-wrap:hover .msg-hover-actions { display: flex; }
-    .bubble-wrap.mine .msg-hover-actions { justify-content: flex-end; }
-    .bubble-wrap.theirs .msg-hover-actions { justify-content: flex-start; }
+  .msg-hover-actions {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    padding: 6px 8px;
+    background: transparent;
+}
+.bubble-wrap.mine .msg-hover-actions { left: -110px; }
+.bubble-wrap.theirs .msg-hover-actions { right: -110px; }
+
+/* Stay visible when hovering bubble OR the action bar itself */
+.bubble-wrap:hover .msg-hover-actions,
+.bubble-wrap:hover .msg-hover-actions:hover { display: flex; }
+
+/* Bridge gap so mouse doesn't "leave" the bubble when moving to actions */
+.bubble-wrap.mine::before {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -110px;
+    width: 110px;
+}
+.bubble-wrap.theirs::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    right: -110px;
+    width: 110px;
+}
 
     .hover-action-btn {
         background: none;
@@ -594,38 +625,55 @@
     }
     .hover-action-btn:hover { background: rgba(255,255,255,0.08); color: white; }
 
-    .msg-options-menu {
-        display: none;
-        position: absolute;
-        top: calc(100% + 4px);
-        background: #1c1c1c;
-        border: 1px solid #333;
-        border-radius: 12px;
-        padding: 6px;
-        min-width: 170px;
-        z-index: 200;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-    }
-    .msg-options-menu.show { display: block; }
-    .bubble-wrap.mine .msg-options-menu { right: 0; }
-    .bubble-wrap.theirs .msg-options-menu { left: 0; }
+   /* Options menu — grid/header style */
+.msg-options-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    background: #262626;
+    border-radius: 16px;
+    padding: 0;
+    min-width: 230px;
+    z-index: 200;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.6);
+    overflow: hidden;
+}
+.msg-options-menu.show { display: block; }
+.bubble-wrap.mine .msg-options-menu { right: 0; }
+.bubble-wrap.theirs .msg-options-menu { left: 0; }
 
-    .msg-options-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 9px 10px;
-        border-radius: 8px;
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        background: none;
-        border: none;
-        width: 100%;
-        text-align: left;
-    }
-    .msg-options-item:hover { background: rgba(255,255,255,0.08); }
-    .msg-options-item.danger { color: #ff4d4d; }
+.msg-options-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #a8a8a8;
+    border-bottom: 1px solid #3a3a3a;
+}
+
+.msg-options-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+}
+.msg-options-item:hover { background: rgba(255,255,255,0.06); }
+.msg-options-item.danger { color: #ff4d4d; }
+.msg-options-item .opt-icon {
+    display: flex;
+    align-items: center;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
 
     .unsent-text {
         font-style: italic;
@@ -633,6 +681,86 @@
         font-size: 13px;
         padding: 10px 14px;
     }
+    .pinned-banner {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 20px;
+        background: #111;
+        border-bottom: 1px solid #262626;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+    }
+    .pinned-banner:hover { background: #161616; }
+    .pinned-banner .pin-icon { font-size: 16px; flex-shrink: 0; }
+    .pinned-banner .pinned-text {
+        font-size: 13px;
+        color: #ccc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .pinned-label {
+        font-size: 11px;
+        color: #888;
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .forwarded-label {
+        font-size: 11px;
+        color: #888;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-style: italic;
+    }
+
+    .shared-post-card {
+        display: block;
+        width: 220px;
+        background: #1a1a1a;
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+        text-decoration: none;
+        color: white;
+        border: 1px solid #262626;
+    }
+    .shared-post-media {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        background: #000;
+        display: block;
+    }
+    .shared-post-footer {
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .shared-post-avatar {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .shared-post-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #ccc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+   
 </style>
 
 <!-- Lightbox -->
@@ -642,6 +770,7 @@
 </div>
 
 <div class="chat-layout">
+    <div id="chatUserIds" data-current="@myId" data-other="@(otherUser?.Id ?? 0)" style="display:none;"></div>
 
     <!-- SIDEBAR -->
     <div class="chat-sidebar">
@@ -700,6 +829,28 @@
             <div class="flagged-warning">⚠️ @TempData["Error"]</div>
         }
 
+        @{
+    var pinnedMessage = ViewBag.PinnedMessage as Servixa.Models.Data.Message;
+    string pinnedPreview = "";
+    if (pinnedMessage != null)
+    {
+        var pLower = pinnedMessage.ImageUrl?.ToLower() ?? "";
+        bool pVoice = !string.IsNullOrEmpty(pinnedMessage.ImageUrl) && pLower.Contains("voice");
+        bool pVideo = !string.IsNullOrEmpty(pinnedMessage.ImageUrl) && (pLower.Contains(".webm") || pLower.Contains(".mp4") || pLower.Contains("video")) && !pVoice;
+       bool pImage = !string.IsNullOrEmpty(pinnedMessage.ImageUrl) && !pVoice && !pVideo;
+        if (pVoice) pinnedPreview = "Voice message";
+        else if (pVideo) pinnedPreview = "Video";
+        else if (pImage) pinnedPreview = "Photo";
+        else pinnedPreview = pinnedMessage.Content;
+    }
+}
+<div class="pinned-banner" id="pinnedBanner" data-msg-id="@(pinnedMessage?.Id ?? 0)"
+     style="@(pinnedMessage != null ? "display:flex;" : "")" onclick="scrollToPinned()">
+    <span class="pin-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/></svg>
+    </span>
+    <span class="pinned-text" id="pinnedBannerText">@pinnedPreview</span>
+</div>
         <div class="chat-messages" id="chatMessages">
             @if (!Model.Any())
             {
@@ -734,9 +885,11 @@
     var isImage = !string.IsNullOrEmpty(msg.ImageUrl) && !isVoice && !isVideo;
     var hasMedia = isVoice || isVideo || isImage;
     var hasText = !string.IsNullOrEmpty(msg.Content);
+    var isSharedPost = msg.SharedPostId.HasValue && msg.SharedPost != null;
 
     string replyPreviewLabel;
-    if (isVoice) { replyPreviewLabel = "Voice message"; }
+                if (isSharedPost) { replyPreviewLabel = "Shared post"; }
+                if (isVoice) { replyPreviewLabel = "Voice message"; }
     else if (isVideo) { replyPreviewLabel = "Video"; }
     else if (isImage) { replyPreviewLabel = "Photo"; }
     else { replyPreviewLabel = msg.Content; }
@@ -757,18 +910,55 @@
                 }
             </div>
 
-            <div class="msg-options-menu" id="opts-@msg.Id">
-                <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">↪ Forward</button>
-                @if (hasText)
-                {
-                    <button class="msg-options-item" onclick="copyMessage(@msg.Id)"> Copy</button>
-                }
-                <button class="msg-options-item" onclick="pinMessage(@msg.Id)">📌 @(msg.IsPinned ? "Unpin" : "Pin")</button>
-                @if (isMine)
-                {
-                    <button class="msg-options-item danger" onclick="deleteMessage(@msg.Id)"> Delete</button>
-                }
-            </div>
+         <div class="msg-options-menu" id="opts-@msg.Id">
+    <div class="msg-options-header">
+        <span>@msg.CreatedAt.ToString("MMM d, yyyy, h:mm tt")</span>
+    </div>
+    <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">
+        <span>Forward</span>
+        <span class="opt-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 17 20 12 15 7"/>
+                <path d="M4 18v-2a4 4 0 0 1 4-4h12"/>
+            </svg>
+        </span>
+    </button>
+    @if (hasText)
+    {
+        <button class="msg-options-item" onclick="copyMessage(@msg.Id)">
+            <span>Copy</span>
+            <span class="opt-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+            </span>
+        </button>
+    }
+    <button class="msg-options-item pin-item" onclick="pinMessage(@msg.Id)">
+        <span>@(msg.IsPinned ? "Unpin" : "Pin")</span>
+        <span class="opt-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="17" x2="12" y2="22"/>
+                <path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/>
+            </svg>
+        </span>
+    </button>
+    @if (isMine)
+    {
+        <button class="msg-options-item danger" onclick="deleteMessage(@msg.Id)">
+            <span>Delete</span>
+            <span class="opt-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </span>
+        </button>
+    }
+</div>
         }
 
         <div class="bubble-row @wrapClass">
@@ -784,10 +974,23 @@
             <div>
                 @if (isDeleted)
                 {
-                    <div class="unsent-text">🚫 This message was unsent</div>
+                   <div class="unsent-text" style="display:flex;align-items:center;gap:6px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg>
+    This message was Deleted
+</div>
                 }
                 else
                 {
+                     @if (msg.IsForwarded)
+                    {
+                        <div class="forwarded-label">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="15 17 20 12 15 7"/>
+                                <path d="M4 18v-2a4 4 0 0 1 4-4h12"/>
+                            </svg>
+                            Forwarded
+                        </div>
+                    }
                     @if (msg.ReplyTo != null)
                     {
                         var replyToImgLower = msg.ReplyTo.ImageUrl?.ToLower() ?? "";
@@ -798,7 +1001,8 @@
                         var replyToIsImage = !string.IsNullOrEmpty(msg.ReplyTo.ImageUrl) && !replyToIsVoice && !replyToIsVideo;
 
                         string quotedText;
-                        if (msg.ReplyTo.IsDeleted) { quotedText = "Unsent message"; }
+                        if (msg.ReplyTo.SharedPostId.HasValue) { quotedText = "shared post"; }
+                        else if (msg.ReplyTo.IsDeleted) { quotedText = "Unsent message"; }
                         else if (replyToIsVoice) { quotedText = "Voice message"; }
                         else if (replyToIsVideo) { quotedText = "Video"; }
                         else if (replyToIsImage) { quotedText = "Photo"; }
@@ -819,7 +1023,28 @@
                         </div>
                     }
 
-                    @if (isVoice)
+
+                   @if (isSharedPost)
+                    {
+                        <a class="shared-post-card" href="/Post/Detail/@msg.SharedPost!.Id">
+                           @if (!string.IsNullOrEmpty(msg.SharedPost.VideoUrl))
+                            {
+                                <video class="shared-post-media" muted preload="metadata" playsinline
+                                       onmouseenter="this.play()" onmouseleave="this.pause(); this.currentTime=0;">
+                                    <source src="@msg.SharedPost.VideoUrl" />
+                                </video>
+                            }
+                            else if (!string.IsNullOrEmpty(msg.SharedPost.ImageUrl))
+                            {
+                                <img class="shared-post-media" src="@msg.SharedPost.ImageUrl" />
+                            }
+                            <div class="shared-post-footer">
+                                <img class="shared-post-avatar" src="@msg.SharedPost.User?.ProfileImageUrl" onerror="this.src='/images/default.png'" />
+                                <span class="shared-post-name">@msg.SharedPost.User?.Name</span>
+                            </div>
+                        </a>
+                    }
+                    else if (isVoice)
                     {
                         <div class="voice-bubble @(isMine ? "" : "theirs")"
                              id="vb-server-@msg.Id">
@@ -883,31 +1108,57 @@
                         <div class="reaction-display" id="reaction-display-@msg.Id" style="display:none;"></div>
                     }
 
-                    @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
-                    {
-                        if (existingJob != null && existingJob.Status == Servixa.Models.Enums.JobStatus.Pending)
-                        {
-                            <div class="booking-actions">
-                                <form method="post" action="/Message/AcceptJob">
-                                    <input type="hidden" name="customerId" value="@msg.SenderId" />
-                                    <button type="submit" class="btn-accept">✅ Accept</button>
-                                </form>
-                                <form method="post" action="/Message/PassJob">
-                                    <input type="hidden" name="customerId" value="@msg.SenderId" />
-                                    <input type="hidden" name="messageId" value="@msg.Id" />
-                                    <button type="submit" class="btn-decline">❌ Decline</button>
-                                </form>
-                            </div>
-                        }
-                        else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Accepted)
-                        {
-                            <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Accepted</div>
-                        }
-                        else if (existingJob?.Status == Servixa.Models.Enums.JobStatus.Cancelled)
-                        {
-                            <div style="margin-top:4px; font-size:13px; color:#ff4444;">❌ Declined</div>
-                        }
-                    }
+                   @if (msg.IsPinned)
+{
+    <div class="pinned-label">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/></svg>
+        @(isMine ? "You" : otherUser?.Name) · Pinned
+    </div>
+}
+                 var jobsById = ViewBag.JobsById as Dictionary<int, Servixa.Models.Data.Job> ?? new();
+            var thisJob = msg.JobId.HasValue && jobsById.ContainsKey(msg.JobId.Value) ? jobsById[msg.JobId.Value] : null;
+
+           @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Artisan")
+            {
+                if (thisJob != null && thisJob.Status == Servixa.Models.Enums.JobStatus.Pending)
+                {
+                    <div class="booking-actions">
+                        <form method="post" action="/Message/AcceptJob">
+                            <input type="hidden" name="customerId" value="@msg.SenderId" />
+                            <button type="submit" class="btn-accept">✅ Accept</button>
+                        </form>
+                        <form method="post" action="/Message/PassJob">
+                            <input type="hidden" name="customerId" value="@msg.SenderId" />
+                            <input type="hidden" name="messageId" value="@msg.Id" />
+                            <button type="submit" class="btn-decline">❌ Decline</button>
+                        </form>
+                    </div>
+                }
+                else if (thisJob?.Status == Servixa.Models.Enums.JobStatus.Accepted)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Accepted</div>
+                }
+                else if (thisJob?.Status == Servixa.Models.Enums.JobStatus.Cancelled)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#ff4444;">❌ Declined</div>
+                }
+                else if (thisJob?.Status == Servixa.Models.Enums.JobStatus.Paid)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#0095f6;">💰 Paid — in escrow</div>
+                }
+                else if (thisJob?.Status == Servixa.Models.Enums.JobStatus.Disputed)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#f5a623;">⚖️ Disputed</div>
+                }
+                else if (thisJob?.Status == Servixa.Models.Enums.JobStatus.Completed)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#00c853;">✅ Completed</div>
+                }
+                else if (thisJob == null)
+                {
+                    <div style="margin-top:4px; font-size:13px; color:#666;">This request is no longer active</div>
+                }
+            }
 
                     @if (msg.IsBookingRequest && !isMine && ViewBag.CurrentUserRole == "Customer")
                     {
@@ -950,7 +1201,14 @@
                 <button class="hover-action-btn" title="More" onclick="event.stopPropagation(); toggleOptionsMenu(@msg.Id);">⋮</button>
                 <button class="hover-action-btn" title="Reply"
                         onclick="setReply(@msg.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(replyPreviewLabel.Length > 40 ? replyPreviewLabel.Substring(0, 40) + "..." : replyPreviewLabel)')">↩</button>
-                <button class="hover-action-btn" title="React" onclick="event.stopPropagation(); toggleReactionBar(@msg.Id);">🙂</button>
+             <button class="hover-action-btn" title="React" onclick="event.stopPropagation(); toggleReactionBar(@msg.Id);">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M8.5 14.5 C9.5 16.5 14.5 16.5 15.5 14.5" stroke-linecap="round"/>
+        <circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/>
+    </svg>
+</button>
             </div>
         }
     </div>
@@ -1026,9 +1284,10 @@
     const msgs = document.getElementById('chatMessages');
     msgs.scrollTop = msgs.scrollHeight;
 
-    // ── SIGNALR ──
-    const CURRENT_USER_ID = @myId;
-    const OTHER_USER_ID = @(otherUser?.Id ?? 0);
+  // ── SIGNALR ──
+    const chatUserIdsEl = document.getElementById('chatUserIds');
+    const CURRENT_USER_ID = parseInt(chatUserIdsEl.dataset.current, 10);
+    const OTHER_USER_ID = parseInt(chatUserIdsEl.dataset.other, 10);
 
     const connection = new signalR.HubConnectionBuilder()
         .withUrl("/chatHub")
@@ -1040,14 +1299,14 @@
         .catch(function(err) { console.error('SignalR connection error:', err); });
 
     connection.on("ReceiveMessage", function(data) {
-        // Only render it inline if it's part of THIS open conversation
-        if (data.senderId === OTHER_USER_ID && data.receiverId === CURRENT_USER_ID) {
-            appendIncomingBubble(data);
-            bumpConversationToTop(
-                data.content || (data.isVoice ? '🎤 Voice message' : data.isVideo ? '🎥 Video' : data.isImage ? '📷 Photo' : '')
-            );
-        }
-    });
+    // Only render it inline if it's part of THIS open conversation
+    if (data.senderId === OTHER_USER_ID && data.receiverId === CURRENT_USER_ID) {
+        appendIncomingBubble(data);
+        bumpConversationToTop(
+            data.content || (data.sharedPost ? 'shared a post' : data.isVoice ? 'sent a voice note' : data.isVideo ? 'sent a video' : data.isImage ? 'sent a photo' : '')
+        );
+    }
+});
 
     connection.on("MessageReacted", function(data) {
         const display = document.getElementById('reaction-display-' + data.messageId);
@@ -1057,9 +1316,23 @@
         }
     });
 
-    connection.on("MessageDeleted", function(data) {
-        applyDeletedState(data.messageId);
-    });
+    connection.on("MessagePinned", function(data) {
+    applyPinLabel(data.messageId, data.isPinned);
+    updatePinMenuText(data.messageId, data.isPinned);
+    if (data.isPinned) {
+        showPinnedBanner(data.messageId, data.preview || '');
+    } else {
+        const banner = document.getElementById('pinnedBanner');
+        if (banner && banner.dataset.msgId == String(data.messageId)) {
+            hidePinnedBanner();
+        }
+    }
+});
+
+   connection.on("MessageDeleted", function(data) {
+    applyDeletedState(data.messageId);
+    updateActiveConversationPreview(data.preview || '');
+});
 
     function appendIncomingBubble(data) {
         const wrap = document.createElement('div');
@@ -1067,8 +1340,21 @@
         wrap.id = 'msg-' + data.id;
         wrap.dataset.msgId = data.id;
 
-        let mediaHtml = '';
-        if (data.isVoice) {
+       let mediaHtml = '';
+if (data.sharedPost) {
+    var sp = data.sharedPost;
+   var spMedia = sp.videoUrl
+    ? '<video class="shared-post-media" muted preload="metadata" playsinline onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0;"><source src="' + sp.videoUrl + '" /></video>'
+    : (sp.imageUrl ? '<img class="shared-post-media" src="' + sp.imageUrl + '" />' : '');
+    mediaHtml =
+        '<a class="shared-post-card" href="/Post/Detail/' + sp.id + '">' +
+            spMedia +
+            '<div class="shared-post-footer">' +
+                '<img class="shared-post-avatar" src="' + (sp.userAvatar || '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" />' +
+                '<span class="shared-post-name">' + escHtml(sp.userName || '') + '</span>' +
+            '</div>' +
+        '</a>';
+} else if (data.isVoice) {
             mediaHtml =
                 '<div class="voice-bubble theirs" id="vb-server-' + data.id + '">' +
                     '<div class="voice-bubble-row">' +
@@ -1086,7 +1372,7 @@
                 '</div>';
         }
 
-        wrap.dataset.previewText = data.content || (data.isVoice ? '🎤 Voice message' : data.isVideo ? '🎥 Video' : data.isImage ? '📷 Photo' : '');
+        wrap.dataset.previewText = data.content || (data.isVoice ? 'Voice message' : data.isVideo ? 'Video' : data.isImage ? 'Photo' : '');
 
         wrap.innerHTML =
             buildReactionBar() +
@@ -1096,6 +1382,7 @@
                     '<img class="bubble-avatar-small" src="' + (document.querySelector('.chat-top-avatar') ? document.querySelector('.chat-top-avatar').src : '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" />' +
                 '</a>' +
                 '<div>' +
+                 (data.isForwarded ? '<div class="forwarded-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg> Forwarded</div>' : '') +
                     (data.replyPreview ? '<div class="reply-preview">↩ ' + escHtml(data.replyPreview) + '</div>' : '') +
                     (data.content && mediaHtml ? '<div class="bubble theirs" style="border-bottom-left-radius:4px;border-bottom-right-radius:22px;margin-bottom:4px;">' + escHtml(data.content) + '</div>' : '') +
                     (mediaHtml || (!mediaHtml && data.content ? '<div class="bubble theirs">' + escHtml(data.content) + '</div>' : '')) +
@@ -1190,54 +1477,62 @@
 
     // ── SEND MESSAGE ──
     function sendMessage() {
-        const content    = msgInput.value.trim();
-        const receiverId = document.getElementById('receiverIdField').value;
-        const replyToId  = document.getElementById('replyToId').value;
+    const content    = msgInput.value.trim();
+    const receiverId = document.getElementById('receiverIdField').value;
+    const replyToId  = document.getElementById('replyToId').value;
 
-        if (!content && selectedFiles.length === 0) return;
+    if (!content && selectedFiles.length === 0) return;
 
-        const formData = new FormData();
-        formData.append('receiverId', receiverId);
-        formData.append('content', content);
-        if (replyToId) formData.append('replyToId', replyToId);
-        selectedFiles.forEach(function(f) { formData.append('images', f); });
+    const formData = new FormData();
+    formData.append('receiverId', receiverId);
+    formData.append('content', content);
+    if (replyToId) formData.append('replyToId', replyToId);
+    selectedFiles.forEach(function(f) { formData.append('images', f); });
 
-        const replyText     = document.getElementById('replyBannerText').textContent;
-        const replyPreview  = replyToId ? replyText.replace('↩ ', '') : null;
+    const replyText     = document.getElementById('replyBannerText').textContent;
+    const replyPreview  = replyToId ? replyText.replace('↩ ', '') : null;
 
-        // Track the bubbles we appended locally so we can wire them up
-        // once the server tells us their real message IDs.
-        var pendingWraps = [];
+    var pendingWraps = [];
 
-        if (content && selectedFiles.length > 0) {
-            pendingWraps.push(appendTextBubble(content, replyPreview));
-        }
-        selectedFiles.forEach(function(file) {
-            pendingWraps.push(appendMediaBubble(file, (!content && replyPreview) ? replyPreview : null));
-        });
-        if (content && selectedFiles.length === 0) {
-            pendingWraps.push(appendTextBubble(content, replyPreview));
-        }
-        // Remove "Say hi" placeholder on first message
-const sayHi = document.getElementById('sayHiMsg');
-if (sayHi) sayHi.remove();
-        bumpConversationToTop(content || (selectedFiles.length ? (selectedFiles[0].type.startsWith('video/') ? 'Video' : 'Photo') : ''));
-        msgInput.value = '';
-        selectedFiles = [];
-        renderThumbs();
-        updateSendState();
-        cancelReply();
-
-        fetch('/Message/Send', { method: 'POST', body: formData })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                const ids = (data && data.messageIds) ? data.messageIds : [];
-                pendingWraps.forEach(function(wrap, i) {
-                    if (ids[i] != null) wireBubbleActions(wrap, ids[i]);
-                });
-            })
-            .catch(function(err) { console.error('Send error:', err); });
+    if (content && selectedFiles.length > 0) {
+        pendingWraps.push(appendTextBubble(content, replyPreview));
     }
+    selectedFiles.forEach(function(file) {
+        pendingWraps.push(appendMediaBubble(file, (!content && replyPreview) ? replyPreview : null));
+    });
+    if (content && selectedFiles.length === 0) {
+        pendingWraps.push(appendTextBubble(content, replyPreview));
+    }
+
+   const previewLabel = content || (selectedFiles.length ? (selectedFiles[0].type.startsWith('video/') ? 'You sent a video' : 'You sent a photo') : '');
+
+    msgInput.value = '';
+    selectedFiles = [];
+    renderThumbs();
+    updateSendState();
+    cancelReply();
+
+    fetch('/Message/Send', { method: 'POST', body: formData })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.error) {
+                pendingWraps.forEach(function(wrap) { if (wrap) wrap.remove(); });
+                showChatError(data.error);
+                return;
+            }
+            bumpConversationToTop(previewLabel);
+            const ids = (data && data.messageIds) ? data.messageIds : [];
+            pendingWraps.forEach(function(wrap, i) {
+                if (ids[i] != null) wireBubbleActions(wrap, ids[i]);
+            });
+        })
+        .catch(function(err) {
+            pendingWraps.forEach(function(wrap) { if (wrap) wrap.remove(); });
+            showChatError('Something went wrong sending your message. Please try again.');
+            console.error('Send error:', err);
+        });
+}
+
 
    // ── WIRE UP A FRESHLY-SENT BUBBLE ONCE WE KNOW ITS REAL DB ID ──
     function wireBubbleActions(wrap, msgId) {
@@ -1297,22 +1592,40 @@ if (deleteBtn) deleteBtn.onclick = function() { deleteMessage(msgId); };
         '</div>';
     }
 
-    function buildOptionsMenu(hasText) {
-        return '<div class="msg-options-menu">' +
-            '<button class="msg-options-item forward-item">↪ Forward</button>' +
-            (hasText ? '<button class="msg-options-item copy-item"> Copy</button>' : '') +
-            '<button class="msg-options-item pin-item">📌 Pin</button>' +
-            '<button class="msg-options-item danger delete-item"> Delete</button>' +
-        '</div>';
-    }
+  const ICON_FORWARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>';
+const ICON_COPY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const ICON_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/></svg>';
+const ICON_DELETE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
-    function buildHoverActions() {
-        return '<div class="msg-hover-actions">' +
-            '<button class="hover-action-btn more-btn" title="More">⋮</button>' +
-            '<button class="hover-action-btn reply-btn" title="Reply">↩</button>' +
-            '<button class="hover-action-btn react-btn" title="React">🙂</button>' +
-        '</div>';
-    }
+function fmtOptionsHeader(date) {
+    return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ', ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function buildOptionsMenu(hasText) {
+    return '<div class="msg-options-menu">' +
+        '<div class="msg-options-header"><span>' + fmtOptionsHeader(new Date()) + '</span></div>' +
+        '<button class="msg-options-item forward-item"><span>Forward</span><span class="opt-icon">' + ICON_FORWARD + '</span></button>' +
+        (hasText ? '<button class="msg-options-item copy-item"><span>Copy</span><span class="opt-icon">' + ICON_COPY + '</span></button>' : '') +
+        '<button class="msg-options-item pin-item"><span>Pin</span><span class="opt-icon">' + ICON_PIN + '</span></button>' +
+        '<button class="msg-options-item danger delete-item"><span>Unsend</span><span class="opt-icon">' + ICON_DELETE + '</span></button>' +
+    '</div>';
+}
+
+   function buildHoverActions() {
+    return '<div class="msg-hover-actions">' +
+        '<button class="hover-action-btn more-btn" title="More">⋮</button>' +
+        '<button class="hover-action-btn reply-btn" title="Reply">↩</button>' +
+        '<button class="hover-action-btn react-btn" title="React">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                '<circle cx="12" cy="12" r="10"/>' +
+                '<path d="M8 14s1.5 2.2 4 2.2 4-2.2 4-2.2"/>' +
+                '<circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/>' +
+                '<circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/>' +
+            '</svg>' +
+        '</button>' +
+    '</div>';
+}
 
     // ── POPUP MANAGEMENT ──
     function closeAllPopups() {
@@ -1365,7 +1678,10 @@ if (deleteBtn) deleteBtn.onclick = function() { deleteMessage(msgId); };
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) applyDeletedState(msgId);
+        if (data.success) {
+            applyDeletedState(msgId);
+            updateActiveConversationPreview(data.preview || '');
+        }
     })
     .catch(function(err) { console.error('Delete error:', err); });
 }
@@ -1375,7 +1691,7 @@ function applyDeletedState(msgId) {
     if (!wrap) return;
     const contentArea = wrap.querySelector('.bubble-row > div');
     if (contentArea) {
-        contentArea.innerHTML = '<div class="unsent-text">🚫 This message was deleted</div>';
+       contentArea.innerHTML = '<div class="unsent-text" style="display:flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg>This message was deleted</div>';
     }
     const hoverActions = wrap.querySelector('.msg-hover-actions');
     if (hoverActions) hoverActions.remove();
@@ -1385,15 +1701,98 @@ function applyDeletedState(msgId) {
     if (opts) opts.remove();
 }
 
-    function pinMessage(msgId) {
-        closeAllPopups();
-        fetch('/Message/Pin', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'messageId=' + msgId
-        })
-        .catch(function(err) { console.error('Pin error:', err); });
+   function pinMessage(msgId) {
+    closeAllPopups();
+    fetch('/Message/Pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'messageId=' + msgId
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (!data || !data.success) return;
+        applyPinLabel(msgId, data.isPinned);
+        updatePinMenuText(msgId, data.isPinned);
+        if (data.isPinned) {
+            showPinnedBanner(msgId, data.preview || '');
+        } else {
+            const banner = document.getElementById('pinnedBanner');
+            if (banner && banner.dataset.msgId == String(msgId)) {
+                hidePinnedBanner();
+            }
+        }
+    })
+    .catch(function(err) { console.error('Pin error:', err); });
+}
+
+function updatePinMenuText(msgId, isPinned) {
+    const opts = document.getElementById('opts-' + msgId);
+    if (!opts) return;
+    const pinBtn = opts.querySelector('.pin-item span:first-child');
+    if (pinBtn) pinBtn.textContent = isPinned ? 'Unpin' : 'Pin';
+}
+
+function applyPinLabel(msgId, isPinned) {
+    const wrap = document.getElementById('msg-' + msgId);
+    if (!wrap) return;
+
+    // Update the pinned label under the bubble
+    const contentArea = wrap.querySelector('.bubble-row > div');
+    if (contentArea) {
+        let label = contentArea.querySelector('.pinned-label');
+        if (isPinned) {
+            if (!label) {
+                label = document.createElement('div');
+                label.className = 'pinned-label';
+                const isMine = wrap.classList.contains('mine');
+                label.innerHTML =
+                    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/></svg>' +
+                    '<span style="margin-left:4px;">' + (isMine ? 'You' : (document.querySelector('.chat-top-name')?.textContent?.trim() || '')) + ' · Pinned</span>';
+                contentArea.appendChild(label);
+            }
+        } else if (label) {
+            label.remove();
+        }
     }
+
+    // ── Update the Pin/Unpin button text in the options menu ──
+    const opts = document.getElementById('opts-' + msgId);
+    if (opts) {
+        const pinBtn = opts.querySelector('.pin-item span:first-child');
+        if (pinBtn) pinBtn.textContent = isPinned ? 'Unpin' : 'Pin';
+    }
+}
+
+function showPinnedBanner(msgId, previewText) {
+    const banner = document.getElementById('pinnedBanner');
+    const text   = document.getElementById('pinnedBannerText');
+    if (!banner || !text) return;
+    banner.dataset.msgId = msgId;
+    text.textContent = previewText;
+    banner.style.display = 'flex';
+}
+
+function hidePinnedBanner() {
+    const banner = document.getElementById('pinnedBanner');
+    if (banner) {
+        banner.style.display = 'none';
+        banner.dataset.msgId = '0';
+    }
+}
+
+function scrollToPinned() {
+    const banner = document.getElementById('pinnedBanner');
+    if (!banner) return;
+    const msgId = banner.dataset.msgId;
+    if (!msgId || msgId === '0') return;
+
+    const target = document.getElementById('msg-' + msgId);
+    if (!target) return;
+
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.add('flash-highlight');
+    setTimeout(function() { target.classList.remove('flash-highlight'); }, 1500);
+}
 
     function forwardMessage(msgId) {
         closeAllPopups();
@@ -1429,16 +1828,22 @@ function applyDeletedState(msgId) {
             row.innerHTML =
                 '<img src="' + c.avatar + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.src=\'/images/default.png\'" />' +
                 '<span style="color:white;font-size:14px;">' + escHtml(c.name) + '</span>';
-            row.onclick = function() {
-                fetch('/Message/Forward', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: 'messageId=' + msgId + '&toUserId=' + c.id
-                })
-                .then(function() { overlay.remove(); })
-                .catch(function(err) { console.error('Forward error:', err); });
-            };
-            panel.appendChild(row);
+           row.onclick = function() {
+    fetch('/Message/Forward', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'messageId=' + msgId + '&toUserId=' + c.id
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && data.success) {
+            updateConversationPreview(c.id, data.preview || '');
+        }
+        overlay.remove();
+    })
+    .catch(function(err) { console.error('Forward error:', err); });
+};
+panel.appendChild(row);
         });
 
         overlay.appendChild(panel);
@@ -1446,9 +1851,13 @@ function applyDeletedState(msgId) {
     }
 
     function appendTextBubble(content, replyText) {
-        const wrap = document.createElement('div');
-        wrap.className = 'bubble-wrap mine';
-        wrap.dataset.previewText = replyText || (content.length > 40 ? content.substring(0, 40) + '...' : content);
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap mine';
+
+    var sayHi = document.getElementById('sayHiMsg');
+    if (sayHi) sayHi.remove();
+
+    wrap.dataset.previewText = replyText || (content.length > 40 ? content.substring(0, 40) + '...' : content);
 
         wrap.innerHTML =
             buildReactionBar() +
@@ -1468,10 +1877,14 @@ function applyDeletedState(msgId) {
     }
 
     function appendMediaBubble(file, replyText) {
-        const url  = URL.createObjectURL(file);
-        const wrap = document.createElement('div');
-        wrap.className = 'bubble-wrap mine';
-        wrap.dataset.previewText = replyText || (file.type.startsWith('video/') ? '🎥 Video' : '📷 Photo');
+    const url  = URL.createObjectURL(file);
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap mine';
+
+    var sayHi = document.getElementById('sayHiMsg');
+    if (sayHi) sayHi.remove();
+
+    wrap.dataset.previewText = replyText || (file.type.startsWith('video/') ? 'Video' : 'Photo');
 
         let mediaHtml = '';
         if (file.type.startsWith('video/')) {
@@ -1509,9 +1922,13 @@ function applyDeletedState(msgId) {
     }
 
     function appendVoiceBubble(audioUrl, duration) {
-        const wrap = document.createElement('div');
-        wrap.className = 'bubble-wrap mine';
-        wrap.dataset.previewText = '🎤 Voice message';
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap mine';
+
+    var sayHi = document.getElementById('sayHiMsg');
+    if (sayHi) sayHi.remove();
+
+    wrap.dataset.previewText = 'Voice message';
 
         const barHeights = [30,50,80,60,90,40,70,55,85,45,75,65,95,50,80,40,70,60,90,35,75,55,85,45];
         const bars = barHeights.map(function(h) {
@@ -1622,16 +2039,15 @@ function applyDeletedState(msgId) {
         mediaRecorder = null;
     }
 
-    function cancelRecording() {
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-            mediaRecorder.ondataavailable = null;
-            mediaRecorder.onstop = null;
-            mediaRecorder.stop();
-            mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
-        }
-        bumpConversationToTop('Voice message');
-        resetVoicePanel();
+   function cancelRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.ondataavailable = null;
+        mediaRecorder.onstop = null;
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
     }
+    resetVoicePanel();
+}
 
     function showRecordingPanel() {
         const panel = document.getElementById('recordingIndicator');
@@ -1765,28 +2181,38 @@ function applyDeletedState(msgId) {
     }
 
     function doSendVoice(duration) {
-        if (!recordedBlob) return;
-        if (previewAudio) { previewAudio.pause(); previewAudio = null; }
-        previewPlaying = false;
+    if (!recordedBlob) return;
+    if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+    previewPlaying = false;
 
-        const tempUrl = URL.createObjectURL(recordedBlob);
-        const wrap = appendVoiceBubble(tempUrl, duration);
+    const tempUrl = URL.createObjectURL(recordedBlob);
+    const wrap = appendVoiceBubble(tempUrl, duration);
 
-        const formData = new FormData();
-        formData.append('receiverId', document.getElementById('receiverIdField').value);
-        formData.append('content', '');
-        formData.append('images', recordedBlob, 'voice.webm');
+    const formData = new FormData();
+    formData.append('receiverId', document.getElementById('receiverIdField').value);
+    formData.append('content', '');
+    formData.append('images', recordedBlob, 'voice.webm');
 
-        fetch('/Message/Send', { method: 'POST', body: formData })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                const ids = (data && data.messageIds) ? data.messageIds : [];
-                if (ids[0] != null) wireBubbleActions(wrap, ids[0]);
-            })
-            .catch(function(err) { console.error('Voice send error:', err); });
+    fetch('/Message/Send', { method: 'POST', body: formData })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.error) {
+                if (wrap) wrap.remove();
+                showChatError(data.error);
+                return;
+            }
+           bumpConversationToTop('You sent a voice note');
+            const ids = (data && data.messageIds) ? data.messageIds : [];
+            if (ids[0] != null) wireBubbleActions(wrap, ids[0]);
+        })
+        .catch(function(err) {
+            if (wrap) wrap.remove();
+            showChatError('Something went wrong sending your voice note. Please try again.');
+            console.error('Voice send error:', err);
+        });
 
-        resetVoicePanel();
-    }
+    resetVoicePanel();
+}
 
     // ── VOICE PLAYBACK ──
     var voiceAudios = {};
@@ -1994,6 +2420,49 @@ function applyDeletedState(msgId) {
     const firstConv = list.querySelector('.conversation');
     if (firstConv && firstConv !== activeConv) {
         list.insertBefore(activeConv, firstConv);
+    }
+}
+function showChatError(message) {
+    var existing = document.getElementById('chatErrorToast');
+    if (existing) existing.remove();
+
+    var toast = document.createElement('div');
+    toast.id = 'chatErrorToast';
+    toast.textContent = '⚠️ ' + message;
+    toast.style.cssText =
+        'position:fixed;top:20px;left:50%;transform:translateX(-50%);' +
+        'background:#2a0000;border:1px solid #ff4444;color:#ff6666;' +
+        'padding:12px 20px;border-radius:14px;font-size:13px;z-index:9999;' +
+        'max-width:80%;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
+    document.body.appendChild(toast);
+
+    setTimeout(function() {
+        if (toast && toast.parentNode) toast.remove();
+    }, 5000);
+}
+function updateActiveConversationPreview(previewText) {
+    var activeConv = document.querySelector('.conversation.active');
+    if (!activeConv) return;
+    var last = activeConv.querySelector('.conv-last');
+    if (last) last.textContent = previewText;
+}
+
+function updateConversationPreview(userId, previewText) {
+    var convs = document.querySelectorAll('.conversation');
+    var target = null;
+    convs.forEach(function(c) {
+        var parts = c.getAttribute('href').split('/');
+        if (parts[parts.length - 1] == String(userId)) target = c;
+    });
+    if (!target) return;
+
+    var last = target.querySelector('.conv-last');
+    if (last) last.textContent = previewText;
+
+    var list = document.querySelector('.chat-sidebar');
+    var firstConv = list ? list.querySelector('.conversation') : null;
+    if (firstConv && firstConv !== target) {
+        list.insertBefore(target, firstConv);
     }
 }
 

@@ -10,28 +10,113 @@
         border-left: 4px solid #f5a623;
         border-radius: 10px;
         padding: 16px 18px;
+        margin-bottom: 16px;
+    }
+    .dispute-card.Resolved { border-left-color: #00c853; opacity: 0.7; }
+
+    .dispute-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         margin-bottom: 10px;
     }
-    .dispute-card.Resolved { border-left-color: #00c853; }
-    .dispute-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .dispute-id { font-size: 15px; font-weight: bold; }
-    .dispute-status { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 20px; }
+    .dispute-status {
+        font-size: 12px; font-weight: bold;
+        padding: 4px 10px; border-radius: 20px;
+    }
     .status-Open     { background:#3a2a00; color:#f5a623; }
     .status-Resolved { background:#002200; color:#00c853; }
+
+    /* Party cards */
+    .dispute-parties {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+    .party-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #1a1a1a;
+        border-radius: 10px;
+        padding: 10px 14px;
+        flex: 1;
+        min-width: 180px;
+        text-decoration: none;
+        color: white;
+        transition: background 0.15s;
+    }
+    .party-card:hover { background: #222; }
+    .party-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .party-info { flex: 1; min-width: 0; }
+    .party-name { font-size: 14px; font-weight: 600; }
+    .party-role {
+        font-size: 11px;
+        margin-top: 2px;
+        padding: 2px 8px;
+        border-radius: 20px;
+        display: inline-block;
+    }
+    .role-Customer { background:#001a33; color:#0095f6; }
+    .role-Artisan  { background:#1a0033; color:#b36bff; }
+
     .dispute-reason { font-size: 13px; color: #ddd; margin-bottom: 8px; }
-    .dispute-meta { font-size: 12px; color: #555; }
-    .btn { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
+    .dispute-meta   { font-size: 12px; color: #555; margin-bottom: 10px; }
+
+    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+        padding: 8px 16px; border-radius: 8px;
+        font-size: 13px; font-weight: bold;
+        cursor: pointer; border: none;
+        text-decoration: none; display: inline-block;
+        transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
     .btn-green { background:#00c853; color:white; }
-    .btn-red   { background:#ff4444; color:white; }
     .btn-blue  { background:#0095f6; color:white; }
-    .action-btns { display:flex; gap:6px; margin-top:10px; }
+    .btn-red   { background:#ff4444; color:white; }
+
     .empty { color:#555; font-size:14px; }
-    .success-msg { background:#002200; border:1px solid #00c853; border-radius:8px; padding:10px 14px; color:#00c853; font-size:13px; margin-bottom:16px; }
+    .success-msg {
+        background:#002200; border:1px solid #00c853;
+        border-radius:8px; padding:10px 14px;
+        color:#00c853; font-size:13px; margin-bottom:16px;
+    }
+    .error-msg {
+        background:#2a0000; border:1px solid #ff4444;
+        border-radius:8px; padding:10px 14px;
+        color:#ff6666; font-size:13px; margin-bottom:16px;
+    }
+
+    .dispute-resolution {
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        display: inline-block;
+    }
+    .resolution-Refunded { background: #2a0000; color: #ff6b6b; }
+    .resolution-Released { background: #002200; color: #00c853; }
+    .resolution-Split    { background: #22113a; color: #b88aff; }
+
 </style>
 
 @if (TempData["Success"] != null)
 {
     <div class="success-msg">✅ @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="error-msg">⚠️ @TempData["Error"]</div>
 }
 
 @if (!disputes.Any())
@@ -41,11 +126,56 @@
 
 @foreach (var d in disputes)
 {
+   var disputeUsers = ViewBag.DisputeUsers as Dictionary<int, Servixa.Models.Data.User> ?? new();
+var customer = d.Job != null && disputeUsers.ContainsKey(d.Job.CustomerId) ? disputeUsers[d.Job.CustomerId] : null;
+var artisan  = d.Job != null && disputeUsers.ContainsKey(d.Job.ArtisanId)  ? disputeUsers[d.Job.ArtisanId]  : null;
+
     <div class="dispute-card @d.Status">
         <div class="dispute-top">
             <div class="dispute-id">⚖️ Dispute #@d.Id — Job #@d.JobId</div>
             <div class="dispute-status status-@d.Status">@d.Status</div>
         </div>
+
+        <!-- Party profiles -->
+        <div class="dispute-parties">
+            @if (customer != null)
+            {
+                <a class="party-card" href="/Profile/View/@customer.Id" target="_blank">
+                    <img class="party-avatar"
+                         src="@customer.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="party-info">
+                        <div class="party-name">@customer.Name</div>
+                        <span class="party-role role-Customer">Customer</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="#555" stroke-width="2" style="flex-shrink:0;">
+                        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+                        <polyline points="15 3 21 3 21 9"/>
+                        <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                </a>
+            }
+            @if (artisan != null)
+            {
+                <a class="party-card" href="/Profile/View/@artisan.Id" target="_blank">
+                    <img class="party-avatar"
+                         src="@artisan.ProfileImageUrl"
+                         onerror="this.src='/images/default.png'" />
+                    <div class="party-info">
+                        <div class="party-name">@artisan.Name</div>
+                        <span class="party-role role-Artisan">Artisan</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="#555" stroke-width="2" style="flex-shrink:0;">
+                        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+                        <polyline points="15 3 21 3 21 9"/>
+                        <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                </a>
+            }
+        </div>
+
         <div class="dispute-reason">@d.Reason</div>
         @if (d.Job != null)
         {
@@ -53,13 +183,43 @@
                 Price: ₦@d.Job.AgreedPrice.ToString("N0") &nbsp;|&nbsp;
                 Created: @d.Job.CreatedAt.ToString("MMM dd, yyyy")
             </div>
+
+            @if (d.Status == Servixa.Models.Enums.DisputeStatus.Resolved)
+        {
+            string adminResolutionText = d.ResolutionType switch
+            {
+                Servixa.Models.Enums.ResolutionType.Refund => "💰 Refunded to customer",
+                Servixa.Models.Enums.ResolutionType.Release => "✅ Released to artisan",
+                Servixa.Models.Enums.ResolutionType.Split => "⚖️ Split 50/50",
+                _ => d.Resolution
+            };
+            string adminResolutionClass = d.ResolutionType switch
+            {
+                Servixa.Models.Enums.ResolutionType.Refund => "resolution-Refunded",
+                Servixa.Models.Enums.ResolutionType.Release => "resolution-Released",
+                Servixa.Models.Enums.ResolutionType.Split => "resolution-Split",
+                _ => ""
+            };
+            <div class="dispute-resolution @adminResolutionClass">Resolved: @adminResolutionText</div>
         }
+
+        }
+
         @if (d.Status == Servixa.Models.Enums.DisputeStatus.Open)
         {
             <div class="action-btns">
-                <a class="btn btn-green" href="/Admin/ResolveDispute/@d.Id/Refund">Refund Customer</a>
-                <a class="btn btn-blue"  href="/Admin/ResolveDispute/@d.Id/Release">Release to Artisan</a>
-                <a class="btn btn-red"   href="/Admin/ResolveDispute/@d.Id/Split">Split 50/50</a>
+                <a class="btn btn-green" href="/Admin/ResolveDispute/@d.Id/Refund"
+                   onclick="return confirm('Refund full amount to customer?')">
+                    Refund Customer
+                </a>
+                <a class="btn btn-blue" href="/Admin/ResolveDispute/@d.Id/Release"
+                   onclick="return confirm('Release full amount to artisan?')">
+                    Release to Artisan
+                </a>
+                <a class="btn btn-red" href="/Admin/ResolveDispute/@d.Id/Split"
+                   onclick="return confirm('Split payment 50/50 between both parties?')">
+                    Split 50/50
+                </a>
             </div>
         }
     </div>

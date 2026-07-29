@@ -33,6 +33,15 @@ app.MapControllerRoute(
     pattern: "{controller=Auth}/{action=Login}/{id?}");
 app.MapHub<Servixa.Hubs.ChatHub>("/chatHub");
 
+app.MapControllerRoute(
+    name: "resolveDispute",
+    pattern: "Admin/ResolveDispute/{id}/{resolution}",
+    defaults: new { controller = "Admin", action = "ResolveDispute" });
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Auth}/{action=Login}/{id?}");
+
 SeedData(app);
 
 app.Run();

@@ -1,7 +1,7 @@
 ﻿@{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = "Users";
-    var users = ViewBag.Users as List<Servixa.Models.Data.User> ?? new();
+   var users = Model as List<Servixa.Models.Data.User> ?? new();
 }
 
 <style>
@@ -33,9 +33,72 @@
     .btn-red   { background:#ff4444; color:white; }
     .btn-green { background:#00c853; color:white; }
     .btn-blue  { background:#0095f6; color:white; }
-    .action-btns { display: flex; gap: 6px; }
+    .btn-gray  { background:#262626; color:#ccc; border:1px solid #333; }
+    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .success-msg { background:#002200; border:1px solid #00c853; border-radius:8px; padding:10px 14px; color:#00c853; font-size:13px; margin-bottom:16px; }
+
+    /* Ban reason modal */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.75);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+        background: #151515;
+        border: 1px solid #262626;
+        border-radius: 14px;
+        padding: 24px;
+        width: 100%;
+        max-width: 420px;
+    }
+    .modal-title { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+    .modal-sub { font-size: 13px; color: #999; margin-bottom: 14px; }
+    .modal-textarea {
+        width: 100%;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: white;
+        font-size: 13px;
+        min-height: 90px;
+        resize: vertical;
+        outline: none;
+        box-sizing: border-box;
+        margin-bottom: 16px;
+    }
+    .modal-textarea:focus { border-color: #ff4444; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .btn-cancel { background: #262626; color: #ccc; }
 </style>
+
+@{
+    var currentSort = ViewBag.Sort as string ?? "newest";
+}
+
+<div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+    <div style="background:#111; border-radius:10px; padding:4px; display:flex; gap:4px;">
+        <a href="/Admin/Users?sort=newest"
+           style="padding:7px 16px; border-radius:8px; font-size:13px; font-weight:600;
+                  text-decoration:none; transition:background 0.15s;
+                  background:@(currentSort == "newest" ? "#0095f6" : "transparent");
+                  color:@(currentSort == "newest" ? "white" : "#aaa");">
+            Newest First
+        </a>
+        <a href="/Admin/Users?sort=oldest"
+           style="padding:7px 16px; border-radius:8px; font-size:13px; font-weight:600;
+                  text-decoration:none; transition:background 0.15s;
+                  background:@(currentSort == "oldest" ? "#0095f6" : "transparent");
+                  color:@(currentSort == "oldest" ? "white" : "#aaa");">
+            Oldest First
+        </a>
+    </div>
+</div>
 
 @if (TempData["Success"] != null)
 {
@@ -75,6 +138,7 @@
             </div>
         </div>
         <div class="action-btns">
+            <a class="btn btn-gray" href="/Admin/UserDetail/@u.Id">Admin View</a>
             <a class="btn btn-blue" href="/Profile/View/@u.Id">View</a>
             @if (u.IsBanned)
             {
@@ -82,8 +146,43 @@
             }
             else
             {
-                <a class="btn btn-red" href="/Admin/Ban/@u.Id">Ban</a>
+                <button type="button" class="btn btn-red" onclick="openBanModal(@u.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(u.Name)')">Ban</button>
             }
         </div>
     </div>
 }
+
+<!-- Ban reason modal -->
+<div class="modal-overlay" id="banModalOverlay" onclick="closeBanModalIfBg(event)">
+    <div class="modal-box">
+        <div class="modal-title">Ban <span id="banModalUserName"></span>?</div>
+        <div class="modal-sub">Give a reason. This will be included in the email sent to the user.</div>
+        <form method="post" action="/Admin/Ban" id="banForm">
+            <input type="hidden" name="id" id="banModalUserId" value="" />
+            <textarea class="modal-textarea" name="reason" id="banModalReason"
+                      placeholder="e.g. Repeated spam messages to other users"></textarea>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-cancel" onclick="closeBanModal()">Cancel</button>
+                <button type="submit" class="btn btn-red">Confirm Ban</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openBanModal(userId, userName) {
+        document.getElementById('banModalUserId').value = userId;
+        document.getElementById('banModalUserName').textContent = userName;
+        document.getElementById('banModalReason').value = '';
+        document.getElementById('banModalOverlay').classList.add('show');
+        document.getElementById('banModalReason').focus();
+    }
+
+    function closeBanModal() {
+        document.getElementById('banModalOverlay').classList.remove('show');
+    }
+
+    function closeBanModalIfBg(e) {
+        if (e.target === document.getElementById('banModalOverlay')) closeBanModal();
+    }
+</script>

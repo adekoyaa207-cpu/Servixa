@@ -3,6 +3,14 @@
     ViewData["Title"] = "Home";
     var myId = (int)(ViewBag.CurrentUserId ?? 0);
     var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+string? currentUserAvatar = null;
+    if (myId > 0)
+    {
+        var db = ViewContext.HttpContext.RequestServices
+            .GetService(typeof(Servixa.Models.Data.AppDbContext))
+            as Servixa.Models.Data.AppDbContext;
+        currentUserAvatar = db?.Users.Find(myId)?.ProfileImageUrl;
+    }
    Func<string, string> renderCaption = (caption) => 
 {
     if (string.IsNullOrEmpty(caption)) return "";
@@ -441,6 +449,62 @@ Func<string, string> renderCommentText = (text) =>
     padding-left: 42px;
     margin-top: 4px;
 }
+
+.comment-user-avatar {
+        display: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #333;
+        flex-shrink: 0;
+    }
+
+    .send-comment-btn {
+        display: none;
+    }
+
+    .quick-reaction-row {
+        display: none;
+        gap: 10px;
+        padding: 0 2px 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        justify-content: center;
+    }
+        .quick-reaction-row::-webkit-scrollbar { display: none; }
+        .quick-reaction-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            flex-shrink: 0;
+            transition: transform 0.15s ease;
+        }
+        .quick-reaction-btn:active { transform: scale(1.3); }
+
+       .caption-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+.caption-text.expanded {
+    -webkit-line-clamp: unset;
+    display: block;
+}
+.caption-more-btn {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 0 0;
+    display: inline;
+}
 </style>
 
 @if (Model != null && Model.Any())
@@ -524,12 +588,22 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
 }
                     </button>
 
-                    <button class="action-btn" onclick="openComments(@post.Id)" title="Comment">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                        </svg>
-                        <span class="comment-count" id="comment-count-@post.Id">@commentCount</span>
-                    </button>
+                   @if (!post.CommentsDisabled)
+{
+    <button class="action-btn" onclick="openComments(@post.Id)" title="Comment">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span class="comment-count" id="comment-count-@post.Id">@commentCount</span>
+    </button>
+}
+
+                    <button class="action-btn" onclick="openShareModal(@post.Id)" title="Share">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+</button>
 
                     <button class="book-btn-inline"
                             onclick="window.location.href='/Profile/View/@post.UserId'">
@@ -558,10 +632,31 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
                 </div>
             </div>
 
-            <div class="caption">
-             <span style="font-weight:600; color:white; margin-right:6px;">@post.User?.Name</span>@Html.Raw(renderCaption(post.Caption))
-            </div>
+         <div class="caption">
+    <span class="caption-text" id="caption-text-@post.Id">
+        <span style="font-weight:600; color:white; margin-right:6px;">@post.User?.Name</span>@Html.Raw(renderCaption(post.Caption))
+    </span>
+    @if (!string.IsNullOrEmpty(post.Caption) && post.Caption.Length > 80)
+    {
+        <button class="caption-more-btn" onclick="toggleCaption(@post.Id, this)">more</button>
+    }
+    @if (post.PostTags != null && post.PostTags.Any())
+    {
+        var taggedList = post.PostTags.ToList();
+        <div style="color:#888; margin-top:2px;">
+            with
+            @for (int i = 0; i < taggedList.Count; i++)
+            {
+                <a href="/Profile/View/@taggedList[i].UserId" style="color:#0095f6; font-weight:600; text-decoration:none;">@taggedList[i].User?.Username</a>@(i < taggedList.Count - 1 ? ", " : "")
+            }
         </div>
+    }
+</div>
+
+        </div>
+
+
+       
 
        <!-- COMMENT MODAL -->
 <div class="comment-overlay" id="overlay-@post.Id">
@@ -569,10 +664,11 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
        <div class="comment-image-side">
     @if (!string.IsNullOrEmpty(post.VideoUrl))
     {
-        <video id="modal-video-@post.Id"
-               src="@post.VideoUrl"
-               style="width:100%;height:100%;object-fit:contain;background:#000;"
-               loop playsinline muted></video>
+       <video id="modal-video-@post.Id"
+       src="@post.VideoUrl"
+       preload="auto"
+       style="width:100%;height:100%;object-fit:contain;background:#000;"
+       loop playsinline muted></video>
     }
     else
     {
@@ -589,7 +685,7 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
 </div>
 
             <div class="comments-list" id="comments-list-@post.Id">
-                @foreach (var comment in post.Comments.Where(c => c.ParentCommentId == null).OrderBy(c => c.Id))
+                @foreach (var comment in post.Comments.Where(c => c.ParentCommentId == null).OrderByDescending(c => c.Id))
                 {
                     var minutesOld = (DateTime.Now - comment.CreatedAt).TotalMinutes;
                     var canEdit = comment.UserId == myId && minutesOld <= 15;
@@ -643,18 +739,26 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
                         </div>
                     </div>
 
-                   <!-- Replies -->
+                 <!-- Replies -->
 @if (comment.Replies.Any())
 {
+    var first5 = comment.Replies.OrderBy(r => r.Id).Take(5).ToList();
+    var extraReplies = comment.Replies.OrderBy(r => r.Id).Skip(5).ToList();
+    var totalReplies = comment.Replies.Count();
+
     <div style="padding-left:42px;">
-        <button class="replies-toggle" onclick="toggleReplies(@comment.Id, this)">
+        <button class="replies-toggle" id="replies-toggle-@comment.Id"
+                onclick="toggleReplies(@comment.Id, this)"
+                data-total="@totalReplies">
             <span class="replies-toggle-line"></span>
-            View all @comment.Replies.Count() @(comment.Replies.Count() == 1 ? "reply" : "replies")
+            View @totalReplies @(totalReplies == 1 ? "reply" : "replies")
         </button>
     </div>
 }
+
 <div class="replies-list" id="replies-@comment.Id" style="display:none;">
-    @foreach (var reply in comment.Replies.OrderBy(r => r.Id))
+
+   @foreach (var reply in comment.Replies.OrderByDescending(r => r.Id).Take(5))
     {
         var replyLiked = reply.Likes.Any(l => l.UserId == myId);
         var replyLikeCount = reply.Likes.Count;
@@ -708,6 +812,80 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
             </div>
         </div>
     }
+
+    @* Extra replies beyond first 5 — hidden until "View more" clicked *@
+    @if (comment.Replies.Count() > 5)
+    {
+       var extraReplies = comment.Replies.OrderByDescending(r => r.Id).Skip(5).ToList();
+
+        <div id="extra-replies-@comment.Id" style="display:none;">
+            @foreach (var reply in extraReplies)
+            {
+                var replyLiked = reply.Likes.Any(l => l.UserId == myId);
+                var replyLikeCount = reply.Likes.Count;
+                var replyMinutesOld = (DateTime.Now - reply.CreatedAt).TotalMinutes;
+                var canEditReply = reply.UserId == myId && replyMinutesOld <= 15;
+
+                <div class="comment-item" id="comment-@reply.Id">
+                    <a href="/Profile/View/@reply.UserId">
+                        <img src="@reply.User?.ProfileImageUrl"
+                             onerror="this.src='/images/default.png'"
+                             style="width:26px;height:26px;" />
+                    </a>
+                    <div class="comment-body" style="flex:1;">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                            <div style="flex:1;">
+                                <a href="/Profile/View/@reply.UserId">@reply.User?.Username</a>
+                                <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
+                                <div class="edited-label" id="edited-label-@reply.Id"
+                                     style="display:@(reply.IsEdited ? "block" : "none");">Edited</div>
+                            </div>
+                            <button class="comment-like-btn @(replyLiked ? "liked" : "")"
+                                    id="clike-btn-@reply.Id"
+                                    onclick="toggleCommentLike(@reply.Id, this)">
+                                <svg width="14" height="14" viewBox="0 0 24 24"
+                                     fill="@(replyLiked ? "#ed4956" : "none")"
+                                     stroke="@(replyLiked ? "#ed4956" : "currentColor")" stroke-width="2">
+                                    <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
+                                </svg>
+                                <span id="clike-count-@reply.Id">@(replyLikeCount > 0 ? replyLikeCount.ToString() : "")</span>
+                            </button>
+                        </div>
+                        <div class="comment-actions-row">
+                            <span class="comment-time">@timeAgo(reply.CreatedAt)</span>
+                            @if (canEditReply)
+                            {
+                                <button id="edit-btn-@reply.Id"
+                                        data-created="@reply.CreatedAt.ToString("o")"
+                                        data-content="@reply.Content.Replace("\"", "&quot;")"
+                                        onclick="startEdit(@reply.Id, this.getAttribute('data-content'))">Edit</button>
+                            }
+                            <button onclick="replyToReply(@comment.Id, '@reply.User?.Username')">Reply</button>
+                        </div>
+                        <div id="edit-form-@reply.Id" style="display:none;">
+                            <input class="edit-comment-input" id="edit-input-@reply.Id"
+                                   value="@reply.Content.Replace("\"", "&quot;")" />
+                            <div style="display:flex;gap:8px;margin-top:4px;">
+                                <button onclick="submitEdit(@reply.Id)" style="background:none;border:none;color:#0095f6;cursor:pointer;font-size:12px;">Save</button>
+                                <button onclick="cancelEdit(@reply.Id)" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div id="load-more-@comment.Id" style="padding-left:42px;margin-top:4px;">
+            <button class="replies-toggle"
+                    onclick="loadMoreReplies(@comment.Id, this)"
+                    data-shown="5"
+                    data-total="@comment.Replies.Count()">
+                <span class="replies-toggle-line"></span>
+                View @(comment.Replies.Count() - 5) more @(comment.Replies.Count() - 5 == 1 ? "reply" : "replies")
+            </button>
+        </div>
+    }
+
 </div>
 
                     <!-- Reply input -->
@@ -722,7 +900,17 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
                 }
             </div>
 
-            <div class="comment-input-area">
+          <div class="comment-input-area">
+    <div class="quick-reaction-row" id="quick-reactions-@post.Id">
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'❤️')">❤️</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'🙌')">🙌</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'🔥')">🔥</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'👏')">👏</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'😢')">😢</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'😍')">😍</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'😯')">😯</button>
+        <button class="quick-reaction-btn" onclick="addQuickReaction(@post.Id,'😂')">😂</button>
+    </div>
     <div class="comment-input-row" style="position:relative;">
         <button class="emoji-trigger-btn"
                 onclick="openEmojiPicker(this, 'comment-input-@post.Id')"
@@ -734,12 +922,23 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
     <circle cx="15" cy="9" r="1" fill="currentColor"/>
 </svg>
         </button>
+        <img src="@(currentUserAvatar ?? "/images/default.png")"
+             onerror="this.src='/images/default.png'"
+             class="comment-user-avatar"
+             alt="You" />
         <input type="text"
                id="comment-input-@post.Id"
                placeholder="Add a comment..."
                style="direction:ltr !important;"
+               oninput="toggleSendBtn(@post.Id)"
                onkeydown="if(event.key==='Enter'){ postComment(@post.Id); }" />
-        <button onclick="postComment(@post.Id)">Post</button>
+        <button class="post-text-btn" onclick="postComment(@post.Id)">Post</button>
+        <button class="send-comment-btn" id="send-btn-@post.Id" onclick="postComment(@post.Id)" title="Send" aria-label="Send comment">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="6 11 12 5 18 11"></polyline>
+            </svg>
+        </button>
     </div>
 </div>
         </div>
@@ -763,6 +962,11 @@ else
     }
 }
 <script>
+    function toggleCaption(id, btn) {
+    const el = document.getElementById('caption-text-' + id);
+    const expanded = el.classList.toggle('expanded');
+    btn.textContent = expanded ? 'less' : 'more';
+}
   function toggleLike(postId, btn) {
     fetch('/Post/Like', {
         method: 'POST',
@@ -792,15 +996,28 @@ else
     });
 }
 
-function toggleReplies(commentId, btn) {
-    const list = document.getElementById('replies-' + commentId);
-    const isHidden = list.style.display === 'none';
-    list.style.display = isHidden ? 'block' : 'none';
-    const count = list.querySelectorAll('.comment-item').length;
+function loadMoreReplies(commentId, btn) {
     const line = '<span class="replies-toggle-line"></span>';
-    btn.innerHTML = isHidden
-        ? line + ' Hide replies'
-        : line + ' View all ' + count + ' ' + (count === 1 ? 'reply' : 'replies');
+    const extra = document.getElementById('extra-replies-' + commentId);
+    const list  = document.getElementById('replies-' + commentId);
+    const wrap  = document.getElementById('load-more-' + commentId);
+    if (!extra) return;
+
+    // Get only items still inside the hidden container
+    const remaining = Array.from(extra.querySelectorAll(':scope > .comment-item'));
+    const nextBatch = remaining.slice(0, 5);
+
+    // Move next 5 into visible list before the load-more button
+    nextBatch.forEach(item => list.insertBefore(item, wrap));
+
+    const stillLeft = remaining.length - nextBatch.length;
+
+    if (stillLeft <= 0) {
+        wrap.remove();
+    } else {
+        const total = parseInt(btn.getAttribute('data-total') || '0');
+        btn.innerHTML = line + ' View ' + stillLeft + ' more ' + (stillLeft === 1 ? 'reply' : 'replies');
+    }
 }
 function handleDoubleTapLike(postId, wrapEl) {
     const btn = document.getElementById('like-btn-' + postId);
@@ -814,6 +1031,14 @@ function handleDoubleTapLike(postId, wrapEl) {
         toggleLike(postId, btn);
     }
 }
+
+function addQuickReaction(postId, emoji) {
+        const input = document.getElementById('comment-input-' + postId);
+        if (!input) return;
+        input.value += emoji;
+        input.focus();
+        toggleSendBtn(postId);
+    }
 
 function showBurstHeart(wrapEl) {
     const heart = document.createElement('div');
@@ -871,22 +1096,27 @@ function showBurstHeart(wrapEl) {
     });
 }
 
-    function toggleReplyForm(commentId) {
-        const form = document.getElementById('reply-form-' + commentId);
-        form.style.display = form.style.display === 'none' ? 'block' : 'none';
-        if (form.style.display === 'block')
-            document.getElementById('reply-input-' + commentId).focus();
+   function toggleReplyForm(commentId) {
+    const form = document.getElementById('reply-form-' + commentId);
+    const isHidden = form.style.display === 'none' || form.style.display === '';
+    form.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) {
+        const input = document.getElementById('reply-input-' + commentId);
+        if (input) input.focus();
     }
+}
 
     function cancelReply(commentId) {
         document.getElementById('reply-form-' + commentId).style.display = 'none';
         document.getElementById('reply-input-' + commentId).value = '';
     }
 
-   function submitReply(postId, parentCommentId) {
+  function submitReply(postId, parentCommentId) {
     const input = document.getElementById('reply-input-' + parentCommentId);
     const content = input.value.trim();
     if (!content) return;
+    if (input.dataset.posting === 'true') return;
+    input.dataset.posting = 'true';
 
     fetch('/Post/Comment', {
         method: 'POST',
@@ -895,6 +1125,9 @@ function showBurstHeart(wrapEl) {
     })
     .then(res => res.json())
     .then(data => {
+        input.dataset.posting = 'false';
+        input.value = '';
+
         const repliesList = document.getElementById('replies-' + parentCommentId);
         const div = document.createElement('div');
         div.className = 'comment-item';
@@ -912,8 +1145,7 @@ function showBurstHeart(wrapEl) {
                         <p id="comment-text-${data.id}">${linkifyMentions(data.content)}</p>
                         <span class="edited-label" id="edited-label-${data.id}" style="display:none;">Edited</span>
                     </div>
-                    <button class="comment-like-btn" id="clike-btn-${data.id}"
-                            onclick="toggleCommentLike(${data.id}, this)">
+                    <button class="comment-like-btn" id="clike-btn-${data.id}" onclick="toggleCommentLike(${data.id}, this)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z" />
                         </svg>
@@ -922,8 +1154,7 @@ function showBurstHeart(wrapEl) {
                 </div>
                 <div class="comment-actions-row">
                     <span class="comment-time">just now</span>
-                    <button id="edit-btn-${data.id}"
-                            data-created="${data.createdAt}"
+                    <button id="edit-btn-${data.id}" data-created="${data.createdAt}"
                             data-content="${escAttr(data.content)}"
                             onclick="startEdit(${data.id}, this.getAttribute('data-content'))">Edit</button>
                     <button onclick="replyToReply(${parentCommentId}, '${escAttr(data.userHandle)}')">Reply</button>
@@ -937,59 +1168,115 @@ function showBurstHeart(wrapEl) {
                 </div>
             </div>`;
 
-        repliesList.appendChild(div);
-        repliesList.style.display = 'block';
-        input.value = '';
+        // ── Insert at TOP of replies list ──
+        const firstReply = repliesList.querySelector('.comment-item');
+        if (firstReply) {
+            repliesList.insertBefore(div, firstReply);
+        } else {
+            repliesList.prepend(div);
+        }
+
+        
+
+        // ── Hide reply form ──
         document.getElementById('reply-form-' + parentCommentId).style.display = 'none';
+
         scheduleEditExpiry(data.id, data.createdAt);
 
-        // Update or create the toggle button
-        const line = '<span class="replies-toggle-line"></span>';
-        const existingToggle = document.querySelector(
-            'button.replies-toggle[onclick="toggleReplies(' + parentCommentId + ', this)"]'
-        );
-        if (existingToggle) {
-            existingToggle.innerHTML = line + ' Hide replies';
-        } else {
-            const toggleWrap = document.createElement('div');
-            toggleWrap.style.cssText = 'padding-left:42px;';
-            toggleWrap.innerHTML = '<button class="replies-toggle" onclick="toggleReplies(' + parentCommentId + ', this)">' + line + ' Hide replies</button>';
-            repliesList.parentNode.insertBefore(toggleWrap, repliesList);
-        }
+        // Update post comment count
+document.querySelectorAll('[id^="comment-count-' + postId + '"]').forEach(el => {
+    el.textContent = data.totalCommentCount !== undefined
+        ? data.totalCommentCount
+        : parseInt(el.textContent || '0') + 1;
+});
+
+        // ── Update toggle button count immediately (Bug 2 fix) ──
+        const toggleBtn = document.getElementById('replies-toggle-' + parentCommentId);
+if (toggleBtn) {
+    const oldTotal = parseInt(toggleBtn.getAttribute('data-total') || '0');
+    const newTotal = oldTotal + 1;
+    toggleBtn.setAttribute('data-total', newTotal);
+    const line = '<span class="replies-toggle-line"></span>';
+    const isOpen = repliesList.style.display === 'block';
+    toggleBtn.innerHTML = isOpen
+        ? line + ' Hide replies'
+        : line + ' View ' + newTotal + ' ' + (newTotal === 1 ? 'reply' : 'replies');
+} else {
+    // No toggle button yet — create one
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'padding-left:42px;';
+    wrap.innerHTML = `<button class="replies-toggle" id="replies-toggle-${parentCommentId}"
+        onclick="toggleReplies(${parentCommentId}, this)"
+        data-total="1">
+        <span class="replies-toggle-line"></span> View 1 reply
+    </button>`;
+    repliesList.parentNode.insertBefore(wrap, repliesList);
+}
     })
-    .catch(() => alert('Could not post reply.'));
+    .catch(() => {
+        input.dataset.posting = 'false';
+        alert('Could not post reply.');
+    });
 }
 
-  function openComments(postId) {
+ function openComments(postId) {
     document.getElementById('overlay-' + postId).classList.add('active');
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('comment-open'); // ← ADD THIS
+    sessionStorage.setItem('homeOpenModal', postId);
 
-    // Pause the feed video for this post
     const feedVideo = document.getElementById('feed-video-' + postId);
     if (feedVideo) feedVideo.pause();
 
-    // Play modal video if it exists
-    const modalVideo = document.getElementById('modal-video-' + postId);
+ const modalVideo = document.getElementById('modal-video-' + postId);
     if (modalVideo) {
-        modalVideo.muted = feedGlobalMuted;
-        modalVideo.play().catch(() => { modalVideo.muted = true; modalVideo.play(); });
+        // On mobile, .comment-image-side (which holds this video) is hidden
+        // via CSS — display:none doesn't stop playback, so we must not
+        // autoplay it there or it plays audio invisibly. Only autoplay on
+        // the desktop layout where it's actually shown.
+        const isMobileLayout = window.matchMedia('(max-width: 768px)').matches;
+
+        if (isMobileLayout) {
+            modalVideo.pause();
+            modalVideo.currentTime = 0;
+        } else {
+            modalVideo.muted = feedGlobalMuted;
+
+            const tryPlayModalVideo = () => {
+                modalVideo.currentTime = 0;
+                modalVideo.play().catch(() => {
+                    modalVideo.muted = true;
+                    modalVideo.play().catch(() => {});
+                });
+            };
+
+            modalVideo.load();
+            if (modalVideo.readyState >= 2) {
+                tryPlayModalVideo();
+            } else {
+                modalVideo.addEventListener('loadeddata', tryPlayModalVideo, { once: true });
+            }
+        }
     }
 }
 
 function closeComments(postId) {
     document.getElementById('overlay-' + postId).classList.remove('active');
     document.body.style.overflow = '';
+     document.body.classList.remove('comment-open'); // ← ADD THIS
+    sessionStorage.removeItem('homeOpenModal');
 
-    // Stop modal video
     const modalVideo = document.getElementById('modal-video-' + postId);
     if (modalVideo) { modalVideo.pause(); modalVideo.currentTime = 0; }
 
-    // Resume feed video if it's still in view
     const feedVideo = document.getElementById('feed-video-' + postId);
     if (feedVideo) {
         const rect = feedVideo.getBoundingClientRect();
         const inView = rect.top < window.innerHeight && rect.bottom > 0;
-        if (inView) feedVideo.play().catch(() => {});
+        if (inView) {
+            feedVideo.muted = feedGlobalMuted;
+            feedVideo.play().catch(() => {});
+        }
     }
 }
 
@@ -1015,6 +1302,7 @@ function closeComments(postId) {
         })
         .then(data => {
             input.value = '';
+            toggleSendBtn(postId);
             const list = document.getElementById('comments-list-' + postId);
             const div = document.createElement('div');
             div.className = 'comment-item';
@@ -1073,10 +1361,10 @@ function closeComments(postId) {
                     <button onclick="submitReply(${postId}, ${data.id})" style="color:#0095f6;font-weight:bold;">Reply</button>
                 </div>`;
 
-            list.appendChild(div);
-            list.appendChild(replyList);
-            list.appendChild(replyForm);
-            list.scrollTop = list.scrollHeight;
+           list.insertBefore(replyForm, list.firstChild);
+        list.insertBefore(replyList, list.firstChild);
+        list.insertBefore(div, list.firstChild);
+        list.scrollTop = 0;
 
             
 
@@ -1119,7 +1407,7 @@ if (countEl && data.totalCommentCount !== undefined) {
         .then(data => {
             if (!data.success) { alert(data.message || 'Edit failed.'); cancelEdit(commentId); return; }
             const textEl = document.getElementById('comment-text-' + commentId);
-            textEl.textContent = data.content;
+           textEl.innerHTML = linkifyMentions(data.content);
             textEl.style.display = 'block';
             const editBtn = document.getElementById('edit-btn-' + commentId);
             if (editBtn) editBtn.setAttribute('data-content', data.content);
@@ -1150,14 +1438,20 @@ if (countEl && data.totalCommentCount !== undefined) {
         });
     });
 
-    document.querySelectorAll('.comment-overlay').forEach(overlay => {
-        overlay.addEventListener('click', function (e) {
-            if (e.target === this) {
-                this.classList.remove('active');
-                document.body.style.overflow = '';
-            }
-        });
+   document.querySelectorAll('.comment-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+            document.body.classList.remove('comment-open'); // ← ADD THIS
+            const postId = this.id.replace('overlay-', '');
+            this.classList.remove('active');
+            document.body.style.overflow = '';
+            const modalVideo = document.getElementById('modal-video-' + postId);
+            if (modalVideo) { modalVideo.pause(); modalVideo.currentTime = 0; }
+            const feedVideo = document.getElementById('feed-video-' + postId);
+            if (feedVideo) feedVideo.play().catch(() => {});
+        }
     });
+});
 
     function escHtml(str) {
         return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1217,20 +1511,35 @@ document.querySelectorAll('.feed-video').forEach(v => feedVideoObserver.observe(
                 sessionStorage.removeItem(SCROLL_KEY);
             }
 
-            if (savedModal) {
-                sessionStorage.removeItem(MODAL_KEY);
-                const postId = parseInt(savedModal);
-                const overlay = document.getElementById('overlay-' + postId);
-                if (overlay) {
-                    overlay.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                    // Scroll comments list to bottom
-                    const commentsList = document.getElementById('comments-list-' + postId);
-                    if (commentsList) commentsList.scrollTop = commentsList.scrollHeight;
+           if (savedModal) {
+            sessionStorage.removeItem(MODAL_KEY);
+            const pid = parseInt(savedModal);
+            const overlay = document.getElementById('overlay-' + pid);
+            if (overlay) {
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+
+                const commentsList = document.getElementById('comments-list-' + pid);
+                if (commentsList) commentsList.scrollTop = 0;
+
+                // Pause feed video
+                const feedVideo = document.getElementById('feed-video-' + pid);
+                if (feedVideo) feedVideo.pause();
+
+                // Restart modal video cleanly
+                const modalVideo = document.getElementById('modal-video-' + pid);
+                if (modalVideo) {
+                    modalVideo.currentTime = 0;
+                    modalVideo.muted = feedGlobalMuted;
+                    modalVideo.play().catch(() => {
+                        modalVideo.muted = true;
+                        modalVideo.play().catch(() => {});
+                    });
                 }
             }
-        }, 120);
-    }
+        }
+    }, 120);
+}
 
     // ── SAVE before navigating to a profile ──
     document.addEventListener('click', function(e) {
@@ -1304,6 +1613,273 @@ function setMuteIcon(iconEl, muted) {
 function saveVolumeState(video) {
     sessionStorage.setItem('videoMuted', video.muted);
 }
+
+// ── SHARE MODAL ──
+var _sharePostId = null;
+var _allShareConvs = [];
+var _selectedShareUserIds = new Set();
+
+function openShareModal(postId) {
+    _sharePostId = postId;
+    _selectedShareUserIds.clear();
+    const modal = document.getElementById('shareModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    document.getElementById('shareSearchInput').value = '';
+    updateShareSendBar();
+
+    fetch('/Message/GetConversations')
+        .then(r => r.json())
+        .then(convs => {
+            _allShareConvs = convs;
+            renderShareConvs(convs);
+        })
+        .catch(() => renderShareConvs([]));
+}
+
+function renderShareConvs(convs) {
+    const list = document.getElementById('shareConvList');
+    if (!convs.length) {
+        list.style.display = 'block';
+        list.innerHTML = '<div style="color:#555;font-size:13px;padding:8px 0;grid-column:1/-1;">No conversations yet</div>';
+        return;
+    }
+    list.style.display = 'grid';
+    list.innerHTML = convs.map(c => {
+        const isSelected = _selectedShareUserIds.has(c.otherUserId);
+        return `
+        <div onclick="toggleShareSelection(${c.otherUserId})"
+             data-user-id="${c.otherUserId}"
+             class="share-user-cell${isSelected ? ' selected' : ''}"
+             style="display:flex;flex-direction:column;align-items:center;gap:8px;
+                    cursor:pointer;padding:8px;border-radius:12px;transition:background 0.15s;position:relative;">
+            <div style="position:relative;">
+                <img src="${c.otherUserAvatar || '/images/default.png'}"
+                     onerror="this.src='/images/default.png'"
+                     style="width:56px;height:56px;border-radius:50%;object-fit:cover;
+                            border:2px solid ${isSelected ? '#0095f6' : '#333'};" />
+                <div class="share-check-badge" style="display:${isSelected ? 'flex' : 'none'};
+                            position:absolute;bottom:0;right:0;width:20px;height:20px;
+                            background:#0095f6;border-radius:50%;align-items:center;justify-content:center;
+                            border:2px solid #1e1e1e;">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+            </div>
+            <span style="font-size:12px;color:#ccc;text-align:center;
+                         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                         width:100%;max-width:70px;">${c.otherUserName}</span>
+        </div>`;
+    }).join('');
+}
+
+function toggleShareSelection(userId) {
+    if (_selectedShareUserIds.has(userId)) {
+        _selectedShareUserIds.delete(userId);
+    } else {
+        _selectedShareUserIds.add(userId);
+    }
+    renderShareConvs(_allShareConvs.length ? filteredShareList() : []);
+    updateShareSendBar();
+}
+
+function filteredShareList() {
+    const q = document.getElementById('shareSearchInput').value.toLowerCase();
+    if (!q) return _allShareConvs;
+    return _allShareConvs.filter(c => c.otherUserName.toLowerCase().includes(q));
+}
+
+function filterShareConvs(q) {
+    renderShareConvs(filteredShareList());
+}
+
+function updateShareSendBar() {
+    const bar = document.getElementById('shareSendBar');
+    const btn = document.getElementById('shareSendBtn');
+    const count = _selectedShareUserIds.size;
+    if (count > 0) {
+        bar.style.display = 'block';
+        btn.textContent = 'Send to ' + count + (count === 1 ? ' person' : ' people');
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function sendShareToSelected() {
+    if (!_sharePostId || _selectedShareUserIds.size === 0) return;
+
+    const ids = Array.from(_selectedShareUserIds);
+    const btn = document.getElementById('shareSendBtn');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    Promise.all(ids.map(userId =>
+        fetch('/Message/SharePost', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + _sharePostId + '&receiverId=' + userId
+        }).then(r => r.json())
+    ))
+    .then(results => {
+        const failed = results.filter(r => r && r.error);
+        closeShareModal();
+        if (failed.length) {
+            showShareToast(failed.length === results.length ? 'Could not send.' : 'Sent to some, but not all recipients.');
+        } else {
+            showShareToast('Sent!');
+        }
+    })
+    .catch(() => {
+        showShareToast('Could not send.');
+        btn.disabled = false;
+    });
+}
+
+function copyPostLink() {
+    const url = window.location.origin + '/Post/Detail/' + _sharePostId;
+    navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copyLinkBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00c853" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+        btn.style.color = '#00c853';
+        setTimeout(() => { btn.innerHTML = orig; btn.style.color = 'white'; }, 2000);
+    });
+}
+
+function closeShareModal() {
+    document.getElementById('shareModal').style.display = 'none';
+    document.body.style.overflow = '';
+    _sharePostId = null;
+    _selectedShareUserIds.clear();
+}
+
+function showShareToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:10px 20px;border-radius:20px;font-size:13px;z-index:99999;';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2000);
+}
+
+function toggleReplies(commentId, btn) {
+    const list = document.getElementById('replies-' + commentId);
+    const line = '<span class="replies-toggle-line"></span>';
+    const total = parseInt(btn.getAttribute('data-total') || '0');
+
+    if (list.style.display === 'none' || list.style.display === '') {
+        list.style.display = 'block';
+        btn.innerHTML = line + ' Hide replies';
+    } else {
+        list.style.display = 'none';
+        btn.innerHTML = line + ' View ' + total + ' ' + (total === 1 ? 'reply' : 'replies');
+    }
+}
+
+function loadMoreReplies(commentId, btn) {
+    const line = '<span class="replies-toggle-line"></span>';
+    const extra = document.getElementById('extra-replies-' + commentId);
+    const list  = document.getElementById('replies-' + commentId);
+    const wrap  = document.getElementById('load-more-' + commentId);
+    if (!extra) return;
+
+    const allExtra = Array.from(extra.querySelectorAll('.comment-item'));
+    const shown    = parseInt(btn.getAttribute('data-shown') || '5');
+    const nextBatch = allExtra.slice(shown - 5, shown);   // next 5
+
+    // Move next 5 from hidden container into visible list, before the load-more button
+    nextBatch.forEach(item => {
+        list.insertBefore(item, wrap);
+    });
+
+    const newShown = shown + 5;
+    const total    = parseInt(btn.getAttribute('data-total') || '0');
+    const stillHidden = total - newShown;
+
+    if (stillHidden <= 0) {
+        wrap.remove();   // no more to show
+    } else {
+        btn.setAttribute('data-shown', newShown);
+        btn.innerHTML = line + ' View ' + stillHidden + ' more ' + (stillHidden === 1 ? 'reply' : 'replies');
+    }
+}
+
+function toggleSendBtn(postId) {
+    const input = document.getElementById('comment-input-' + postId);
+    const btn = document.getElementById('send-btn-' + postId);
+    if (!input || !btn) return;
+    btn.classList.toggle('active', input.value.trim().length > 0);
+}
+document.getElementById('shareModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeShareModal();
+});
 </script>
+
+<!-- SHARE MODAL — IG style -->
+<div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#1e1e1e;border-radius:20px;width:100%;max-width:520px;max-height:80vh;
+                display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,0.7);">
+
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    padding:18px 20px 14px;border-bottom:1px solid #2a2a2a;flex-shrink:0;">
+            <span style="font-size:16px;font-weight:700;">Share</span>
+            <button onclick="closeShareModal()"
+                    style="background:none;border:none;color:white;font-size:22px;cursor:pointer;
+                           width:32px;height:32px;border-radius:50%;display:flex;align-items:center;
+                           justify-content:center;transition:background 0.15s;"
+                    onmouseover="this.style.background='#333'"
+                    onmouseout="this.style.background='none'">✕</button>
+        </div>
+
+        <!-- Search -->
+        <div style="padding:12px 20px 4px;flex-shrink:0;">
+            <div style="background:#2a2a2a;border-radius:12px;padding:10px 14px;
+                        display:flex;align-items:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="shareSearchInput" placeholder="Search..."
+                       oninput="filterShareConvs(this.value)"
+                       style="background:none;border:none;color:white;font-size:14px;
+                              outline:none;width:100%;" />
+            </div>
+        </div>
+
+        <!-- People grid — scrollable -->
+        <div id="shareConvList"
+             style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+                    padding:16px 20px;overflow-y:auto;max-height:320px;"></div>
+
+        <!-- Send button — only visible once someone is selected -->
+        <div id="shareSendBar" style="display:none;padding:8px 20px 0;flex-shrink:0;">
+            <button id="shareSendBtn" onclick="sendShareToSelected()"
+                    style="width:100%;background:#0095f6;border:none;color:white;
+                           border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;
+                           transition:background 0.15s;"
+                    onmouseover="this.style.background='#1877f2'"
+                    onmouseout="this.style.background='#0095f6'">
+                Send
+            </button>
+        </div>
+
+        <!-- Copy link -->
+        <div style="padding:12px 20px 20px;border-top:1px solid #2a2a2a;flex-shrink:0;margin-top:8px;">
+            <button onclick="copyPostLink()" id="copyLinkBtn"
+                    style="width:100%;background:#2a2a2a;border:none;color:white;
+                           border-radius:12px;padding:13px;font-size:14px;cursor:pointer;
+                           display:flex;align-items:center;justify-content:center;gap:10px;
+                           transition:background 0.15s;"
+                    onmouseover="this.style.background='#333'"
+                    onmouseout="this.style.background='#2a2a2a'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+                </svg>
+                Copy link
+            </button>
+        </div>
+    </div>
+</div>
 @await Html.PartialAsync("_MyArtisansWidget")
 <script src="/js/myArtisansWidget.js"></script>

@@ -9,6 +9,7 @@ namespace Servixa.Models.Data
         public DisputeStatus Status { get; set; }
         public ResolutionType? ResolutionType { get; set; }
         public Job? Job { get; set; }
+        public string Resolution { get; set; } = string.Empty;
 
     }
 }

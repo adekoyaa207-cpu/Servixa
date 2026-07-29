@@ -1,7 +1,7 @@
 ﻿@{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = "Transactions";
-    var transactions = ViewBag.Transactions as List<Servixa.Models.Data.Transaction> ?? new();
+  var transactions = Model as List<Servixa.Models.Data.Transaction> ?? new();
 }
 
 <style>
@@ -30,6 +30,29 @@
     .type-Withdrawal{ background:#2a0000; color:#ff4444; }
     .empty { color:#555; font-size:14px; }
 </style>
+
+@{
+    var currentSort = ViewBag.Sort as string ?? "newest";
+}
+
+<div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+    <div style="background:#111; border-radius:10px; padding:4px; display:flex; gap:4px;">
+        <a href="/Admin/Transactions?sort=newest"
+           style="padding:7px 16px; border-radius:8px; font-size:13px; font-weight:600;
+                  text-decoration:none; transition:background 0.15s;
+                  background:@(currentSort == "newest" ? "#0095f6" : "transparent");
+                  color:@(currentSort == "newest" ? "white" : "#aaa");">
+            Newest First
+        </a>
+        <a href="/Admin/Transactions?sort=oldest"
+           style="padding:7px 16px; border-radius:8px; font-size:13px; font-weight:600;
+                  text-decoration:none; transition:background 0.15s;
+                  background:@(currentSort == "oldest" ? "#0095f6" : "transparent");
+                  color:@(currentSort == "oldest" ? "white" : "#aaa");">
+            Oldest First
+        </a>
+    </div>
+</div>
 
 @if (!transactions.Any())
 {

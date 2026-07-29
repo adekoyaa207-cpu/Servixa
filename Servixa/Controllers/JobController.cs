@@ -28,6 +28,12 @@ namespace Servixa.Controllers
                 ? _context.Jobs.Where(j => j.ArtisanId == userId).ToList()
                 : _context.Jobs.Where(j => j.CustomerId == userId).ToList();
 
+            // In JobController.cs History action, add this to ViewBag
+            var disputes = _context.Disputes
+                .Where(d => jobs.Select(j => j.Id).Contains(d.JobId))
+                .ToDictionary(d => d.JobId);
+            ViewBag.Disputes = disputes;
+
             foreach (var job in jobs)
             {
                 job.Customer = _context.Users.Find(job.CustomerId);
@@ -40,6 +46,14 @@ namespace Servixa.Controllers
                 .Select(c => c.ArtisanId)
                 .ToList();
 
+            var disputeMap = _context.Disputes
+    .Where(d => jobs.Select(j => j.Id).Contains(d.JobId))
+    .ToDictionary(d => d.JobId);
+            ViewBag.DisputeMap = disputeMap;
+
+            ViewBag.CurrentUserRole = HttpContext.Session.GetString("UserRole");
+
+           
             return View(jobs.OrderByDescending(j => j.CreatedAt).ToList());
         }
 

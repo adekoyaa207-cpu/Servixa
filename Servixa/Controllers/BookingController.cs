@@ -114,6 +114,7 @@ namespace Servixa.Controllers
      $"/Message/Chat/{myId.Value}", "job");
 
             // Also send as message
+            // Also send as message
             _context.Messages.Add(new Message
             {
                 SenderId = myId.Value,
@@ -121,7 +122,8 @@ namespace Servixa.Controllers
                 Content = $"📅 Booking request: {description}. Go to Job History to set your price.",
                 CreatedAt = DateTime.Now,
                 IsRead = false,
-                IsBookingRequest = true
+                IsBookingRequest = true,
+                JobId = job.Id
             });
 
             _context.SaveChanges();

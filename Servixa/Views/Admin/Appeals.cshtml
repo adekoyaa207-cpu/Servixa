@@ -1,0 +1,108 @@
+﻿@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Appeals";
+    var appeals = ViewBag.Appeals as List<Servixa.Models.Data.Appeal> ?? new();
+}
+
+<style>
+    .appeal-card {
+        background: #111;
+        border: 1px solid #222;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 14px;
+    }
+    .appeal-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 10px;
+    }
+    .appeal-user {
+        font-weight: bold;
+        font-size: 15px;
+        color: white;
+    }
+    .appeal-user a { color: #0095f6; text-decoration: none; }
+    .appeal-user a:hover { text-decoration: underline; }
+    .appeal-date { font-size: 12px; color: #666; }
+    .appeal-status {
+        font-size: 12px;
+        font-weight: bold;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+    .status-pending { background: #2a1e00; color: #ffb800; }
+    .status-approved { background: #002200; color: #00c853; }
+    .status-denied { background: #2a0000; color: #ff4444; }
+    .appeal-reason {
+        color: #ccc;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 14px;
+        white-space: pre-wrap;
+    }
+    .appeal-actions { display: flex; gap: 10px; }
+    .btn-approve, .btn-deny {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-approve { background: #00c853; color: white; }
+    .btn-deny { background: #262626; color: #ff4444; border: 1px solid #ff4444; }
+    .empty-state { color: #666; text-align: center; padding: 40px 0; }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div style="background:#002200;border:1px solid #00c853;border-radius:8px;padding:10px 14px;color:#00c853;font-size:13px;margin-bottom:16px;">
+        ✅ @TempData["Success"]
+    </div>
+}
+
+@if (!appeals.Any())
+{
+    <div class="empty-state">No appeals submitted yet.</div>
+}
+else
+{
+    @foreach (var appeal in appeals)
+    {
+        var statusClass = appeal.Status switch
+        {
+            "Approved" => "status-approved",
+            "Denied" => "status-denied",
+            _ => "status-pending"
+        };
+
+        <div class="appeal-card">
+            <div class="appeal-top">
+                <div>
+                    <div class="appeal-user">
+                        <a href="/Admin/UserDetail/@appeal.UserId">@(appeal.User?.Name ?? "Unknown user")</a>
+                        (@appeal.User?.Email)
+                    </div>
+                    <div class="appeal-date">@appeal.CreatedAt.ToString("MMM d, yyyy h:mm tt")</div>
+                </div>
+                <span class="appeal-status @statusClass">@appeal.Status</span>
+            </div>
+            <div class="appeal-reason">@appeal.Reason</div>
+            @if (appeal.Status == "Pending")
+            {
+                <div class="appeal-actions">
+                    <form method="post" action="/Admin/ApproveAppeal">
+                        <input type="hidden" name="id" value="@appeal.Id" />
+                        <button type="submit" class="btn-approve">✅ Approve &amp; Unban</button>
+                    </form>
+                    <form method="post" action="/Admin/DenyAppeal">
+                        <input type="hidden" name="id" value="@appeal.Id" />
+                        <button type="submit" class="btn-deny">❌ Deny</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+}

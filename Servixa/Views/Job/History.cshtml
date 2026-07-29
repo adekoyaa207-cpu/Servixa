@@ -3,6 +3,9 @@
     ViewData["Title"] = "Job History";
     var role = ViewBag.Role as string;
     var savedArtisanIds = ViewBag.SavedArtisanIds as List<int> ?? new List<int>();
+   var disputeMap = ViewBag.DisputeMap as Dictionary<int, Servixa.Models.Data.Dispute>
+                 ?? new Dictionary<int, Servixa.Models.Data.Dispute>();
+var myRole = ViewBag.CurrentUserRole as string ?? "";
 }
 
 <style>
@@ -201,6 +204,21 @@
 
     .alert-success { background:#002200; border:1px solid #00c853; color:#00c853; }
     .alert-error   { background:#2a0000; border:1px solid #ff4444; color:#ff6666; }
+
+    .resolution-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 8px;
+        margin-top: 10px;
+    }
+   .resolution-good  { background: #002200; color: #00c853; }
+    .resolution-bad   { background: #2a0000; color: #ff6b6b; }
+    .resolution-split { background: #3a2a00; color: #f5a623; }
+
 </style>
 
 <div class="history-wrapper">
@@ -229,6 +247,30 @@
         var otherUser = role == "Artisan" ? job.Customer : job.Artisan;
         bool alreadySaved = otherUser != null && savedArtisanIds.Contains(otherUser.Id);
 
+       Servixa.Models.Data.Dispute? dispute = disputeMap.ContainsKey(job.Id) ? disputeMap[job.Id] : null;
+        string? resolutionText = null;
+        string resolutionClass = "";
+        if (dispute != null && dispute.Status == Servixa.Models.Enums.DisputeStatus.Resolved)
+        {
+            if (dispute.ResolutionType == Servixa.Models.Enums.ResolutionType.Refund)
+            {
+                // Customer got their money back — good for them, bad for artisan
+                resolutionText = role == "Artisan" ? "💰 Money has been refunded to the customer" : "💰 Money has been refunded to you";
+                resolutionClass = role == "Artisan" ? "resolution-bad" : "resolution-good";
+            }
+            else if (dispute.ResolutionType == Servixa.Models.Enums.ResolutionType.Split)
+            {
+                resolutionText = "⚖️ Payment was split between both parties";
+                resolutionClass = "resolution-split";
+            }
+            else if (dispute.ResolutionType == Servixa.Models.Enums.ResolutionType.Release)
+            {
+                // Artisan got paid — good for them, bad for customer
+                resolutionText = role == "Artisan" ? "✅ Money has been released to you" : "✅ Money has been released to the artisan";
+                resolutionClass = role == "Artisan" ? "resolution-good" : "resolution-bad";
+            }
+        }
+
         <div class="job-card @statusStr">
             <div class="job-top">
                 <div class="job-id">JOB #@job.Id</div>
@@ -249,10 +291,15 @@
 
             <div class="job-desc">@job.Description</div>
 
-            <div class="job-price-row">
+           <div class="job-price-row">
                 <span class="job-price">₦@job.AgreedPrice.ToString("N0")</span>
                 <span class="job-date">@job.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</span>
             </div>
+
+            @if (resolutionText != null)
+            {
+                <div class="resolution-badge @resolutionClass">@resolutionText</div>
+            }
 
             <div class="job-actions">
 

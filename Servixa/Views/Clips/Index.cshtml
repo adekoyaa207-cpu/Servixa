@@ -3,8 +3,30 @@
     Layout = null;
     ViewData["Title"] = "Clips";
     var myId = (int)(ViewBag.CurrentUserId ?? 0);
-    var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+   var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+
+    string? currentUserAvatar = null;
+    if (myId > 0)
+    {
+        var db = ViewContext.HttpContext.RequestServices
+            .GetService(typeof(Servixa.Models.Data.AppDbContext))
+            as Servixa.Models.Data.AppDbContext;
+        currentUserAvatar = db?.Users.Find(myId)?.ProfileImageUrl;
+    }
+    Func<string, string> renderCaption = (caption) =>
+{
+    if (string.IsNullOrEmpty(caption)) return "";
+    var escaped = System.Net.WebUtility.HtmlEncode(caption);
+    return System.Text.RegularExpressions.Regex.Replace(
+        escaped,
+        "@(\\w+)",
+        m => "<a href=\"/Profile/Search/" + m.Groups[1].Value +
+             "\" style=\"color:#66c6ff; font-weight:600; text-decoration:none;\">@" +
+             m.Groups[1].Value + "</a>"
+    );
+};
 }
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +37,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            background: #000;
+          background: #121212;
             color: white;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             overflow: hidden;
@@ -109,25 +131,7 @@
         }
         .sidebar:hover .menu a .label { opacity: 1; }
 
-        /* ── BACK BUTTON ── */
-        .back-btn {
-            position: fixed;
-            top: 20px;
-            left: 90px;
-            z-index: 300;
-            background: rgba(0,0,0,0.4);
-            border: none;
-            color: white;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            backdrop-filter: blur(8px);
-            text-decoration: none;
-        }
+       
 
         .clips-header {
             position: fixed;
@@ -152,7 +156,7 @@
             overflow-y: scroll;
             scroll-snap-type: y mandatory;
             scrollbar-width: none;
-            background: #000;
+          background: #121212;
             padding: 12px 0;
         }
         .clips-container::-webkit-scrollbar { display: none; }
@@ -166,7 +170,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #000;
+            background: #121212;
             position: relative;
         }
 
@@ -268,6 +272,22 @@
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
+       .clip-caption.expanded {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.caption-more-btn {
+    background: none;
+    border: none;
+    color: #ddd;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 0 0;
+    display: inline;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
         .clip-location {
             font-size: 12px;
             color: #ddd;
@@ -459,13 +479,46 @@
             outline: none;
         }
         .comment-input-panel input::placeholder { color: #555; }
-        .comment-input-panel button {
+      .comment-input-panel button {
             background: none;
             border: none;
             color: #0095f6;
             font-weight: 700;
             font-size: 14px;
             cursor: pointer;
+        }
+
+        .quick-reaction-row {
+            display: none;
+            gap: 10px;
+            padding: 0 20px 10px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .quick-reaction-row::-webkit-scrollbar { display: none; }
+        .quick-reaction-btn {
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 4px;
+            flex-shrink: 0;
+            transition: transform 0.15s ease;
+        }
+        .quick-reaction-btn:active { transform: scale(1.3); }
+
+        .comment-input-avatar {
+            display: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #333;
+            flex-shrink: 0;
+        }
+
+        .send-comment-btn {
+            display: none;
         }
 
         .panel-backdrop {
@@ -556,6 +609,26 @@
 .clip-comment-like-btn.liked { color: #ed4956; }
 .clip-comment-like-btn.liked svg { fill: #ed4956; stroke: #ed4956; }
 .clip-replies-list { padding-left: 20px; margin-top: 4px; }
+
+.replies-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #aaa;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 0 6px 0;
+    background: none;
+    border: none;
+    margin-top: 2px;
+}
+.replies-toggle:hover { color: white; }
+.replies-toggle-line {
+    width: 20px;
+    height: 1px;
+    background: #555;
+    display: inline-block;
+}
 
 .clip-action-btn {
     transition: transform 0.15s ease;
@@ -661,6 +734,185 @@
     flex-shrink: 0;
 }
 .emoji-trigger-btn:hover { color: white; }
+
+/* ── MOBILE: bottom nav bar instead of sidebar, header stays visible,
+   clip content stops above the nav (never covered by it), reel-style
+   floating actions, and a bottom-sheet comment panel ── */
+@@media (max-width: 768px) {
+    .clips-container {
+        left: 0 !important;
+        bottom: 56px !important;   /* reserve space for the bottom nav */
+        padding: 0 !important;
+    }
+
+    .clip-item {
+        height: calc(100vh - 56px) !important;
+    }
+
+    .clip-inner {
+        max-width: 100vw !important;
+        width: 100vw !important;
+        height: 100% !important;
+        border-radius: 0 !important;
+    }
+
+    .clip-actions {
+        position: absolute !important;
+        right: 10px !important;
+        bottom: 24px !important;
+        width: auto !important;
+        padding: 0 !important;
+        gap: 20px !important;
+        z-index: 15 !important;
+    }
+
+    /* Remove the small circular profile-pic action button above the
+       heart icon — it's an <a>, everything else in the column is a
+       <button>, so this selector hits only that one. */
+    .clip-actions > a.clip-action-btn {
+        display: none !important;
+    }
+
+    .clip-info {
+        right: 70px !important;
+    }
+
+    /* Sidebar becomes a real bottom nav bar, same treatment as Home */
+    .sidebar {
+        width: 100% !important;
+        height: 56px !important;
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        flex-direction: row !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        padding: 0 4px !important;
+        border-right: none !important;
+        border-top: 1px solid #262626 !important;
+        background: rgba(18, 18, 18, 0.75) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        z-index: 500 !important;
+        overflow: visible !important;
+    }
+
+        .sidebar:hover {
+            width: 100% !important;
+        }
+
+        .sidebar .logo {
+            display: none !important;
+        }
+
+    .menu {
+        display: flex !important;
+        flex-direction: row !important;
+        width: 100% !important;
+        height: 100% !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        gap: 0 !important;
+    }
+
+        .menu a {
+            padding: 8px !important;
+            margin: 0 !important;
+            border-radius: 8px !important;
+            flex: 1 !important;
+            justify-content: center !important;
+        }
+
+            .menu a .label {
+                display: none !important;
+            }
+
+        .menu a[href*="/Search"],
+        .menu a[href*="/Notification"] {
+            display: none !important;
+        }
+
+    /* ── COMMENT PANEL → bottom sheet, video stays visible (not
+       dimmed) above it, matching the reference screenshot ── */
+    .panel-backdrop {
+        z-index: 8000 !important;
+        background: transparent !important;
+    }
+
+    .comments-panel {
+        right: auto !important;
+        left: 0 !important;
+        top: auto !important;
+        bottom: -100% !important;
+        width: 100% !important;
+        height: 62vh !important;
+        max-height: 68vh !important;
+        border-radius: 18px 18px 0 0 !important;
+        border-left: none !important;
+        transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        z-index: 9000 !important;
+    }
+
+        .comments-panel.open {
+            bottom: 0 !important;
+        }
+
+        .comments-panel-header {
+            display: none !important;
+        }
+
+    .comments-panel::before {
+        content: "";
+        width: 36px;
+        height: 4px;
+        background: #555;
+        border-radius: 2px;
+        margin: 10px auto 4px;
+        flex-shrink: 0;
+    }
+
+    .quick-reaction-row {
+        display: flex !important;
+    }
+
+    .emoji-trigger-btn-clip {
+        display: none !important;
+    }
+
+    .comment-input-avatar {
+        display: block !important;
+    }
+
+    .post-text-btn {
+        display: none !important;
+    }
+
+    .send-comment-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 50% !important;
+        background: none !important;
+        border: none !important;
+        color: #0095f6 !important;
+        flex-shrink: 0 !important;
+        padding: 0 !important;
+        opacity: 0 !important;
+        transform: scale(0.5) rotate(-15deg) !important;
+        pointer-events: none !important;
+        transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.34,1.56,.64,1) !important;
+    }
+
+        .send-comment-btn.active {
+            opacity: 1 !important;
+            transform: scale(1) rotate(0deg) !important;
+            pointer-events: auto !important;
+        }
+}
     </style>
 </head>
 <body>
@@ -756,7 +1008,6 @@
 </div>
 
 
-
 <div class="clips-header">Clips</div>
 
 <!-- COMMENTS PANEL -->
@@ -771,9 +1022,20 @@
         </button>
     </div>
     <div class="comments-list-panel" id="commentsList"></div>
-    <div class="comment-input-area" style="border-top:1px solid #222; padding:12px; flex-shrink:0;">
+   <div class="comment-input-area" style="border-top:1px solid #222; padding:12px; flex-shrink:0;">
+        <div class="quick-reaction-row">
+            <button class="quick-reaction-btn" onclick="addClipEmoji('❤️')">❤️</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('🙌')">🙌</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('🔥')">🔥</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('👏')">👏</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('😢')">😢</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('😍')">😍</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('😯')">😯</button>
+            <button class="quick-reaction-btn" onclick="addClipEmoji('😂')">😂</button>
+        </div>
         <div style="display:flex;gap:8px;align-items:center;position:relative;">
    <button type="button"
+        class="emoji-trigger-btn-clip"
         onclick="openEmojiPicker(this, 'commentInput')"
         title="Emoji"
         style="background:none;border:none;cursor:pointer;padding:6px;color:#0095f6;
@@ -790,9 +1052,20 @@
         <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/>
     </svg>
 </button>
-    <input type="text" id="commentInput" placeholder="Add a comment..."
-           style="flex:1;background:#1a1a1a;border:none;border-radius:20px;padding:10px 14px;color:white;font-size:14px;outline:none;" />
-    <button onclick="submitComment()" style="background:none;border:none;color:#0095f6;font-weight:bold;cursor:pointer;font-size:14px;">Post</button>
+    <img src="@(currentUserAvatar ?? "/images/default.png")"
+         onerror="this.src='/images/default.png'"
+         class="comment-input-avatar"
+         alt="You" />
+  <input type="text" id="commentInput" placeholder="Add a comment..."
+           style="flex:1;background:#1a1a1a;border:none;border-radius:20px;padding:10px 14px;color:white;font-size:14px;outline:none;"
+           oninput="toggleSendBtnClip()" />
+    <button class="post-text-btn" onclick="submitComment()" style="background:none;border:none;color:#0095f6;font-weight:bold;cursor:pointer;font-size:14px;">Post</button>
+    <button class="send-comment-btn" id="sendBtnClip" onclick="submitComment()" title="Send" aria-label="Send comment">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="6 11 12 5 18 11"></polyline>
+        </svg>
+    </button>
 </div>
         
         <!-- Reply input (hidden by default) -->
@@ -808,6 +1081,7 @@
 </div>
 
 <div class="clips-container" id="clipsContainer">
+    <div id="clipIdsData" data-ids="@Html.Raw(string.Join(",", Model?.Select(p => p.Id) ?? new List<int>()))" style="display:none;"></div>
 
     @if (Model == null || !Model.Any())
     {
@@ -862,14 +1136,30 @@
                                 @clip.User?.Name
                             </a>
                         </div>
-                        @if (!string.IsNullOrEmpty(clip.Caption))
-                        {
-                            <div class="clip-caption">@clip.Caption</div>
-                        }
-                        @if (!string.IsNullOrEmpty(clip.Location))
-                        {
-                            <div class="clip-location">📍 @clip.Location</div>
-                        }
+                      @if (!string.IsNullOrEmpty(clip.Caption))
+{
+    <div class="clip-caption" id="clip-caption-@clip.Id">@Html.Raw(renderCaption(clip.Caption))</div>
+    @if (clip.Caption.Length > 150)
+    {
+        <button class="caption-more-btn" onclick="toggleClipCaption(@clip.Id, this)" style="color:#ddd;">more</button>
+    }
+}
+                       @if (!string.IsNullOrEmpty(clip.Location))
+{
+    <div class="clip-location">📍 @clip.Location</div>
+}
+@if (clip.PostTags != null && clip.PostTags.Any())
+{
+    var taggedList = clip.PostTags.ToList();
+    <div style="font-size:12px;color:#ddd;text-shadow:0 1px 3px rgba(0,0,0,0.8);margin-top:4px;">
+        with
+        @for (int j = 0; j < taggedList.Count; j++)
+        {
+            <a href="/Profile/View/@taggedList[j].UserId"
+               style="color:#66c6ff;font-weight:600;text-decoration:none;">@taggedList[j].User?.Username</a>@(j < taggedList.Count - 1 ? ", " : "")
+        }
+    </div>
+}
                     </div>
                 </div>
 
@@ -892,12 +1182,23 @@
                         <span id="like-count-@clip.Id">@likeCount</span>
                     </button>
 
-                    <button class="clip-action-btn" onclick="openCommentPanel(@clip.Id)">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
-                        </svg>
-                        <span id="comment-count-@clip.Id">@commentCount</span>
-                    </button>
+                    @if (!clip.CommentsDisabled)
+{
+    <button class="clip-action-btn" onclick="openCommentPanel(@clip.Id)">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+        <span id="comment-count-@clip.Id">@commentCount</span>
+    </button>
+}
+
+                    <button class="clip-action-btn" onclick="openShareModal(@clip.Id)" title="Share">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+    <span>Share</span>
+</button>
 
                     <button class="clip-action-btn @(isSaved ? "saved" : "")"
                             id="save-btn-@clip.Id"
@@ -929,14 +1230,25 @@
 </div>
 
 <script>
-    let activePostId = null;
+
+   let activePostId = null;
     let activeReplyToCommentId = null;
     let isMuted = sessionStorage.getItem('clipsMuted') !== 'false';
-
-    const SIDEBAR_W = 72;
+    
+   const SIDEBAR_W = 72;
     const ACTIONS_W = 70;
     const H_GAP = 32;
     const V_GAP = 24;
+
+    function isMobileClipsView() {
+        return window.innerWidth <= 768;
+    }
+    function toggleSendBtnClip() {
+        const input = document.getElementById('commentInput');
+        const btn = document.getElementById('sendBtnClip');
+        if (!input || !btn) return;
+        btn.classList.toggle('active', input.value.trim().length > 0);
+    }
 
     // ── SIZE VIDEO INNER ──
     function sizeInner(clipId) {
@@ -947,8 +1259,11 @@
         const vw = video.videoWidth;
         const vh = video.videoHeight;
         if (!vw || !vh) return;
-        const canvasW = window.innerWidth  - SIDEBAR_W - ACTIONS_W - H_GAP;
-        const canvasH = window.innerHeight - V_GAP;
+        // No sidebar and no side-column actions on mobile — the video
+        // gets the full viewport instead of a squeezed canvas.
+        const mobile = isMobileClipsView();
+        const canvasW = mobile ? window.innerWidth  : window.innerWidth  - SIDEBAR_W - ACTIONS_W - H_GAP;
+        const canvasH = mobile ? window.innerHeight - 56 : window.innerHeight - V_GAP; // 56 = bottom nav height
         const videoRatio  = vw / vh;
         const canvasRatio = canvasW / canvasH;
         let finalW, finalH;
@@ -1074,8 +1389,9 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     }, msLeft);
 }
 
-    // ── MUTE — declared ONCE ──
-    const allClipIds = [@Html.Raw(string.Join(",", Model?.Select(p => p.Id) ?? new List<int>()))];
+   // ── MUTE — declared ONCE ──
+    const clipIdsDataStr = document.getElementById('clipIdsData').dataset.ids;
+    const allClipIds = clipIdsDataStr ? clipIdsDataStr.split(',').map(Number) : [];
 
     function applyMuteIcons() {
         allClipIds.forEach(id => {
@@ -1220,7 +1536,7 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
         document.getElementById('clipReplyInput').value = '';
     }
 
-   function submitClipReply() {
+  function submitClipReply() {
     if (!activePostId || !activeReplyToCommentId) return;
     const input   = document.getElementById('clipReplyInput');
     const content = input.value.trim();
@@ -1236,32 +1552,35 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
         const parentId = activeReplyToCommentId;
         cancelClipReply();
 
-        // Find or create replies container
-        let repliesList = document.getElementById('clip-replies-' + parentId);
-        if (!repliesList) {
-            repliesList = document.createElement('div');
-            repliesList.className = 'clip-replies-list';
-            repliesList.id = 'clip-replies-' + parentId;
-            const parentItem = document.getElementById('clip-comment-' + parentId);
-            if (parentItem) {
-                // Append inside parent's cbody div
-                const cbody = parentItem.querySelector('.clip-comment-body');
-                if (cbody) cbody.appendChild(repliesList);
-                else parentItem.appendChild(repliesList);
-            } else {
-                // Fallback: append to list
-                document.getElementById('commentsList').appendChild(repliesList);
-            }
-        }
+        const repliesList = document.getElementById('clip-replies-' + parentId);
+        if (!repliesList) return;
 
         const replyEl = buildClipCommentEl(data, true, parentId);
-        repliesList.appendChild(replyEl);
+        repliesList.insertBefore(replyEl, repliesList.firstChild);
+        repliesList.style.display = 'block'; // reveal so the user sees their own reply
 
-        // Scroll to new reply
+        const toggleBtn = document.getElementById('clip-replies-toggle-' + parentId);
+        if (toggleBtn) {
+            const newTotal = parseInt(toggleBtn.getAttribute('data-total') || '0') + 1;
+            toggleBtn.setAttribute('data-total', newTotal);
+            toggleBtn.innerHTML = '<span class="replies-toggle-line"></span> Hide replies';
+        } else {
+            const toggleWrap = document.createElement('div');
+            toggleWrap.style.paddingLeft = '20px';
+            const btn = document.createElement('button');
+            btn.className = 'replies-toggle';
+            btn.id = 'clip-replies-toggle-' + parentId;
+            btn.setAttribute('data-total', '1');
+            btn.onclick = function() { toggleClipReplies(parentId, this); };
+            btn.innerHTML = '<span class="replies-toggle-line"></span> Hide replies';
+            toggleWrap.appendChild(btn);
+            repliesList.parentNode.insertBefore(toggleWrap, repliesList);
+        }
+
         replyEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
         const countEl = document.getElementById('comment-count-' + activePostId);
-        if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+        if (countEl) countEl.textContent = data.totalCommentCount !== undefined ? data.totalCommentCount : (parseInt(countEl.textContent || '0') + 1);
     })
     .catch(() => alert('Could not post reply.'));
 }
@@ -1275,7 +1594,8 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     const avatarSize = isReply ? 'width:26px;height:26px;' : 'width:32px;height:32px;';
     const replyTarget = isReply ? parentId : data.id;
     const userName = data.userName || data.userHandle || '';
-    const canEdit = data.isOwn === true || data.isOwn === 'true';
+    const canEdit = data.canEdit === true || data.isOwn === true || data.isOwn === 'true';
+    const timeLabel = data.createdAt ? formatTime(data.createdAt) : 'just now';
 
     div.innerHTML =
         '<a href="/Profile/View/' + data.userId + '">' +
@@ -1290,12 +1610,12 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
                 '</div>' +
                 '<button class="clip-comment-like-btn" id="clike-btn-' + data.id + '" onclick="toggleClipCommentLike(' + data.id + ', this)">' +
                     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
-                    '<span id="clike-count-' + data.id + '"></span>' +
+                    '<span id="clike-count-' + data.id + '">' + (data.likeCount > 0 ? data.likeCount : '') + '</span>' +
                 '</button>' +
             '</div>' +
             '<div class="clip-comment-actions" id="clip-actions-' + data.id + '">' +
-                '<span style="font-size:11px;color:#888;">just now</span>' +
-                (canEdit ? '<button id="clip-edit-btn-' + data.id + '" onclick="startClipEdit(' + data.id + ', this.getAttribute(\'data-content\'))" data-content="' + escAttr(data.content) + '">Edit</button>' : '') +
+                '<span style="font-size:11px;color:#888;">' + timeLabel + '</span>' +
+                (canEdit ? '<button id="clip-edit-btn-' + data.id + '" data-created="' + (data.createdAt || '') + '" onclick="startClipEdit(' + data.id + ', this.getAttribute(\'data-content\'))" data-content="' + escAttr(data.content) + '">Edit</button>' : '') +
                 '<button onclick="showClipReplyForm(' + replyTarget + ', \'' + escAttr(userName) + '\')">Reply</button>' +
             '</div>' +
             '<div id="clip-edit-form-' + data.id + '" style="display:none;">' +
@@ -1305,7 +1625,7 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
                     '<button onclick="cancelClipEdit(' + data.id + ')" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:12px;">Cancel</button>' +
                 '</div>' +
             '</div>' +
-            '<div class="clip-replies-list" id="clip-replies-' + data.id + '"></div>' +
+            (!isReply ? '<div class="clip-replies-list" id="clip-replies-' + data.id + '" style="display:none;"></div>' : '') +
         '</div>';
 
     if (canEdit && data.createdAt) {
@@ -1315,110 +1635,111 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
 }
 
     // ── OPEN COMMENT PANEL ──
-    function openCommentPanel(postId) {
-        activePostId = postId;
-        const panel    = document.getElementById('commentsPanel');
-        const backdrop = document.getElementById('panelBackdrop');
-        const list     = document.getElementById('commentsList');
-        panel.classList.add('open');
-        backdrop.classList.add('open');
-        list.innerHTML = '<div style="text-align:center;color:#555;padding:30px;font-size:14px;">Loading...</div>';
+   function openCommentPanel(postId) {
+    activePostId = postId;
+    const panel    = document.getElementById('commentsPanel');
+    const backdrop = document.getElementById('panelBackdrop');
+    const list     = document.getElementById('commentsList');
+    panel.classList.add('open');
+    backdrop.classList.add('open');
+    list.innerHTML = '<div style="text-align:center;color:#555;padding:30px;font-size:14px;">Loading...</div>';
 
-        fetch('/Post/GetComments?postId=' + postId)
-            .then(r => r.json())
-          .then(comments => {
-    if (!comments.length) {
-        list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;font-size:14px;">No comments yet. Be the first!</div>';
-        return;
-    }
-    list.innerHTML = '';
-    comments.forEach(c => {
-        // Build parent comment
-        const commentDiv = document.createElement('div');
-        commentDiv.className = 'clip-comment-item';
-        commentDiv.id = 'clip-comment-' + c.id;
-        commentDiv.innerHTML = `
-            <a href="/Profile/View/${c.userId}">
-                <img src="${c.userAvatar || '/images/default.png'}"
-                     onerror="this.src='/images/default.png'" />
-            </a>
-            <div class="clip-comment-body" style="flex:1;">
-                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-                    <div style="flex:1;">
-                        <a href="/Profile/View/${c.userId}" style="color:white;text-decoration:none;font-weight:700;">${escHtml(c.userName)}</a>
-                       <p>${linkifyMentions(c.content)}</p>
-                    </div>
-                    <button class="clip-comment-like-btn" id="clike-btn-${c.id}"
-                            onclick="toggleClipCommentLike(${c.id}, this)">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/>
-                        </svg>
-                        <span id="clike-count-${c.id}">${c.likeCount > 0 ? c.likeCount : ''}</span>
-                    </button>
-                </div>
-                <div class="clip-comment-actions">
-                    <span style="font-size:11px;color:#888;">${formatTime(c.createdAt)}</span>
-                    <button onclick="showClipReplyForm(${c.id}, '${escAttr(c.userHandle || c.userName)}')">Reply</button>
-                </div>
-                <div class="clip-replies-list" id="clip-replies-${c.id}"></div>
-            </div>`;
-        list.appendChild(commentDiv);
+    fetch('/Post/GetComments?postId=' + postId)
+        .then(r => r.json())
+        .then(comments => {
+            if (!comments.length) {
+                list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;font-size:14px;">No comments yet. Be the first!</div>';
+                return;
+            }
+            list.innerHTML = '';
 
-        // Build replies nested under this comment
-       if (c.replies && c.replies.length > 0) {
-    const repliesContainer = document.getElementById('clip-replies-' + c.id);
-
-    // Toggle button
-    const toggleBtn = document.createElement('div');
-    toggleBtn.style.cssText = 'padding:4px 0 6px 0; color:#aaa; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;';
-    toggleBtn.innerHTML = '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> View all ' + c.replies.length + ' repl' + (c.replies.length === 1 ? 'y' : 'ies');
-    repliesContainer.appendChild(toggleBtn);
-
-    // Replies wrapper (hidden)
-    const repliesWrapper = document.createElement('div');
-    repliesWrapper.style.display = 'none';
-    repliesContainer.appendChild(repliesWrapper);
-
-    let expanded = false;
-    toggleBtn.addEventListener('click', function() {
-        expanded = !expanded;
-        repliesWrapper.style.display = expanded ? 'block' : 'none';
-        toggleBtn.innerHTML = expanded
-            ? '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> Hide all replies'
-            : '<svg width="16" height="1" viewBox="0 0 16 1"><line x1="0" y1="0" x2="16" y2="0" stroke="#555" stroke-width="1"/></svg> View all ' + c.replies.length + ' repl' + (c.replies.length === 1 ? 'y' : 'ies');
-    });
-
-    c.replies.forEach(r => {
-        const replyDiv = document.createElement('div');
-        replyDiv.className = 'clip-comment-item';
-        replyDiv.id = 'clip-comment-' + r.id;
-        replyDiv.innerHTML =
-            '<a href="/Profile/View/' + r.userId + '">' +
-                '<img src="' + (r.userAvatar || '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="width:26px;height:26px;" />' +
-            '</a>' +
-            '<div class="clip-comment-body" style="flex:1;">' +
-                '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-                    '<div style="flex:1;">' +
-                        '<a href="/Profile/View/' + r.userId + '" style="color:white;text-decoration:none;font-weight:700;">' + escHtml(r.userName) + '</a>' +
-                        '<p>' + linkifyMentions(r.content) + '</p>' +
-                    '</div>' +
-                    '<button class="clip-comment-like-btn" id="clike-btn-' + r.id + '" onclick="toggleClipCommentLike(' + r.id + ', this)">' +
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
-                        '<span id="clike-count-' + r.id + '">' + (r.likeCount > 0 ? r.likeCount : '') + '</span>' +
-                    '</button>' +
-                '</div>' +
-                '<div class="clip-comment-actions">' +
-                    '<span style="font-size:11px;color:#888;">' + formatTime(r.createdAt) + '</span>' +
-                    '<button onclick="showClipReplyForm(' + c.id + ', \'' + escAttr(r.userHandle || r.userName) + '\')">Reply</button>' +
-                '</div>' +
-            '</div>';
-        repliesWrapper.appendChild(replyDiv);
-    });
+            comments.forEach(c => {
+                list.appendChild(buildClipCommentEl(c, false, null));
+                if (c.replies && c.replies.length > 0) {
+                    renderClipReplies(c.id, c.replies);
+                }
+            });
+        })
+        .catch(() => { list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;">Could not load comments.</div>'; });
 }
-    });
-})
-            .catch(() => { list.innerHTML = '<div style="text-align:center;color:#555;padding:40px 0;">Could not load comments.</div>'; });
+
+// First 5 replies + "load 5 more" pagination, hidden behind "View X replies" —
+// same pattern as Home.
+function renderClipReplies(commentId, replies) {
+    const repliesList = document.getElementById('clip-replies-' + commentId);
+    if (!repliesList) return;
+
+    const total  = replies.length;
+    const first5 = replies.slice(0, 5);
+    const extra  = replies.slice(5);
+
+    const toggleWrap = document.createElement('div');
+    toggleWrap.style.paddingLeft = '20px';
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'replies-toggle';
+    toggleBtn.id = 'clip-replies-toggle-' + commentId;
+    toggleBtn.setAttribute('data-total', total);
+    toggleBtn.onclick = function() { toggleClipReplies(commentId, this); };
+    toggleBtn.innerHTML = '<span class="replies-toggle-line"></span> View ' + total + ' ' + (total === 1 ? 'reply' : 'replies');
+    toggleWrap.appendChild(toggleBtn);
+    repliesList.parentNode.insertBefore(toggleWrap, repliesList);
+
+    first5.forEach(r => repliesList.appendChild(buildClipCommentEl(r, true, commentId)));
+
+    if (extra.length > 0) {
+        const extraWrap = document.createElement('div');
+        extraWrap.id = 'clip-extra-replies-' + commentId;
+        extraWrap.style.display = 'none';
+        extra.forEach(r => extraWrap.appendChild(buildClipCommentEl(r, true, commentId)));
+        repliesList.appendChild(extraWrap);
+
+        const loadMoreWrap = document.createElement('div');
+        loadMoreWrap.id = 'clip-load-more-' + commentId;
+        loadMoreWrap.style.cssText = 'padding-left:20px;margin-top:4px;';
+        const loadMoreBtn = document.createElement('button');
+        loadMoreBtn.className = 'replies-toggle';
+        loadMoreBtn.setAttribute('data-shown', '5');
+        loadMoreBtn.setAttribute('data-total', total);
+        loadMoreBtn.onclick = function() { loadMoreClipReplies(commentId, this); };
+        loadMoreBtn.innerHTML = '<span class="replies-toggle-line"></span> View ' + extra.length + ' more ' + (extra.length === 1 ? 'reply' : 'replies');
+        loadMoreWrap.appendChild(loadMoreBtn);
+        repliesList.appendChild(loadMoreWrap);
     }
+}
+
+function toggleClipReplies(commentId, btn) {
+    const list  = document.getElementById('clip-replies-' + commentId);
+    const total = parseInt(btn.getAttribute('data-total') || '0');
+    if (list.style.display === 'none' || list.style.display === '') {
+        list.style.display = 'block';
+        btn.innerHTML = '<span class="replies-toggle-line"></span> Hide replies';
+    } else {
+        list.style.display = 'none';
+        btn.innerHTML = '<span class="replies-toggle-line"></span> View ' + total + ' ' + (total === 1 ? 'reply' : 'replies');
+    }
+}
+
+function loadMoreClipReplies(commentId, btn) {
+    const extra = document.getElementById('clip-extra-replies-' + commentId);
+    const list  = document.getElementById('clip-replies-' + commentId);
+    const wrap  = document.getElementById('clip-load-more-' + commentId);
+    if (!extra) return;
+
+    const remaining = Array.from(extra.children);
+    const nextBatch = remaining.slice(0, 5);
+    nextBatch.forEach(item => list.insertBefore(item, wrap));
+
+    const shown = parseInt(btn.getAttribute('data-shown') || '5') + nextBatch.length;
+    const total = parseInt(btn.getAttribute('data-total') || '0');
+    const stillLeft = total - shown;
+
+    if (stillLeft <= 0) {
+        wrap.remove();
+    } else {
+        btn.setAttribute('data-shown', shown);
+        btn.innerHTML = '<span class="replies-toggle-line"></span> View ' + stillLeft + ' more ' + (stillLeft === 1 ? 'reply' : 'replies');
+    }
+}
 
     function closeCommentPanel() {
         document.getElementById('commentsPanel').classList.remove('open');
@@ -1429,30 +1750,34 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     }
 
     // ── POST COMMENT ──
-    function submitComment() {
-        if (!activePostId) return;
-        const input   = document.getElementById('commentInput');
-        const content = input.value.trim();
-        if (!content) return;
+   function submitComment() {
+    if (!activePostId) return;
+    const input   = document.getElementById('commentInput');
+    const content = input.value.trim();
+    if (!content) return;
 
-        fetch('/Post/Comment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'postId=' + activePostId + '&content=' + encodeURIComponent(content)
-        })
-        .then(r => r.json())
-        .then(data => {
-            input.value = '';
-            const list = document.getElementById('commentsList');
-            const noComment = list.querySelector('[style*="No comments"]');
-            if (noComment) noComment.remove();
-            list.appendChild(buildClipCommentEl(data, false, null));
-            list.scrollTop = list.scrollHeight;
-            const countEl = document.getElementById('comment-count-' + activePostId);
-            if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
-        })
-        .catch(() => alert('Could not post comment.'));
-    }
+    fetch('/Post/Comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + activePostId + '&content=' + encodeURIComponent(content)
+    })
+    .then(r => r.json())
+    .then(data => {
+        input.value = '';
+        toggleSendBtnClip();
+        const list = document.getElementById('commentsList');
+        const noComment = list.querySelector('[style*="No comments"]');
+        if (noComment) noComment.remove();
+
+        const el = buildClipCommentEl(data, false, null);
+        list.insertBefore(el, list.firstChild);
+        list.scrollTop = 0;
+
+        const countEl = document.getElementById('comment-count-' + activePostId);
+        if (countEl) countEl.textContent = data.totalCommentCount !== undefined ? data.totalCommentCount : (parseInt(countEl.textContent || '0') + 1);
+    })
+    .catch(() => alert('Could not post comment.'));
+}
 
     document.getElementById('commentInput').addEventListener('keydown', e => {
         if (e.key === 'Enter') submitComment();
@@ -1650,8 +1975,233 @@ function escAttr(str) {
             document.removeEventListener('click', outsideClick);
         }
     }
+
+    function toggleClipCaption(id, btn) {
+    const el = document.getElementById('clip-caption-' + id);
+    const expanded = el.classList.toggle('expanded');
+    btn.textContent = expanded ? 'less' : 'more';
+}
+  
 })();
+
+ // ── SHARE MODAL ──
+var _sharePostId = null;
+var _allShareConvs = [];
+var _selectedShareUserIds = new Set();
+
+function openShareModal(postId) {
+    _sharePostId = postId;
+    _selectedShareUserIds.clear();
+    const modal = document.getElementById('shareModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    document.getElementById('shareSearchInput').value = '';
+    updateShareSendBar();
+
+    fetch('/Message/GetConversations')
+        .then(r => r.json())
+        .then(convs => {
+            _allShareConvs = convs;
+            renderShareConvs(convs);
+        })
+        .catch(() => renderShareConvs([]));
+}
+
+function renderShareConvs(convs) {
+    const list = document.getElementById('shareConvList');
+    if (!convs.length) {
+        list.style.display = 'block';
+        list.innerHTML = '<div style="color:#555;font-size:13px;padding:8px 0;grid-column:1/-1;">No conversations yet</div>';
+        return;
+    }
+    list.style.display = 'grid';
+    list.innerHTML = convs.map(c => {
+        const isSelected = _selectedShareUserIds.has(c.otherUserId);
+        return `
+        <div onclick="toggleShareSelection(${c.otherUserId})"
+             data-user-id="${c.otherUserId}"
+             class="share-user-cell${isSelected ? ' selected' : ''}"
+             style="display:flex;flex-direction:column;align-items:center;gap:8px;
+                    cursor:pointer;padding:8px;border-radius:12px;transition:background 0.15s;position:relative;">
+            <div style="position:relative;">
+                <img src="${c.otherUserAvatar || '/images/default.png'}"
+                     onerror="this.src='/images/default.png'"
+                     style="width:56px;height:56px;border-radius:50%;object-fit:cover;
+                            border:2px solid ${isSelected ? '#0095f6' : '#333'};" />
+                <div class="share-check-badge" style="display:${isSelected ? 'flex' : 'none'};
+                            position:absolute;bottom:0;right:0;width:20px;height:20px;
+                            background:#0095f6;border-radius:50%;align-items:center;justify-content:center;
+                            border:2px solid #1e1e1e;">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+            </div>
+            <span style="font-size:12px;color:#ccc;text-align:center;
+                         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                         width:100%;max-width:70px;">${c.otherUserName}</span>
+        </div>`;
+    }).join('');
+}
+
+function toggleShareSelection(userId) {
+    if (_selectedShareUserIds.has(userId)) {
+        _selectedShareUserIds.delete(userId);
+    } else {
+        _selectedShareUserIds.add(userId);
+    }
+    renderShareConvs(_allShareConvs.length ? filteredShareList() : []);
+    updateShareSendBar();
+}
+
+function filteredShareList() {
+    const q = document.getElementById('shareSearchInput').value.toLowerCase();
+    if (!q) return _allShareConvs;
+    return _allShareConvs.filter(c => c.otherUserName.toLowerCase().includes(q));
+}
+
+function filterShareConvs(q) {
+    renderShareConvs(filteredShareList());
+}
+
+function updateShareSendBar() {
+    const bar = document.getElementById('shareSendBar');
+    const btn = document.getElementById('shareSendBtn');
+    const count = _selectedShareUserIds.size;
+    if (count > 0) {
+        bar.style.display = 'block';
+        btn.textContent = 'Send to ' + count + (count === 1 ? ' person' : ' people');
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function sendShareToSelected() {
+    if (!_sharePostId || _selectedShareUserIds.size === 0) return;
+
+    const ids = Array.from(_selectedShareUserIds);
+    const btn = document.getElementById('shareSendBtn');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    Promise.all(ids.map(userId =>
+        fetch('/Message/SharePost', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'postId=' + _sharePostId + '&receiverId=' + userId
+        }).then(r => r.json())
+    ))
+    .then(results => {
+        const failed = results.filter(r => r && r.error);
+        closeShareModal();
+        if (failed.length) {
+            showShareToast(failed.length === results.length ? 'Could not send.' : 'Sent to some, but not all recipients.');
+        } else {
+            showShareToast('Sent!');
+        }
+    })
+    .catch(() => {
+        showShareToast('Could not send.');
+        btn.disabled = false;
+    });
+}
+
+function copyPostLink() {
+    const url = window.location.origin + '/Post/Detail/' + _sharePostId;
+    navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copyLinkBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00c853" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+        btn.style.color = '#00c853';
+        setTimeout(() => { btn.innerHTML = orig; btn.style.color = 'white'; }, 2000);
+    });
+}
+
+function closeShareModal() {
+    document.getElementById('shareModal').style.display = 'none';
+    document.body.style.overflow = '';
+    _sharePostId = null;
+    _selectedShareUserIds.clear();
+}
+
+function showShareToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:10px 20px;border-radius:20px;font-size:13px;z-index:99999;';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2000);
+}
+
+document.getElementById('shareModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeShareModal();
+});
 </script>
 
+<!-- SHARE MODAL — IG style -->
+<div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#1e1e1e;border-radius:20px;width:100%;max-width:520px;max-height:80vh;
+                display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,0.7);">
+
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    padding:18px 20px 14px;border-bottom:1px solid #2a2a2a;flex-shrink:0;">
+            <span style="font-size:16px;font-weight:700;">Share</span>
+            <button onclick="closeShareModal()"
+                    style="background:none;border:none;color:white;font-size:22px;cursor:pointer;
+                           width:32px;height:32px;border-radius:50%;display:flex;align-items:center;
+                           justify-content:center;transition:background 0.15s;"
+                    onmouseover="this.style.background='#333'"
+                    onmouseout="this.style.background='none'">✕</button>
+        </div>
+
+        <!-- Search -->
+        <div style="padding:12px 20px 4px;flex-shrink:0;">
+            <div style="background:#2a2a2a;border-radius:12px;padding:10px 14px;
+                        display:flex;align-items:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="shareSearchInput" placeholder="Search..."
+                       oninput="filterShareConvs(this.value)"
+                       style="background:none;border:none;color:white;font-size:14px;
+                              outline:none;width:100%;" />
+            </div>
+        </div>
+
+        <!-- People grid — scrollable -->
+        <div id="shareConvList"
+             style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+                    padding:16px 20px;overflow-y:auto;max-height:320px;"></div>
+
+        <!-- Send button — only visible once someone is selected -->
+        <div id="shareSendBar" style="display:none;padding:8px 20px 0;flex-shrink:0;">
+            <button id="shareSendBtn" onclick="sendShareToSelected()"
+                    style="width:100%;background:#0095f6;border:none;color:white;
+                           border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;
+                           transition:background 0.15s;"
+                    onmouseover="this.style.background='#1877f2'"
+                    onmouseout="this.style.background='#0095f6'">
+                Send
+            </button>
+        </div>
+
+        <!-- Copy link -->
+        <div style="padding:12px 20px 20px;border-top:1px solid #2a2a2a;flex-shrink:0;margin-top:8px;">
+            <button onclick="copyPostLink()" id="copyLinkBtn"
+                    style="width:100%;background:#2a2a2a;border:none;color:white;
+                           border-radius:12px;padding:13px;font-size:14px;cursor:pointer;
+                           display:flex;align-items:center;justify-content:center;gap:10px;
+                           transition:background 0.15s;"
+                    onmouseover="this.style.background='#333'"
+                    onmouseout="this.style.background='#2a2a2a'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+                </svg>
+                Copy link
+            </button>
+        </div>
+    </div>
+</div>
 </body>
 </html>

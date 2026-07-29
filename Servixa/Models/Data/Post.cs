@@ -11,6 +11,7 @@
 
         public List<Comment> Comments { get; set; } = new();
         public List<Like> Likes { get; set; } = new();
+        public List<PostTag> PostTags { get; set; } = new();
         public string ImageUrl { get; set; } = string.Empty;
         public string Caption { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; } = DateTime.Now;

@@ -1,0 +1,491 @@
+﻿/* ==========================================================================
+   SERVIXA COMPLETE RESPONSIVE STYLESHEET (wwwroot/css/responsive.css)
+   ========================================================================== */
+
+:root {
+    --sidebar-width-collapsed: 72px;
+    --sidebar-width-expanded: 244px;
+    --mobile-nav-height: 56px;
+    --mobile-header-height: 48px;
+    --bg-dark: #121212;
+    --border-dark: #262626;
+    --accent-blue: #0095f6;
+    --comment-modal-height: 68vh; /* <- single source of truth for modal height */
+    --comment-modal-max-height: 72vh;
+    --comment-modal-open-height: 68vh; /* height while body.comment-open (nav hidden) */
+    --comment-modal-open-max-height: 72vh;
+}
+
+/* --- 1. GLOBAL RESETS & TOUCH SCROLL ENHANCEMENTS --- */
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--bg-dark) !important;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+}
+
+/* Smooth Scrolling & Prevent Overscroll Chaining */
+.feed, .comments-list, .chat-messages {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain !important;
+}
+
+/* --- 2. DESKTOP VIEW (> 768px) --- */
+@media (min-width: 769px) {
+    .mobile-header {
+        display: none !important;
+    }
+
+    .sidebar {
+        width: var(--sidebar-width-collapsed);
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        transition: width 0.25s cubic-bezier(0.2, 0, 0, 1);
+        z-index: 1000;
+        overflow-y: auto;
+        scrollbar-width: none;
+        background-color: var(--bg-dark);
+        border-right: 1px solid var(--border-dark);
+    }
+
+        .sidebar:hover {
+            width: var(--sidebar-width-expanded);
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.6);
+        }
+
+            .sidebar:hover .logo-text,
+            .sidebar:hover .menu a .label {
+                opacity: 1 !important;
+                visibility: visible !important;
+            }
+
+    .feed {
+        position: fixed;
+        left: var(--sidebar-width-collapsed);
+        right: 0;
+        top: 0;
+        bottom: 0;
+        overflow-y: auto;
+        display: flex;
+        justify-content: center;
+        padding: 24px 16px;
+    }
+
+    .feed-content {
+        width: 100%;
+        max-width: 470px;
+    }
+}
+
+/* --- 3. MOBILE PHONE VIEW (<= 768px) --- */
+@media (max-width: 768px) {
+
+    /* Seamless Top Bar: Search Left | "Servixa" Center | Notification Right */
+    .mobile-header {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: var(--mobile-header-height) !important;
+        background-color: var(--bg-dark) !important;
+        border: none !important;
+        border-bottom: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        padding: 0 16px !important;
+        z-index: 1001 !important;
+        white-space: nowrap !important;
+        transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+    }
+
+        .mobile-header.header-hidden {
+            transform: translateY(-100%) !important;
+        }
+
+        .mobile-header .header-left {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            width: 50px !important;
+            flex-shrink: 0 !important;
+        }
+
+        .mobile-header .brand-center {
+            flex: 1 !important;
+            text-align: center !important;
+            text-decoration: none !important;
+            color: white !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        .mobile-header .brand-name {
+            font-size: 20px !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.5px !important;
+            color: #ffffff !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+
+        .mobile-header .header-right {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            width: 50px !important;
+            flex-shrink: 0 !important;
+        }
+
+        .mobile-header .header-icon-btn {
+            background: none !important;
+            border: none !important;
+            color: white !important;
+            text-decoration: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            position: relative !important;
+            padding: 4px !important;
+        }
+
+    /* Fixed Bottom Navigation Bar */
+    .sidebar {
+        width: 100% !important;
+        height: var(--mobile-nav-height) !important;
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        padding: 0 4px !important;
+        border-right: none !important;
+        border-top: 1px solid var(--border-dark) !important;
+        background-color: var(--bg-dark) !important;
+        flex-direction: row !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        z-index: 1000 !important;
+        overflow: visible !important;
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.5) !important;
+    }
+
+        .sidebar:hover {
+            width: 100% !important;
+            box-shadow: none !important;
+        }
+
+        .sidebar .logo {
+            display: none !important;
+        }
+
+    .menu {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        width: 100% !important;
+        height: 100% !important;
+        gap: 0 !important;
+    }
+
+        .menu a {
+            padding: 8px !important;
+            margin: 0 !important;
+            gap: 0 !important;
+            border-radius: 8px !important;
+            justify-content: center !important;
+            flex: 1 !important;
+        }
+
+            .menu a .label {
+                display: none !important;
+            }
+
+    /* Hide Search & Notification from bottom navigation bar on mobile */
+    .sidebar .menu a.nav-search,
+    .sidebar .menu a.nav-notif,
+    .sidebar .menu a[href*="/Search"],
+    .sidebar .menu a[href*="/Notification"] {
+        display: none !important;
+    }
+
+    /* MAIN FEED CONTAINER — Scrollable */
+    .feed {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: 0 !important;
+        bottom: var(--mobile-nav-height) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        padding-top: var(--mobile-header-height) !important;
+        padding-bottom: 20px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        display: block !important;
+        background-color: var(--bg-dark) !important;
+    }
+
+    .feed-content {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-bottom: 30px !important;
+        margin: 0 auto !important;
+        background-color: var(--bg-dark) !important;
+    }
+
+    /* Post Cards Background */
+    .post {
+        border-radius: 0 !important;
+        margin-bottom: 16px !important;
+        border-left: none !important;
+        border-right: none !important;
+        background: var(--bg-dark) !important;
+    }
+
+    /* ======================================================================
+       INSTAGRAM-STYLE COMMENT BOTTOM SHEET MODAL
+       Single, non-duplicated definition. Height is controlled by the
+       --comment-modal-height / --comment-modal-max-height variables above,
+       so you only ever need to tweak one place to resize it.
+       ====================================================================== */
+
+    .comment-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(0, 0, 0, 0.65) !important;
+        backdrop-filter: blur(4px) !important;
+        z-index: 20000 !important; /* covers bottom nav completely */
+        display: none;
+        align-items: flex-end !important;
+        justify-content: center !important;
+    }
+
+        .comment-overlay.active {
+            display: flex !important;
+        }
+
+    .comment-modal {
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        height: var(--comment-modal-height) !important;
+        max-height: var(--comment-modal-max-height) !important;
+        border-radius: 18px 18px 0 0 !important;
+        background: #1c1c1e !important;
+        margin: 0 !important;
+        margin-bottom: var(--mobile-nav-height) !important; /* sits above bottom nav */
+        overflow: hidden !important;
+        overscroll-behavior: contain !important;
+        box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.9) !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        padding-bottom: env(safe-area-inset-bottom, 8px) !important;
+    }
+
+        /* Top drag handle indicator line */
+        .comment-modal::before {
+            content: "";
+            width: 36px;
+            height: 4px;
+            background: #555;
+            border-radius: 2px;
+            margin: 8px auto 4px;
+            flex-shrink: 0;
+        }
+
+    .comment-image-side {
+        display: none !important;
+    }
+
+    .comment-right-side {
+        width: 100% !important;
+        height: 100% !important;
+        border-left: none !important;
+        flex: 1 1 0% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+    }
+
+    .comment-header {
+        padding: 8px 16px 12px !important;
+        border-bottom: 1px solid #2a2a2a !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: relative !important;
+        flex-shrink: 0 !important;
+    }
+
+        .comment-header a {
+            display: none !important;
+        }
+
+        .comment-header::before {
+            content: "Comments";
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            text-align: center;
+        }
+
+    .close-btn {
+        display: none !important; /* IG-style: no visible X on mobile, tap outside or swipe down to close */
+    }
+
+    /* SCROLLABLE COMMENTS LIST */
+    .comments-list {
+        flex: 1 1 0% !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding: 12px 16px !important;
+    }
+
+    /* COMMENT INPUT BOX (Pinned at Bottom of Modal, User Avatar on Left) */
+    .comment-input-area {
+        flex: 0 0 auto !important;
+        flex-shrink: 0 !important;
+        background: #1c1c1e !important;
+        border-top: 1px solid #2a2a2a !important;
+        padding: 10px 16px 12px !important;
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 100 !important;
+        display: block !important;
+        visibility: visible !important;
+        width: 100% !important;
+        margin-top: auto !important;
+    }
+
+        .comment-input-area .comment-input-row,
+        .comment-input-area form {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            width: 100% !important;
+            visibility: visible !important;
+        }
+
+        .comment-input-area input {
+            flex: 1 !important;
+            background: #2a2a2a !important;
+            border: none !important;
+            border-radius: 20px !important;
+            padding: 10px 14px !important;
+            color: #ffffff !important;
+            font-size: 14px !important;
+            outline: none !important;
+            visibility: visible !important;
+        }
+
+        .comment-input-area button {
+            background: none !important;
+            border: none !important;
+            color: #0095f6 !important;
+            font-weight: bold !important;
+            font-size: 14px !important;
+            cursor: pointer !important;
+            visibility: visible !important;
+        }
+
+        /* ── Mobile-only: swap emoji trigger for user avatar, and the plain
+       "Post" text for an animated send-arrow that only appears while
+       typing. Desktop/laptop view is untouched — these rules only exist
+       inside this max-width:768px block. ── */
+        .comment-input-area .emoji-trigger-btn,
+        .comment-input-area .post-text-btn {
+            display: none !important;
+        }
+
+    .comment-user-avatar {
+        display: block !important;
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 50% !important;
+        object-fit: cover !important;
+        flex-shrink: 0 !important;
+    }
+
+    .send-comment-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 50% !important;
+        background: none !important;
+        border: none !important;
+        color: #0095f6 !important;
+        flex-shrink: 0 !important;
+        padding: 0 !important;
+        opacity: 0 !important;
+        transform: scale(0.5) rotate(-15deg) !important;
+        pointer-events: none !important;
+        transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.34,1.56,.64,1), background-color 0.15s ease !important;
+    }
+
+        .send-comment-btn.active {
+            opacity: 1 !important;
+            transform: scale(1) rotate(0deg) !important;
+            pointer-events: auto !important;
+        }
+
+    .quick-reaction-row {
+        display: flex !important;
+    }
+
+        .send-comment-btn:active {
+            transform: scale(0.85) !important;
+        }
+
+    /* Hide bottom nav while a comment modal is open (freed-up space for the sheet). */
+    body.comment-open .sidebar {
+        display: none !important;
+    }
+
+    /* Keep the top header visible (so your scroll show/hide behavior still works),
+       but tint + blur it to match the comment overlay so it blends into the
+       dimmed background instead of sitting on top as a solid opaque bar. */
+    body.comment-open .mobile-header {
+        background-color: rgba(18, 18, 18, 0.65) !important;
+        -webkit-backdrop-filter: blur(4px) !important;
+        backdrop-filter: blur(4px) !important;
+    }
+
+    body.comment-open .comment-modal {
+        margin-bottom: 0 !important;
+        height: var(--comment-modal-open-height) !important;
+        max-height: var(--comment-modal-open-max-height) !important;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}

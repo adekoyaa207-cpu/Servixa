@@ -3,773 +3,1035 @@
 }
 
 <style>
-    * { box-sizing: border-box; }
+* { box-sizing: border-box; }
 
-    .cp-wrap {
-        max-width: 520px;
-        margin: 24px auto 80px;
-        padding: 0 16px;
-    }
+.ig-create {
+    position: fixed;
+    inset: 0;
+    left: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    z-index: 10;
+}
+.ig-modal {
+    background: #1a1a1a;
+    border-radius: 16px;
+    border: 1px solid #2a2a2a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    width: 520px;
+    max-height: 90vh;
+}
+.ig-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid #2a2a2a;
+    flex-shrink: 0;
+}
+.ig-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    flex: 1;
+    text-align: center;
+}
+.ig-modal-back {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    width: 40px;
+}
+.ig-modal-next {
+    background: none;
+    border: none;
+    color: #0095f6;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 60px;
+    text-align: right;
+    padding: 0;
+}
+.ig-modal-next:disabled { color: #333; cursor: default; }
 
-    .cp-header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 28px;
-    }
+.ig-step { display: none; }
+.ig-step.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
 
-    .cp-header h2 {
-        font-size: 22px;
-        font-weight: 700;
-        color: #f5f5f5;
-        margin: 0;
-    }
+.ig-select-zone {
+    flex: 1;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: #0d0d0d;
+}
+.ig-select-zone img,
+.ig-select-zone video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+}
+.ig-select-icon {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: #262626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+}
 
-    .cp-header-icon {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #0095f6, #1877f2);
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
 
-    /* ── Tab Switcher ── */
-    .cp-tabs {
-        display: flex;
-        background: #161616;
-        border: 1px solid #222;
-        border-radius: 14px;
-        padding: 4px;
-        margin-bottom: 20px;
-        gap: 4px;
-    }
+.ig-preview-wrap {
+    width: 100%;
+    aspect-ratio: 1;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.ig-preview-wrap img,
+.ig-preview-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 
-    .cp-tab {
-        flex: 1;
-        padding: 10px;
-        border-radius: 10px;
-        border: none;
-        background: transparent;
-        color: #666;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-    }
+.ig-tag-btn {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    background: rgba(0,0,0,0.6);
+    border: none;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    gap: 6px;
+}
 
-    .cp-tab.active {
-        background: #0095f6;
-        color: white;
-        box-shadow: 0 2px 12px rgba(0,149,246,0.35);
-    }
+.ig-tagged-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px;
+}
+.ig-tag-chip {
+    background: #262626;
+    border-radius: 20px;
+    padding: 4px 10px 4px 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: white;
+}
+.ig-tag-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.ig-tag-chip-remove {
+    background: none; border: none; color: #888;
+    cursor: pointer; padding: 0; font-size: 14px; line-height: 1;
+}
 
-    /* ── Upload Zone ── */
-    .cp-upload-zone {
-        width: 100%;
-        aspect-ratio: 1;
-        background: #0d0d0d;
-        border: 2px dashed #2a2a2a;
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        cursor: pointer;
-        position: relative;
-        transition: border-color 0.2s, background 0.2s;
-        margin-bottom: 16px;
-    }
+.ig-filter-list {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 14px;
+    scrollbar-width: none;
+    flex-shrink: 0;
+}
+.ig-filter-list::-webkit-scrollbar { display: none; }
+.ig-filter-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.65;
+    transition: opacity 0.15s;
+}
+.ig-filter-item:hover, .ig-filter-item.selected { opacity: 1; }
+.ig-filter-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+}
+.ig-filter-item.selected .ig-filter-thumb { border-color: white; }
+.ig-filter-name {
+    font-size: 10px;
+    color: #888;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+}
+.ig-filter-item.selected .ig-filter-name { color: white; font-weight: 700; }
 
-    .cp-upload-zone:hover {
-        border-color: #0095f6;
-        background: #0d1520;
-    }
+.ig-caption-scroll { flex: 1; overflow-y: auto; }
+.ig-caption-scroll::-webkit-scrollbar { width: 4px; }
+.ig-caption-scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
 
-    .cp-upload-zone img,
-    .cp-upload-zone video {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
+.ig-caption-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid #2a2a2a;
+    position: relative;
+}
+.ig-caption-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%; object-fit: cover; flex-shrink: 0;
+}
+.ig-caption-textarea {
+    background: none; border: none; color: white;
+    font-size: 15px; resize: none; outline: none;
+    flex: 1; font-family: inherit; line-height: 1.5; min-height: 90px;
+}
+.ig-caption-textarea::placeholder { color: #555; }
+.ig-caption-media-thumb {
+    width: 52px; height: 52px; border-radius: 4px; object-fit: cover; flex-shrink: 0;
+}
 
-    .cp-placeholder {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        pointer-events: none;
-    }
+.ig-caption-emoji-btn {
+    background: none; border: none; color: #888;
+    cursor: pointer; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; font-size: 14px; border-bottom: 1px solid #2a2a2a;
+}
+.ig-char-count { font-size: 12px; color: #555; }
 
-    .cp-placeholder-icon {
-        width: 72px;
-        height: 72px;
-        background: #1a1a1a;
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #2a2a2a;
-    }
+.ig-caption-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #2a2a2a;
+    font-size: 14px;
+    color: white;
+    gap: 12px;
+}
+.ig-caption-row input {
+    background: none; border: none; color: #888;
+    font-size: 14px; outline: none; flex: 1; text-align: right;
+}
+.ig-caption-row input::placeholder { color: #555; }
 
-    .cp-placeholder p {
-        color: #555;
-        font-size: 14px;
-        margin: 0;
-        text-align: center;
-        line-height: 1.5;
-    }
+.ig-settings-section { border-top: 6px solid #111; }
+.ig-settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1px solid #2a2a2a;
+}
+.ig-settings-row:last-child { border-bottom: none; }
+.ig-settings-label { font-size: 14px; color: white; }
+.ig-settings-sub { font-size: 12px; color: #555; margin-top: 3px; line-height: 1.4; }
 
-    .cp-placeholder strong {
-        color: #0095f6;
-        display: block;
-        font-size: 15px;
-        margin-bottom: 2px;
-    }
+.ig-toggle {
+    position: relative; display: inline-block;
+    width: 46px; height: 27px; flex-shrink: 0;
+}
+.ig-toggle input { opacity: 0; width: 0; height: 0; }
+.ig-toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #333; border-radius: 27px; transition: 0.2s;
+}
+.ig-toggle-slider::before {
+    content: ""; position: absolute;
+    height: 21px; width: 21px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+.ig-toggle input:checked + .ig-toggle-slider { background: #0095f6; }
+.ig-toggle input:checked + .ig-toggle-slider::before { transform: translateX(19px); }
 
-    .cp-change-btn {
-        position: absolute;
-        bottom: 12px;
-        right: 12px;
-        background: rgba(0,0,0,0.7);
-        border: 1px solid #333;
-        color: white;
-        font-size: 12px;
-        font-weight: 600;
-        padding: 6px 12px;
-        border-radius: 20px;
-        cursor: pointer;
-        backdrop-filter: blur(6px);
-        display: none;
-    }
+.ig-share-btn {
+    width: 100%; padding: 14px; background: #0095f6; border: none;
+    color: white; font-size: 15px; font-weight: 700; cursor: pointer;
+    flex-shrink: 0; transition: opacity 0.15s;
+}
+.ig-share-btn:hover { opacity: 0.9; }
 
-    input[type="file"] { display: none; }
+.ig-uploading {
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 30px; gap: 20px; flex: 1;
+}
+.ig-uploading.show { display: flex; }
+.ig-progress-bar-wrap {
+    width: 80%; max-width: 300px;
+    height: 3px; background: #333; border-radius: 2px; overflow: hidden;
+}
+.ig-progress-bar { height: 100%; background: white; border-radius: 2px; width: 0%; }
 
-    /* ── Filter Strip ── */
-    .cp-filters {
-        display: none;
-        gap: 10px;
-        overflow-x: auto;
-        padding: 4px 2px 18px;
-        scrollbar-width: none;
-        margin-bottom: 4px;
-    }
-    .cp-filters::-webkit-scrollbar { display: none; }
-    .cp-filters.active { display: flex; }
+.ig-tag-overlay {
+    background: rgba(0,0,0,0.85);
+}
 
-    .cp-filter-item {
-        flex-shrink: 0;
-        text-align: center;
-        cursor: pointer;
-        opacity: 0.7;
-        transition: opacity 0.15s;
-    }
-    .cp-filter-item:hover { opacity: 1; }
-    .cp-filter-item.selected { opacity: 1; }
-
-    .cp-filter-thumb {
-        width: 62px;
-        height: 62px;
-        border-radius: 12px;
-        object-fit: cover;
-        border: 2px solid transparent;
-        display: block;
-        margin-bottom: 5px;
-        transition: border-color 0.15s;
-    }
-    .cp-filter-item.selected .cp-filter-thumb { border-color: #0095f6; }
-    .cp-filter-name { font-size: 10px; color: #777; font-weight: 500; }
-    .cp-filter-item.selected .cp-filter-name { color: #0095f6; font-weight: 700; }
-
-    /* ── Form Fields ── */
-    .cp-field {
-        background: #111;
-        border: 1px solid #222;
-        border-radius: 14px;
-        padding: 14px 16px;
-        color: white;
-        font-size: 14px;
-        width: 100%;
-        outline: none;
-        transition: border-color 0.2s;
-        resize: none;
-        font-family: inherit;
-    }
-    .cp-field:focus { border-color: #0095f6; }
-    .cp-field::placeholder { color: #444; }
-
-    .cp-field-wrap {
-        position: relative;
-        margin-bottom: 12px;
-    }
-
-    .cp-field-label {
-        font-size: 11px;
-        font-weight: 600;
-        color: #555;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        margin-bottom: 6px;
-        display: block;
-    }
-
-    .cp-char-count {
-        position: absolute;
-        bottom: 12px;
-        right: 14px;
-        font-size: 11px;
-        color: #444;
-        pointer-events: none;
-    }
-
-    /* ── Location ── */
-    .cp-location-wrap {
-        position: relative;
-        margin-bottom: 12px;
-    }
-    .cp-location-icon {
-        position: absolute;
-        left: 14px;
-        top: 50%;
-        transform: translateY(-50%);
-        stroke: #444;
-        pointer-events: none;
-    }
-    .cp-location-wrap .cp-field {
-        padding-left: 42px;
-        padding-right: 70px;
-    }
-    .cp-detect-btn {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        background: none;
-        border: none;
-        color: #0095f6;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        padding: 4px 0;
-    }
-
-    /* ── Tag Dropdown ── */
-    .cp-tag-dropdown {
-        display: none;
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        right: 0;
-        background: #161616;
-        border: 1px solid #2a2a2a;
-        border-radius: 12px;
-        max-height: 200px;
-        overflow-y: auto;
-        z-index: 50;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    }
-
-    /* ── Advanced Settings ── */
-    .cp-settings {
-        background: #111;
-        border: 1px solid #222;
-        border-radius: 14px;
-        margin-bottom: 20px;
-        overflow: hidden;
-    }
-
-    .cp-settings-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 15px 16px;
-        cursor: pointer;
-        user-select: none;
-    }
-
-    .cp-settings-header-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .cp-settings-icon {
-        width: 32px;
-        height: 32px;
-        background: #1a1a1a;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #2a2a2a;
-    }
-
-    .cp-settings-title { font-size: 14px; font-weight: 600; color: #ddd; }
-    .cp-settings-chevron { stroke: #555; transition: transform 0.2s; }
-    .cp-settings-header.open .cp-settings-chevron { transform: rotate(180deg); }
-
-    .cp-settings-body { display: none; border-top: 1px solid #1a1a1a; }
-    .cp-settings-body.open { display: block; }
-
-    .cp-setting-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 14px 16px;
-        border-bottom: 1px solid #161616;
-        gap: 16px;
-    }
-    .cp-setting-row:last-child { border-bottom: none; }
-
-    .cp-setting-label { font-size: 14px; color: #ccc; font-weight: 500; }
-    .cp-setting-sub { font-size: 12px; color: #555; margin-top: 3px; line-height: 1.4; }
-
-    .cp-toggle {
-        position: relative;
-        display: inline-block;
-        width: 46px;
-        height: 27px;
-        flex-shrink: 0;
-    }
-    .cp-toggle input { opacity: 0; width: 0; height: 0; }
-    .cp-toggle-slider {
-        position: absolute;
-        cursor: pointer;
-        inset: 0;
-        background: #2a2a2a;
-        border-radius: 27px;
-        transition: 0.2s;
-    }
-    .cp-toggle-slider::before {
-        content: "";
-        position: absolute;
-        height: 21px;
-        width: 21px;
-        left: 3px;
-        bottom: 3px;
-        background: white;
-        border-radius: 50%;
-        transition: 0.2s;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-    }
-    .cp-toggle input:checked + .cp-toggle-slider { background: #0095f6; }
-    .cp-toggle input:checked + .cp-toggle-slider::before { transform: translateX(19px); }
-
-    /* ── Upload Progress ── */
-    .cp-progress {
-        display: none;
-        background: #111;
-        border: 1px solid #222;
-        border-radius: 14px;
-        padding: 16px;
-        margin-bottom: 16px;
-        text-align: center;
-    }
-
-    .cp-progress-bar-wrap {
-        height: 4px;
-        background: #222;
-        border-radius: 4px;
-        margin-top: 10px;
-        overflow: hidden;
-    }
-
-    .cp-progress-bar {
-        height: 100%;
-        background: linear-gradient(90deg, #0095f6, #1877f2);
-        border-radius: 4px;
-        width: 0%;
-        animation: progressAnim 3s ease forwards;
-    }
-
-    
-
-    .cp-progress p {
-        color: #888;
-        font-size: 13px;
-        margin: 0;
-    }
-
-    /* ── Share Button ── */
-    .cp-share-btn {
-        width: 100%;
-        padding: 15px;
-        background: linear-gradient(135deg, #0095f6, #1877f2);
-        border: none;
-        border-radius: 14px;
-        color: white;
-        font-size: 16px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: opacity 0.2s, transform 0.1s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        letter-spacing: 0.3px;
-        box-shadow: 0 4px 20px rgba(0,149,246,0.3);
-    }
-    .cp-share-btn:hover { opacity: 0.9; transform: translateY(-1px); }
-    .cp-share-btn:active { transform: translateY(0); }
-    .cp-share-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+@@keyframes igSpin { to { transform: rotate(360deg); } }
 </style>
 
-<div class="cp-wrap">
-    <div class="cp-header">
-        <div class="cp-header-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
-                <rect x="3" y="3" width="18" height="18" rx="3"/>
-                <circle cx="9" cy="9" r="2"/>
-                <path d="M21 15l-5-5L5 21"/>
-            </svg>
-        </div>
-        <h2>New Post</h2>
-    </div>
+<form method="post" action="/Post/Create" enctype="multipart/form-data" id="createPostForm">
+    <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none;" />
+    <input type="file" id="imageInput" name="image" accept="image/*" style="display:none;" />
+    <input type="file" id="videoInput" name="video" accept="video/*" style="display:none;" />
+    <input type="hidden" name="cssFilter" id="cssFilterInput"value="Original" />
+    <input type="hidden" name="taggedUsers" id="taggedUsersInput" value="" />
+    <input type="hidden" name="trimStart" id="trimStartInput" value="0" />
+    <input type="hidden" name="trimEnd" id="trimEndInput" value="" />
 
-    <form method="post" action="/Post/Create" enctype="multipart/form-data" id="createPostForm">
+    <div class="ig-create">
+    <div class="ig-modal">
 
-        <!-- Tab Switcher -->
-        <div class="cp-tabs">
-            <button type="button" class="cp-tab active" id="tab-photo" onclick="switchTab('photo')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <rect x="3" y="3" width="18" height="18" rx="3"/>
-                    <circle cx="9" cy="9" r="2"/>
-                    <path d="M21 15l-5-5L5 21"/>
+        <!-- HEADER -->
+        <div class="ig-modal-header">
+            <button type="button" class="ig-modal-back" id="backBtn" onclick="goBack()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+                    <line x1="19" y1="12" x2="5" y2="12"/>
+                    <polyline points="12 19 5 12 12 5"/>
                 </svg>
-                Photo
             </button>
-            <button type="button" class="cp-tab" id="tab-video" onclick="switchTab('video')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <polygon points="23 7 16 12 23 17 23 7"/>
-                    <rect x="1" y="5" width="15" height="14" rx="2"/>
-                </svg>
-                Video
-            </button>
+            <span class="ig-modal-title" id="modalTitle">Create new post</span>
+            <button type="button" class="ig-modal-next" id="nextBtn" onclick="goNext()" disabled>Next</button>
         </div>
 
-        <!-- Upload Zone -->
-        <div class="cp-upload-zone" id="uploadZone" onclick="triggerUpload()">
-            <img id="previewImg" src="" style="display:none;" />
-            <video id="previewVideo" style="display:none;" muted playsinline loop></video>
-            <div class="cp-placeholder" id="placeholder">
-                <div class="cp-placeholder-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.5">
-                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                        <polyline points="17 8 12 3 7 8"/>
-                        <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                </div>
-                <p><strong id="placeholderTitle">Tap to upload photo</strong>JPG, PNG, WEBP supported</p>
-            </div>
-            <button type="button" class="cp-change-btn" id="changeBtn" onclick="event.stopPropagation(); triggerUpload()">
-                Change
-            </button>
-        </div>
-
-        <input type="file" id="imageInput" name="image" accept="image/*" />
-        <input type="file" id="videoInput" name="video" accept="video/*" />
-
-        <!-- Filter Strip -->
-        <div class="cp-filters" id="filterStrip"></div>
-        <input type="hidden" name="cssFilter" id="cssFilterInput" value="none" />
-
-       <!-- Caption -->
-<div class="cp-field-wrap" style="margin-bottom:12px;">
-    <label class="cp-field-label">Caption</label>
-    <div style="position:relative;">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-            <button class="emoji-trigger-btn" type="button"
-                    onclick="openEmojiPicker(this, 'captionInput')"
-                    title="Add emoji">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <circle cx="12" cy="12" r="10"/>
-    <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
-    <circle cx="9" cy="9" r="1" fill="currentColor"/>
-    <circle cx="15" cy="9" r="1" fill="currentColor"/>
-</svg>
-            </button>
-            <span style="font-size:12px;color:#555;">Add emoji</span>
-        </div>
-        <textarea class="cp-field" name="caption" id="captionInput" rows="3" maxlength="2200"></textarea>
-        <span class="cp-char-count" id="charCount">0 / 2200</span>
-        <div class="cp-tag-dropdown" id="tagDropdown"></div>
-    </div>
-</div>
-
-        <!-- Service description -->
-        <div class="cp-field-wrap" style="margin-bottom:12px;">
-            <label class="cp-field-label">Service Description</label>
-            <textarea class="cp-field" name="content" rows="2" placeholder="Describe your service..."></textarea>
-        </div>
-
-        <!-- Location -->
-        <div class="cp-field-wrap">
-            <label class="cp-field-label">Location</label>
-            <div class="cp-location-wrap">
-                <svg class="cp-location-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
-                    <circle cx="12" cy="10" r="3"/>
-                </svg>
-                <input class="cp-field" type="text" name="location" id="locationInput" placeholder="Add location" />
-                <button type="button" class="cp-detect-btn" id="detectLocationBtn" onclick="detectLocation()">Detect</button>
-            </div>
-        </div>
-
-        <!-- Progress -->
-        <div class="cp-progress" id="uploadProgress">
-            <p>⏳ Uploading to cloud... please wait</p>
-            <div class="cp-progress-bar-wrap">
-                <div class="cp-progress-bar"></div>
-            </div>
-        </div>
-
-        <!-- Advanced Settings -->
-        <div class="cp-settings">
-            <div class="cp-settings-header" id="settingsHeader" onclick="toggleSettings()">
-                <div class="cp-settings-header-left">
-                    <div class="cp-settings-icon">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        <!-- STEP 1: SELECT -->
+        <div class="ig-step active" id="step1">
+            <div class="ig-select-zone" onclick="triggerUpload()">
+                <img id="previewImg" src="" style="display:none;" />
+                <video id="previewVideo" style="display:none;" playsinline loop></video>
+                <div id="selectPlaceholder" style="display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:1;">
+                    <div class="ig-select-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                            <circle cx="9" cy="9" r="2"/>
+                            <path d="M21 15l-5-5L5 21"/>
                         </svg>
                     </div>
-                    <span class="cp-settings-title">Advanced Settings</span>
+                    <div style="color:white;font-size:22px;font-weight:400;">Select photo and video</div>
+                    <button type="button" onclick="event.stopPropagation(); triggerUpload()"
+                            style="background:#0095f6;border:none;color:white;padding:8px 18px;
+                                   border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">
+                        Select from computer
+                    </button>
                 </div>
-                <svg class="cp-settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2">
-                    <polyline points="6 9 12 15 18 9"/>
-                </svg>
             </div>
-            <div class="cp-settings-body" id="settingsBody">
-                <div class="cp-setting-row">
-                    <div>
-                        <div class="cp-setting-label">Turn off commenting</div>
-                        <div class="cp-setting-sub">People won't be able to comment on this post.</div>
+            
+        </div>
+
+        <!-- STEP 2: EDIT -->
+        <div class="ig-step" id="step2" style="overflow-y:auto;">
+            <div class="ig-preview-wrap" style="position:relative;">
+                <img id="filterPreviewImg" src="" style="display:none;" />
+                <video id="filterPreviewVideo" style="display:none;" muted playsinline loop></video>
+                <button type="button" id="tagPeopleBtn"
+                        onclick="openTagOverlay()"
+                        style="display:none;position:absolute;bottom:14px;left:14px;
+                               background:rgba(0,0,0,0.6);border:none;color:white;
+                               font-size:13px;font-weight:600;padding:8px 14px;
+                               border-radius:20px;cursor:pointer;backdrop-filter:blur(6px);
+                               align-items:center;gap:6px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 010 7.75"/>
+                    </svg>
+                    Tag people
+                </button>
+            </div>
+            <div class="ig-tagged-chips" id="taggedChips"></div>
+            <div class="ig-filter-list" id="filterStrip"></div>
+
+            <!-- TRIM UI (video only) -->
+            <div id="trimUI" style="display:none; padding:16px; border-top:1px solid #2a2a2a;">
+                <div style="font-size:12px;color:#aaa;margin-bottom:10px;font-weight:700;letter-spacing:1px;">TRIM</div>
+                <div style="position:relative;height:48px;background:#262626;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+                    <canvas id="trimCanvas" style="width:100%;height:48px;display:block;"></canvas>
+                    <div id="trimHandle" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;">
+                        <div id="trimStart" style="position:absolute;top:0;bottom:0;left:0;width:16px;background:rgba(255,255,255,0.9);cursor:ew-resize;border-radius:4px 0 0 4px;pointer-events:auto;z-index:2;"></div>
+                        <div id="trimEnd" style="position:absolute;top:0;bottom:0;right:0;width:16px;background:rgba(255,255,255,0.9);cursor:ew-resize;border-radius:0 4px 4px 0;pointer-events:auto;z-index:2;"></div>
+                        <div id="trimRange" style="position:absolute;top:0;bottom:0;left:16px;right:16px;border-top:2px solid white;border-bottom:2px solid white;pointer-events:none;"></div>
                     </div>
-                    <label class="cp-toggle">
-                        <input type="checkbox" name="commentsDisabled" value="true" />
-                        <span class="cp-toggle-slider"></span>
-                    </label>
                 </div>
-                <div class="cp-setting-row">
-                    <div>
-                        <div class="cp-setting-label">Hide like count</div>
-                        <div class="cp-setting-sub">Only you will see how many likes this post gets.</div>
-                    </div>
-                    <label class="cp-toggle">
-                        <input type="checkbox" name="hideLikeCount" value="true" />
-                        <span class="cp-toggle-slider"></span>
-                    </label>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#888;">
+                    <span id="trimStartLabel">0:00</span>
+                    <span id="trimEndLabel">0:00</span>
                 </div>
             </div>
         </div>
 
-        <button type="submit" class="cp-share-btn" id="shareBtn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
-                <line x1="22" y1="2" x2="11" y2="13"/>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
-            Share Post
-        </button>
+        <!-- STEP 3: CAPTION + SETTINGS -->
+        <div class="ig-step" id="step3">
+            <div class="ig-caption-scroll">
+                <div class="ig-caption-header">
+                    <img class="ig-caption-avatar" id="captionAvatar"
+                         src="@(ViewBag.CurrentUserAvatar ?? "/images/default.png")"
+                         onerror="this.src='/images/default.png'" />
+                    <div style="flex:1;position:relative;">
+                        <textarea class="ig-caption-textarea" name="caption" id="captionInput"
+                                  maxlength="2200"></textarea>
+                        <div id="tagDropdown"
+                             style="display:none;position:absolute;top:100%;left:0;right:0;
+                                    background:#1e1e1e;border:1px solid #333;border-radius:12px;
+                                    max-height:180px;overflow-y:auto;z-index:100;
+                                    box-shadow:0 8px 24px rgba(0,0,0,0.6);"></div>
+                    </div>
+                    <img class="ig-caption-media-thumb" id="captionThumb" src="" style="display:none;" />
+                </div>
 
-    </form>
+                <button type="button" class="ig-caption-emoji-btn"
+                        onclick="openEmojiPicker(this, 'captionInput')">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M8 13s1.5 3 4 3 4-3 4-3"/>
+                            <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/>
+                            <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                        <span>Add emoji</span>
+                    </div>
+                    <span class="ig-char-count" id="charCount">0 / 2200</span>
+                </button>
+
+                <div class="ig-caption-row" style="cursor:pointer;" onclick="openTagOverlay()">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 010 7.75"/>
+                        </svg>
+                        Tag people
+                    </div>
+                    <div id="taggedChipsInline" style="display:flex;flex-wrap:wrap;gap:4px;flex:1;justify-content:flex-end;"></div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" style="flex-shrink:0;">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                </div>
+
+                <div class="ig-caption-row">
+                    <span>Add location</span>
+                    <div style="display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;">
+                        <input type="text" name="location" id="locationInput" placeholder="Add location" />
+                        <button type="button" id="detectBtn" onclick="detectLocation()"
+                                style="background:#1a1a1a;border:1px solid #333;color:#0095f6;
+                                       cursor:pointer;font-size:12px;font-weight:600;
+                                       padding:4px 10px;border-radius:6px;white-space:nowrap;">
+                            Detect
+                        </button>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" style="flex-shrink:0;">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div style="border-bottom:1px solid #2a2a2a;">
+                    <textarea name="content" rows="2"
+                              placeholder="Service description (optional)"
+                              style="width:100%;background:none;border:none;color:white;font-size:14px;
+                                     padding:14px 16px;outline:none;resize:none;font-family:inherit;line-height:1.5;"></textarea>
+                </div>
+
+                <div class="ig-settings-section">
+                    <div class="ig-settings-row" style="cursor:pointer;" onclick="toggleSettings()">
+                        <span class="ig-settings-label">Advanced settings</span>
+                        <svg id="settingsChevron" width="18" height="18" viewBox="0 0 24 24"
+                             fill="none" stroke="#555" stroke-width="2" style="transition:transform 0.2s;flex-shrink:0;">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </div>
+                    <div id="settingsBody" style="display:none;">
+                        <div class="ig-settings-row">
+                            <div>
+                                <div class="ig-settings-label">Turn off commenting</div>
+                                <div class="ig-settings-sub">People won't be able to comment on this post.</div>
+                            </div>
+                            <label class="ig-toggle">
+                                <input type="checkbox" name="commentsDisabled" value="true" />
+                                <span class="ig-toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="ig-settings-row">
+                            <div>
+                                <div class="ig-settings-label">Hide like count</div>
+                                <div class="ig-settings-sub">Only you will see how many likes this post gets.</div>
+                            </div>
+                            <label class="ig-toggle">
+                                <input type="checkbox" name="hideLikeCount" value="true" />
+                                <span class="ig-toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="ig-share-btn" onclick="submitPost()">Share</button>
+        </div>
+
+        <!-- UPLOADING -->
+        <div class="ig-uploading" id="uploadingState">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.2"
+                 style="animation:igSpin 2s linear infinite;">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+            </svg>
+            <div style="font-size:22px;font-weight:300;color:white;">Sharing...</div>
+            <div class="ig-progress-bar-wrap">
+                <div class="ig-progress-bar" id="igProgressBar"></div>
+            </div>
+        </div>
+
+    </div>
+    </div>
+</form>
+
+<!-- TAG OVERLAY — outside form/modal so fixed works from any step -->
+<div id="tagOverlay"
+     style="position:fixed;inset:0;z-index:9999;display:none;
+            align-items:center;justify-content:center;background:rgba(0,0,0,0.85);">
+    <div style="background:#1a1a1a;border-radius:16px;width:90%;max-width:400px;
+                padding:20px;max-height:80vh;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:16px;font-weight:700;color:white;text-align:center;">Tag people</div>
+        <input type="text" id="tagSearchInput" placeholder="Search"
+               oninput="searchTagUsers(this.value)"
+               style="background:#262626;border:1px solid #333;border-radius:10px;
+                      padding:12px 16px;color:white;font-size:14px;outline:none;width:100%;" />
+        <div id="tagResults"
+             style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;
+                    max-height:200px;overflow-y:auto;"></div>
+        <button type="button" onclick="closeTagOverlay()"
+                style="background:#0095f6;border:none;color:white;font-size:14px;
+                       font-weight:700;cursor:pointer;padding:10px;border-radius:8px;">
+            Done
+        </button>
+    </div>
 </div>
 
 <script>
-    const AT_SYMBOL = String.fromCharCode(64);
-    const captionInput = document.getElementById('captionInput');
-    captionInput.placeholder = "Write a caption... use " + AT_SYMBOL + " to tag";
-
-    let currentTab = 'photo';
-
-    function switchTab(tab) {
-        currentTab = tab;
-        document.getElementById('tab-photo').classList.toggle('active', tab === 'photo');
-        document.getElementById('tab-video').classList.toggle('active', tab === 'video');
-        document.getElementById('placeholderTitle').textContent = tab === 'photo' ? 'Tap to upload photo' : 'Tap to upload video';
-        document.getElementById('previewImg').style.display = 'none';
-        document.getElementById('previewVideo').style.display = 'none';
-        document.getElementById('placeholder').style.display = 'flex';
-        document.getElementById('changeBtn').style.display = 'none';
-        document.getElementById('filterStrip').classList.remove('active');
-        document.getElementById('filterStrip').innerHTML = '';
-    }
-
-    function triggerUpload() {
-        if (currentTab === 'photo') document.getElementById('imageInput').click();
-        else document.getElementById('videoInput').click();
-    }
-
-    // ── Image preview + filters ──
-    const FILTERS = [
-        { name: 'Normal', css: 'none' },
-        { name: 'Mono',   css: 'grayscale(1)' },
-        { name: 'Fade',   css: 'contrast(0.85) brightness(1.1) saturate(0.8)' },
-        { name: 'Warm',   css: 'sepia(0.35) saturate(1.3) brightness(1.05)' },
-        { name: 'Vivid',  css: 'saturate(1.6) contrast(1.1)' },
-        { name: 'Noir',   css: 'grayscale(1) contrast(1.3) brightness(0.9)' },
-        { name: 'Bright', css: 'brightness(1.25) contrast(0.95)' }
+    var FILTERS = [
+        { name: 'Original',  css: 'none' },
+        { name: 'Clarendon', css: 'contrast(1.2) saturate(1.35)' },
+        { name: 'Gingham',   css: 'brightness(1.05) hue-rotate(-10deg) saturate(0.8)' },
+        { name: 'Moon',      css: 'grayscale(1) contrast(1.1) brightness(1.1)' },
+        { name: 'Lark',      css: 'contrast(0.9) brightness(1.1) saturate(1.2)' },
+        { name: 'Reyes',     css: 'sepia(0.22) contrast(0.85) brightness(1.1) saturate(0.75)' },
+        { name: 'Juno',      css: 'saturate(1.4) contrast(1.05) hue-rotate(-5deg)' },
+        { name: 'Slumber',   css: 'saturate(0.66) brightness(1.05) sepia(0.12)' },
+        { name: 'Crema',     css: 'contrast(0.9) saturate(0.8) sepia(0.15) brightness(1.05)' },
+        { name: 'Ludwig',    css: 'contrast(1.05) brightness(1.05) saturate(0.9)' },
+        { name: 'Aden',      css: 'hue-rotate(-20deg) contrast(0.9) saturate(0.85) brightness(1.2)' },
+        { name: 'Mayfair',   css: 'contrast(1.1) saturate(1.1) brightness(1.15)' },
+        { name: 'Rise',      css: 'brightness(1.05) sepia(0.2) contrast(0.9) saturate(0.9)' },
+        { name: 'Hudson',    css: 'brightness(1.2) contrast(0.9) saturate(1.1)' },
+        { name: 'Valencia',  css: 'contrast(1.08) brightness(1.08) saturate(1.2) sepia(0.12)' },
+        { name: 'Lo-Fi',     css: 'saturate(1.5) contrast(1.2)' },
+        { name: 'Sierra',    css: 'contrast(0.8) saturate(0.65) brightness(1.1)' },
+        { name: 'Willow',    css: 'grayscale(0.5) contrast(0.95) brightness(1.1)' },
+        { name: 'X-Pro II',  css: 'contrast(1.1) saturate(1.4)' },
+        { name: 'Noir',      css: 'grayscale(1) contrast(1.3) brightness(0.9)' },
     ];
 
-    document.getElementById('imageInput').addEventListener('change', () => {
-        const file = document.getElementById('imageInput').files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = e => {
-            const img = document.getElementById('previewImg');
-            img.src = e.target.result;
-            img.style.display = 'block';
-            img.style.filter = 'none';
-            document.getElementById('previewVideo').style.display = 'none';
-            document.getElementById('placeholder').style.display = 'none';
-            document.getElementById('changeBtn').style.display = 'block';
-            buildFilterStrip(e.target.result);
-        };
-        reader.readAsDataURL(file);
+    var currentTab = 'photo';
+    var currentStep = 1;
+    var mediaFile = null;
+    var mediaObjectUrl = null;
+    var taggedUsers = [];
+    var trimVideoDuration = 0;
+    var trimStartPct = 0;
+    var trimEndPct = 1;
+    var mentionStart = -1;
+    var AT = String.fromCharCode(64);
+
+    // ── HEADER ──
+    function updateHeader() {
+        var title   = document.getElementById('modalTitle');
+        var nextBtn = document.getElementById('nextBtn');
+        var backBtn = document.getElementById('backBtn');
+        if (currentStep === 1) {
+            title.textContent = currentTab === 'video' ? 'New clip' : 'Create new post';
+            backBtn.style.opacity = '1';
+            backBtn.style.pointerEvents = 'auto';
+            nextBtn.textContent = 'Next';
+            nextBtn.disabled = !mediaFile;
+        } else if (currentStep === 2) {
+            title.textContent = 'Edit';
+            backBtn.style.opacity = '1';
+            backBtn.style.pointerEvents = 'auto';
+            nextBtn.textContent = 'Next';
+            nextBtn.disabled = false;
+        } else if (currentStep === 3) {
+            title.textContent = currentTab === 'video' ? 'New clip' : 'Create new post';
+            backBtn.style.opacity = '1';
+            backBtn.style.pointerEvents = 'auto';
+            nextBtn.textContent = 'Share';
+            nextBtn.disabled = false;
+        }
+    }
+
+    function showStep(n) {
+    ['step1','step2','step3'].forEach(function(s, i) {
+        document.getElementById(s).classList.toggle('active', i === n - 1);
     });
 
-    document.getElementById('videoInput').addEventListener('change', () => {
-        const file = document.getElementById('videoInput').files[0];
-        if (!file) return;
-        if (file.size > 100 * 1024 * 1024) {
-            alert('Video must be under 100MB.');
-            document.getElementById('videoInput').value = '';
+    if (n !== 1) {
+        var v = document.getElementById('previewVideo');
+        if (v) v.pause();
+    }
+
+    if (n === 2) {
+        // Now step2 is visible — safe to build filters/trim
+        if (currentTab === 'photo' && mediaObjectUrl) {
+            buildFilters(mediaObjectUrl);
+            var fv = document.getElementById('filterPreviewVideo');
+            if (fv) fv.pause();
+        } else if (currentTab === 'video' && mediaObjectUrl) {
+            var fv2 = document.getElementById('filterPreviewVideo');
+            if (fv2) { fv2.play().catch(function() {}); }
+            setTimeout(function() { buildTrimUI(mediaObjectUrl); }, 100);
+        }
+    }
+
+    if (n !== 2) {
+        var fv3 = document.getElementById('filterPreviewVideo');
+        if (fv3) fv3.pause();
+    }
+
+    currentStep = n;
+    updateHeader();
+}
+
+    function goNext() {
+        if (currentStep === 3) { submitPost(); return; }
+        if (currentStep === 1 && !mediaFile) return;
+        showStep(currentStep + 1);
+    }
+
+    function goBack() {
+        if (currentStep === 1) {
+            if (mediaFile) {
+                if (confirm('Discard this post?')) {
+                    mediaFile = null;
+                    mediaObjectUrl = null;
+                    document.getElementById('previewImg').style.display = 'none';
+                    var pv = document.getElementById('previewVideo');
+                    pv.pause(); pv.src = ''; pv.style.display = 'none';
+                    document.getElementById('selectPlaceholder').style.display = 'flex';
+                    document.getElementById('nextBtn').disabled = true;
+                   
+                    currentTab = 'photo';
+                    updateHeader();
+                }
+            } else {
+                window.history.back();
+            }
             return;
         }
-        const url = URL.createObjectURL(file);
-        const vid = document.getElementById('previewVideo');
-        vid.src = url;
-        vid.style.display = 'block';
-        document.getElementById('previewImg').style.display = 'none';
-        document.getElementById('placeholder').style.display = 'none';
-        document.getElementById('changeBtn').style.display = 'block';
-        document.getElementById('filterStrip').classList.remove('active');
-    });
-
-    function buildFilterStrip(imgSrc) {
-        const strip = document.getElementById('filterStrip');
-        strip.innerHTML = '';
-        FILTERS.forEach((f, i) => {
-            const opt = document.createElement('div');
-            opt.className = 'cp-filter-item' + (i === 0 ? ' selected' : '');
-            opt.innerHTML =
-                '<img class="cp-filter-thumb" src="' + imgSrc + '" style="filter:' + f.css + '" />' +
-                '<div class="cp-filter-name">' + f.name + '</div>';
-            opt.addEventListener('click', () => {
-                document.getElementById('previewImg').style.filter = f.css;
-                document.getElementById('cssFilterInput').value = f.css;
-                document.querySelectorAll('.cp-filter-item').forEach((el, j) => el.classList.toggle('selected', j === i));
-            });
-            strip.appendChild(opt);
-        });
-        strip.classList.add('active');
+        if (currentStep === 2) {
+            var fv = document.getElementById('filterPreviewVideo');
+            if (fv) fv.pause();
+        }
+        showStep(currentStep - 1);
     }
 
-    // ── Char count ──
-    captionInput.addEventListener('input', () => {
-        document.getElementById('charCount').textContent = captionInput.value.length + ' / 2200';
-        handleMentionAutocomplete();
+    // ── FILE INPUT ──
+    function triggerUpload() {
+        document.getElementById('mediaInput').click();
+    }
+
+    function transferFileToInput(file, isVideo) {
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        var dt2 = new DataTransfer();
+        if (isVideo) {
+            document.getElementById('videoInput').files = dt.files;
+            document.getElementById('imageInput').files = dt2.files;
+        } else {
+            document.getElementById('imageInput').files = dt.files;
+            document.getElementById('videoInput').files = dt2.files;
+        }
+    }
+
+    document.getElementById('mediaInput').addEventListener('change', function() {
+        var file = this.files[0];
+        if (!file) return;
+        mediaFile = file;
+        mediaObjectUrl = URL.createObjectURL(file);
+        var isVideo = file.type.startsWith('video/');
+        currentTab = isVideo ? 'video' : 'photo';
+
+        
+
+        if (isVideo) {
+            if (file.size > 100 * 1024 * 1024) {
+                alert('Video must be under 100MB.');
+                this.value = ''; mediaFile = null; return;
+            }
+            var v = document.getElementById('previewVideo');
+            v.src = mediaObjectUrl; v.muted = false; v.loop = true;
+            v.style.display = 'block';
+            v.play().catch(function() { v.muted = true; v.play(); });
+            document.getElementById('previewImg').style.display = 'none';
+            document.getElementById('selectPlaceholder').style.display = 'none';
+
+            var fVid = document.getElementById('filterPreviewVideo');
+            fVid.src = mediaObjectUrl; fVid.muted = true; fVid.loop = true;
+            fVid.style.display = 'block';
+            fVid.play().catch(function() {});
+            document.getElementById('filterPreviewImg').style.display = 'none';
+
+            var tempV = document.createElement('video');
+            tempV.src = mediaObjectUrl; tempV.muted = true; tempV.currentTime = 0.5;
+            tempV.addEventListener('seeked', function() {
+                try {
+                    var c = document.createElement('canvas');
+                    c.width = tempV.videoWidth; c.height = tempV.videoHeight;
+                    c.getContext('2d').drawImage(tempV, 0, 0);
+                    document.getElementById('captionThumb').src = c.toDataURL();
+                    document.getElementById('captionThumb').style.display = 'block';
+                } catch(e) {}
+            }, { once: true });
+            tempV.load();
+
+            document.getElementById('filterStrip').innerHTML = '';
+            document.getElementById('tagPeopleBtn').style.display = 'none';
+            document.getElementById('trimUI').style.display = 'block';
+           
+
+        } else {
+            document.getElementById('previewImg').src = mediaObjectUrl;
+            document.getElementById('previewImg').style.display = 'block';
+            document.getElementById('previewVideo').style.display = 'none';
+            document.getElementById('selectPlaceholder').style.display = 'none';
+
+            document.getElementById('filterPreviewImg').src = mediaObjectUrl;
+            document.getElementById('filterPreviewImg').style.display = 'block';
+            document.getElementById('filterPreviewVideo').style.display = 'none';
+
+            document.getElementById('captionThumb').src = mediaObjectUrl;
+            document.getElementById('captionThumb').style.display = 'block';
+
+            document.getElementById('tagPeopleBtn').style.display = 'flex';
+            document.getElementById('trimUI').style.display = 'none';
+           
+        }
+
+        transferFileToInput(file, isVideo);
+        document.getElementById('nextBtn').disabled = false;
+        updateHeader();
     });
 
-    // ── Submit ──
-    document.getElementById('createPostForm').addEventListener('submit', () => {
-        const hasMedia = document.getElementById('imageInput').files.length > 0 ||
-                         document.getElementById('videoInput').files.length > 0;
-        if (hasMedia) {
-            document.getElementById('uploadProgress').style.display = 'block';
-            const btn = document.getElementById('shareBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Uploading...';
+    // ── FILTERS ──
+    function buildFilters(imgSrc) {
+        var strip = document.getElementById('filterStrip');
+        strip.innerHTML = '';
+        FILTERS.forEach(function(filter, i) {
+            var item = document.createElement('div');
+            item.className = 'ig-filter-item' + (i === 0 ? ' selected' : '');
+            var thumb = document.createElement('img');
+            thumb.className = 'ig-filter-thumb';
+            thumb.src = imgSrc;
+            thumb.style.filter = filter.css;
+            var name = document.createElement('div');
+            name.className = 'ig-filter-name';
+            name.textContent = filter.name;
+            item.appendChild(thumb);
+            item.appendChild(name);
+            (function(f, idx) {
+                item.addEventListener('click', function() {
+                    document.getElementById('filterPreviewImg').style.filter = f.css;
+                    document.getElementById('previewImg').style.filter = f.css;
+                   document.getElementById('cssFilterInput').value = f.name;
+                    strip.querySelectorAll('.ig-filter-item').forEach(function(el, j) {
+                        el.classList.toggle('selected', j === idx);
+                    });
+                });
+            })(filter, i);
+            strip.appendChild(item);
+        });
+    }
+
+    // ── TRIM ──
+    function buildTrimUI(videoUrl) {
+        trimStartPct = 0; trimEndPct = 1;
+        document.getElementById('trimStart').style.left = '0%';
+        document.getElementById('trimEnd').style.right = '0%';
+        document.getElementById('trimRange').style.left = '16px';
+        document.getElementById('trimRange').style.right = '16px';
+        document.getElementById('trimStartInput').value = '0';
+        document.getElementById('trimEndInput').value = '';
+        document.getElementById('trimStartLabel').textContent = '0:00';
+        document.getElementById('trimEndLabel').textContent = '0:00';
+
+        var vid = document.createElement('video');
+        vid.src = videoUrl; vid.muted = true;
+        vid.addEventListener('loadedmetadata', function() {
+            trimVideoDuration = vid.duration;
+            document.getElementById('trimEndLabel').textContent = fmtTrimTime(vid.duration);
+            document.getElementById('trimEndInput').value = vid.duration.toFixed(2);
+
+            var canvas = document.getElementById('trimCanvas');
+            canvas.width = 460; canvas.height = 48;
+            var ctx = canvas.getContext('2d');
+            var frames = 8;
+            for (var i = 0; i < frames; i++) {
+                (function(idx) {
+                    var t = (vid.duration / frames) * idx;
+                    var snap = document.createElement('video');
+                    snap.src = videoUrl; snap.muted = true; snap.currentTime = t;
+                    snap.addEventListener('seeked', function() {
+                        try {
+                            var x = (canvas.width / frames) * idx;
+                            ctx.drawImage(snap, x, 0, canvas.width / frames, 48);
+                        } catch(e) {}
+                    }, { once: true });
+                    snap.load();
+                })(i);
+            }
+        });
+        vid.load();
+
+        setupTrimDrag('trimStart', true);
+        setupTrimDrag('trimEnd', false);
+    }
+
+    function setupTrimDrag(handleId, isStart) {
+        var handle = document.getElementById(handleId);
+        var container = handle.parentElement.parentElement;
+        var dragging = false;
+
+        function getX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+
+        function onMove(e) {
+            if (!dragging) return;
+            e.preventDefault();
+            var rect = container.getBoundingClientRect();
+            var pct = (getX(e) - rect.left) / rect.width;
+            pct = Math.max(0, Math.min(1, pct));
+            if (isStart) {
+                trimStartPct = Math.min(pct, trimEndPct - 0.05);
+                document.getElementById('trimStart').style.left = (trimStartPct * 100) + '%';
+                document.getElementById('trimRange').style.left = 'calc(' + (trimStartPct * 100) + '% + 16px)';
+                var t = trimStartPct * trimVideoDuration;
+                document.getElementById('trimStartLabel').textContent = fmtTrimTime(t);
+                document.getElementById('trimStartInput').value = t.toFixed(2);
+            } else {
+                trimEndPct = Math.max(pct, trimStartPct + 0.05);
+                document.getElementById('trimEnd').style.right = ((1 - trimEndPct) * 100) + '%';
+                document.getElementById('trimRange').style.right = 'calc(' + ((1 - trimEndPct) * 100) + '% + 16px)';
+                var t2 = trimEndPct * trimVideoDuration;
+                document.getElementById('trimEndLabel').textContent = fmtTrimTime(t2);
+                document.getElementById('trimEndInput').value = t2.toFixed(2);
+            }
+        }
+
+        handle.addEventListener('mousedown', function(e) { dragging = true; e.preventDefault(); });
+        handle.addEventListener('touchstart', function() { dragging = true; }, { passive: true });
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('mouseup', function() { dragging = false; });
+        document.addEventListener('touchend', function() { dragging = false; });
+    }
+
+    function fmtTrimTime(s) {
+        s = Math.round(s);
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    // ── TAG PEOPLE ──
+    function openTagOverlay() {
+        document.getElementById('tagOverlay').style.display = 'flex';
+        document.getElementById('tagSearchInput').focus();
+    }
+    function closeTagOverlay() {
+        document.getElementById('tagOverlay').style.display = 'none';
+        document.getElementById('tagSearchInput').value = '';
+        document.getElementById('tagResults').innerHTML = '';
+    }
+    function searchTagUsers(q) {
+        if (!q || q.length < 1) { document.getElementById('tagResults').innerHTML = ''; return; }
+        fetch('/Post/SearchUsers?q=' + encodeURIComponent(q))
+            .then(function(r) { return r.json(); })
+            .then(function(users) {
+                var results = document.getElementById('tagResults');
+                if (!users.length) {
+                    results.innerHTML = '<div style="padding:12px 16px;color:#555;font-size:13px;">No results</div>';
+                    return;
+                }
+                results.innerHTML = users.map(function(u) {
+                    return '<div onclick="addTag(' + u.id + ',\'' + escJS(u.name) + '\',\'' + escJS(u.handle) + '\',\'' + escJS(u.avatar||'') + '\')" ' +
+                        'style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;color:white;" ' +
+                        'onmouseover="this.style.background=\'#262626\'" onmouseout="this.style.background=\'transparent\'">' +
+                        '<img src="' + (u.avatar||'/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" />' +
+                        '<div><div style="font-size:14px;font-weight:600;">' + u.handle + '</div>' +
+                        '<div style="font-size:12px;color:#555;">' + u.name + '</div></div></div>';
+                }).join('');
+            });
+    }
+    function addTag(id, name, handle, avatar) {
+        if (taggedUsers.find(function(u) { return u.id === id; })) { closeTagOverlay(); return; }
+        taggedUsers.push({ id: id, name: name, handle: handle, avatar: avatar });
+        renderTagChips();
+        closeTagOverlay();
+        document.getElementById('taggedUsersInput').value = taggedUsers.map(function(u) { return u.id; }).join(',');
+    }
+    function removeTag(id) {
+        taggedUsers = taggedUsers.filter(function(u) { return u.id !== id; });
+        renderTagChips();
+        document.getElementById('taggedUsersInput').value = taggedUsers.map(function(u) { return u.id; }).join(',');
+    }
+    function renderTagChips() {
+        var html = taggedUsers.map(function(u) {
+            return '<div class="ig-tag-chip">' +
+                '<img src="' + (u.avatar||'/images/default.png') + '" onerror="this.src=\'/images/default.png\'" />' +
+                u.handle +
+                '<button type="button" class="ig-tag-chip-remove" onclick="removeTag(' + u.id + ')">✕</button>' +
+                '</div>';
+        }).join('');
+        var c1 = document.getElementById('taggedChips');
+        var c2 = document.getElementById('taggedChipsInline');
+        if (c1) c1.innerHTML = html;
+        if (c2) c2.innerHTML = html;
+    }
+
+    // ── @@MENTION AUTOCOMPLETE ──
+    document.getElementById('captionInput').placeholder = 'Write a caption... use ' + AT + ' to tag';
+    document.getElementById('captionInput').addEventListener('input', function() {
+        document.getElementById('charCount').textContent = this.value.length + ' / 2200';
+        handleMention();
+    });
+
+    function handleMention() {
+        var input = document.getElementById('captionInput');
+        var val = input.value;
+        var cursor = input.selectionStart;
+        var at = -1;
+        for (var i = cursor - 1; i >= 0; i--) {
+            if (val[i] === AT) { at = i; break; }
+            if (val[i] === ' ' || val[i] === '\n') break;
+        }
+        var dropdown = document.getElementById('tagDropdown');
+        if (at === -1) { dropdown.style.display = 'none'; return; }
+        var query = val.substring(at + 1, cursor);
+        mentionStart = at;
+        if (!query.length) { dropdown.style.display = 'none'; return; }
+        fetch('/Post/SearchUsers?q=' + encodeURIComponent(query))
+            .then(function(r) { return r.json(); })
+            .then(function(users) {
+                if (!users.length) { dropdown.style.display = 'none'; return; }
+                dropdown.innerHTML = users.map(function(u) {
+                    return '<div onclick="selectMention(\'' + escJS(u.handle) + '\')" ' +
+                        'style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;color:white;" ' +
+                        'onmouseover="this.style.background=\'#262626\'" onmouseout="this.style.background=\'transparent\'">' +
+                        '<img src="' + (u.avatar||'/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />' +
+                        '<div><div style="font-weight:600;font-size:13px;">' + u.handle + '</div>' +
+                        '<div style="color:#555;font-size:12px;">' + u.name + '</div></div></div>';
+                }).join('');
+                dropdown.style.display = 'block';
+            });
+    }
+
+    function selectMention(handle) {
+        var input = document.getElementById('captionInput');
+        var val = input.value;
+        var cursor = input.selectionStart;
+        input.value = val.substring(0, mentionStart) + AT + handle + ' ' + val.substring(cursor);
+        document.getElementById('tagDropdown').style.display = 'none';
+        input.focus();
+        document.getElementById('charCount').textContent = input.value.length + ' / 2200';
+    }
+
+    document.addEventListener('click', function(e) {
+        var dropdown = document.getElementById('tagDropdown');
+        if (dropdown && e.target !== document.getElementById('captionInput')) {
+            dropdown.style.display = 'none';
         }
     });
 
-    // Spinner animation
-    const spinStyle = document.createElement('style');
-    spinStyle.textContent = '@@keyframes spin { to { transform: rotate(360deg); } }';
-    document.head.appendChild(spinStyle);
-
-    // ── Settings toggle ──
-    function toggleSettings() {
-        document.getElementById('settingsHeader').classList.toggle('open');
-        document.getElementById('settingsBody').classList.toggle('open');
+    function escJS(str) {
+        return (str || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
     }
 
-    // ── Location detect ──
+    // ── SETTINGS ──
+    function toggleSettings() {
+        var body = document.getElementById('settingsBody');
+        var chevron = document.getElementById('settingsChevron');
+        var open = body.style.display === 'none';
+        body.style.display = open ? 'block' : 'none';
+        chevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0)';
+    }
+
+    // ── LOCATION ──
     function detectLocation() {
-        const btn = document.getElementById('detectLocationBtn');
-        const input = document.getElementById('locationInput');
+        var btn = document.getElementById('detectBtn');
+        var input = document.getElementById('locationInput');
         if (!navigator.geolocation) { alert('Location not supported.'); return; }
-        const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3';
         btn.textContent = '...';
         navigator.geolocation.getCurrentPosition(
-            async (pos) => {
-                const { latitude, longitude } = pos.coords;
-                try {
-                    const res = await fetch(`https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`);
-                    if (!res.ok) throw new Error();
-                    const data = await res.json();
-                    const addr = data.address || {};
-                    const area = addr.suburb || addr.neighbourhood || addr.quarter || '';
-                    const lga  = addr.county || addr.city_district || addr.city || '';
-                    const state = addr.state || '';
-                    if (area && lga && state) input.value = `${area}, ${lga}, ${state}`;
-                    else if (lga && state) input.value = `${lga}, ${state}`;
-                    else input.value = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                } catch {
-                    input.value = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                }
-                btn.textContent = 'Detect';
+            function(pos) {
+                var lat = pos.coords.latitude;
+                var lon = pos.coords.longitude;
+                fetch('https://us1.locationiq.com/v1/reverse?key=pk.7b5c7abf8bd1db511abd4003c80792f3&lat=' + lat + '&lon=' + lon + '&format=json&addressdetails=1')
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        var a = data.address || {};
+                        var area  = a.suburb || a.neighbourhood || a.quarter || '';
+                        var lga   = a.county || a.city_district || a.city || '';
+                        var state = a.state || '';
+                        input.value = [area, lga, state].filter(Boolean).join(', ');
+                        btn.textContent = 'Detect';
+                    })
+                    .catch(function() {
+                        input.value = lat.toFixed(4) + ', ' + lon.toFixed(4);
+                        btn.textContent = 'Detect';
+                    });
             },
-            () => { alert('Could not get location.'); btn.textContent = 'Detect'; },
+            function() { alert('Could not get location.'); btn.textContent = 'Detect'; },
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
     }
 
-    // ── @@mention autocomplete ──
-    const tagDropdown = document.getElementById('tagDropdown');
-    let mentionStart = -1;
+    // ── SUBMIT ──
+    function submitPost() {
+        document.getElementById('uploadingState').classList.add('show');
+        ['step1','step2','step3'].forEach(function(s) {
+            document.getElementById(s).classList.remove('active');
+        });
+        document.getElementById('modalTitle').textContent = 'Sharing...';
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('backBtn').style.display = 'none';
 
-    function handleMentionAutocomplete() {
-        const val = captionInput.value;
-        const cursor = captionInput.selectionStart;
-        let at = -1;
-        for (let i = cursor - 1; i >= 0; i--) {
-            if (val[i] === AT_SYMBOL) { at = i; break; }
-            if (val[i] === ' ' || val[i] === '\n') break;
-        }
-        if (at === -1) { tagDropdown.style.display = 'none'; return; }
-        const query = val.substring(at + 1, cursor);
-        mentionStart = at;
-        if (!query.length) { tagDropdown.style.display = 'none'; return; }
-        fetch('/Post/SearchUsers?q=' + encodeURIComponent(query))
-            .then(r => r.json())
-            .then(users => {
-                if (!users.length) { tagDropdown.style.display = 'none'; return; }
-                tagDropdown.innerHTML = users.map(u =>
-                    '<div onclick="selectTag(\'' + u.handle + '\')" ' +
-                    'style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;color:white;font-size:14px;" ' +
-                    'onmouseover="this.style.background=\'#1a1a1a\'" onmouseout="this.style.background=\'transparent\'">' +
-                    '<img src="' + u.avatar + '" onerror="this.src=\'/images/default.png\'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />' +
-                    '<div><div style="font-weight:600;font-size:13px;">' + u.handle + '</div><div style="color:#555;font-size:12px;">' + u.name + '</div></div></div>'
-                ).join('');
-                tagDropdown.style.display = 'block';
-            });
+        var pct = 0;
+        var bar = document.getElementById('igProgressBar');
+        setInterval(function() {
+            if (pct < 85) { pct += Math.random() * 8; bar.style.width = Math.min(pct, 85) + '%'; }
+        }, 300);
+
+        document.getElementById('createPostForm').submit();
     }
 
-    function selectTag(handle) {
-        const val = captionInput.value;
-        const cursor = captionInput.selectionStart;
-        captionInput.value = val.substring(0, mentionStart) + AT_SYMBOL + handle + ' ' + val.substring(cursor);
-        tagDropdown.style.display = 'none';
-        captionInput.focus();
-    }
-
-    document.addEventListener('click', e => {
-        if (e.target !== captionInput) tagDropdown.style.display = 'none';
-    });
+    updateHeader();
 </script>

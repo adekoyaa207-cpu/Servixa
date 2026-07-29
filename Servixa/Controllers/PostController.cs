@@ -31,8 +31,9 @@ namespace Servixa.Controllers
 
         [HttpPost]
         public async Task<IActionResult> Create(string caption, string? content, IFormFile? image,
-            IFormFile? video, string? location, bool commentsDisabled = false,
-            bool hideLikeCount = false, string? cssFilter = "none")
+             IFormFile? video, string? location, bool commentsDisabled = false,
+             bool hideLikeCount = false, string? cssFilter = "none",
+             string? taggedUsers = null, double trimStart = 0, double trimEnd = 0)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return RedirectToAction("Login", "Auth");
@@ -63,21 +64,30 @@ namespace Servixa.Controllers
             if (video != null && video.Length > 0)
             {
                 using var stream = video.OpenReadStream();
+
+                var transformation = new Transformation().Quality("auto").FetchFormat("mp4");
+
+                if (trimEnd > trimStart && trimEnd > 0)
+                {
+                    transformation = transformation
+                        .StartOffset(trimStart.ToString("F2"))
+                        .EndOffset(trimEnd.ToString("F2"));
+                }
+
                 var uploadParams = new VideoUploadParams
                 {
                     File = new FileDescription(video.FileName, stream),
                     Folder = "servixa/videos",
-                    EagerTransforms = new List<Transformation>
-                    {
-                        new Transformation().Quality("auto").FetchFormat("mp4")
-                    }
+                    Transformation = transformation
                 };
+
                 var result = await _cloudinary.UploadAsync(uploadParams);
                 if (result.Error != null)
                 {
                     TempData["Error"] = "Video upload failed. Please try again.";
                     return View();
                 }
+
                 videoUrl = result.SecureUrl.ToString();
             }
 
@@ -96,55 +106,83 @@ namespace Servixa.Controllers
             _context.Posts.Add(post);
             _context.SaveChanges();
 
-            // ── Parse @mentions from caption ──
-            if (!string.IsNullOrWhiteSpace(caption))
+            // ── Process explicitly tagged users (from Tag People button) ──
+            if (!string.IsNullOrWhiteSpace(taggedUsers))
             {
-                var matches = System.Text.RegularExpressions.Regex.Matches(caption, "@(\\w+)");
-                var taggedNames = matches
-                    .Select(m => m.Groups[1].Value)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                var poster = _context.Users.Find(userId.Value);
+                var tagIds = taggedUsers.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(x => int.TryParse(x.Trim(), out var id) ? id : 0)
+                    .Where(id => id > 0 && id != userId.Value)
+                    .Distinct()
                     .ToList();
 
-                if (taggedNames.Any())
+                foreach (var tagId in tagIds)
                 {
-                    var taggedUsers = _context.Users
-                        .Where(u => taggedNames.Any(n => u.Username.ToLower() == n.ToLower()))
-                        .ToList();
-
-                    var poster = _context.Users.Find(userId.Value);
-
-                    foreach (var tagged in taggedUsers)
+                    if (!_context.PostTags.Any(pt => pt.PostId == post.Id && pt.UserId == tagId))
                     {
-                        if (tagged.Id == userId.Value) continue;
-                        _context.PostTags.Add(new PostTag { PostId = post.Id, UserId = tagged.Id });
-                        _engine.AddNotification(tagged.Id, "🏷️",
+                        _context.PostTags.Add(new PostTag { PostId = post.Id, UserId = tagId });
+                        _engine.AddNotification(tagId, "🏷️",
                             $"{poster?.Name ?? "Someone"} tagged you in a post.",
                             $"/Post/Detail/{post.Id}", "tag");
                     }
-                    _context.SaveChanges();
                 }
+                _context.SaveChanges();
             }
+
+           
 
             return RedirectToAction("Index", "Profile");
         }
 
-        private Transformation? GetCloudinaryTransformation(string? filter)
+        private Transformation? GetCloudinaryTransformation(string? filterName)
         {
-            return filter switch
+            switch (filterName)
             {
-                "grayscale(1)" => new Transformation().Effect("grayscale"),
-                "contrast(0.85) brightness(1.1) saturate(0.8)" =>
-                    new Transformation().Effect("contrast:-15").Effect("brightness:10").Effect("saturation:-20"),
-                "sepia(0.35) saturate(1.3) brightness(1.05)" =>
-                    new Transformation().Effect("sepia:35").Effect("saturation:30").Effect("brightness:5"),
-                "saturate(1.6) contrast(1.1)" =>
-                    new Transformation().Effect("saturation:60").Effect("contrast:10"),
-                "grayscale(1) contrast(1.3) brightness(0.9)" =>
-                    new Transformation().Effect("grayscale").Effect("contrast:30").Effect("brightness:-10"),
-                "brightness(1.25) contrast(0.95)" =>
-                    new Transformation().Effect("brightness:25").Effect("contrast:-5"),
-                _ => null
-            };
+                case "Original":
+                case "none":
+                case null:
+                    return null;
+                case "Clarendon":
+                    return new Transformation().Effect("contrast:20").Chain().Effect("saturation:35");
+                case "Gingham":
+                    return new Transformation().Effect("brightness:5").Chain().Effect("hue:-10").Chain().Effect("saturation:-20");
+                case "Moon":
+                    return new Transformation().Effect("grayscale").Chain().Effect("contrast:10").Chain().Effect("brightness:10");
+                case "Lark":
+                    return new Transformation().Effect("contrast:-10").Chain().Effect("brightness:10").Chain().Effect("saturation:20");
+                case "Reyes":
+                    return new Transformation().Effect("sepia:22").Chain().Effect("contrast:-15").Chain().Effect("brightness:10").Chain().Effect("saturation:-25");
+                case "Juno":
+                    return new Transformation().Effect("saturation:40").Chain().Effect("contrast:5").Chain().Effect("hue:-5");
+                case "Slumber":
+                    return new Transformation().Effect("saturation:-34").Chain().Effect("brightness:5").Chain().Effect("sepia:12");
+                case "Crema":
+                    return new Transformation().Effect("contrast:-10").Chain().Effect("saturation:-20").Chain().Effect("sepia:15").Chain().Effect("brightness:5");
+                case "Ludwig":
+                    return new Transformation().Effect("contrast:5").Chain().Effect("brightness:5").Chain().Effect("saturation:-10");
+                case "Aden":
+                    return new Transformation().Effect("hue:-20").Chain().Effect("contrast:-10").Chain().Effect("saturation:-15").Chain().Effect("brightness:20");
+                case "Mayfair":
+                    return new Transformation().Effect("contrast:10").Chain().Effect("saturation:10").Chain().Effect("brightness:15");
+                case "Rise":
+                    return new Transformation().Effect("brightness:5").Chain().Effect("sepia:20").Chain().Effect("contrast:-10").Chain().Effect("saturation:-10");
+                case "Hudson":
+                    return new Transformation().Effect("brightness:20").Chain().Effect("contrast:-10").Chain().Effect("saturation:10");
+                case "Valencia":
+                    return new Transformation().Effect("contrast:8").Chain().Effect("brightness:8").Chain().Effect("saturation:20").Chain().Effect("sepia:12");
+                case "Lo-Fi":
+                    return new Transformation().Effect("saturation:50").Chain().Effect("contrast:20");
+                case "Sierra":
+                    return new Transformation().Effect("contrast:-20").Chain().Effect("saturation:-35").Chain().Effect("brightness:10");
+                case "Willow":
+                    return new Transformation().Effect("saturation:-50").Chain().Effect("contrast:-5").Chain().Effect("brightness:10");
+                case "X-Pro II":
+                    return new Transformation().Effect("contrast:10").Chain().Effect("saturation:40");
+                case "Noir":
+                    return new Transformation().Effect("grayscale").Chain().Effect("contrast:30").Chain().Effect("brightness:-10");
+                default:
+                    return null;
+            }
         }
 
         // ── Username search for @mention autocomplete ──
@@ -232,19 +270,21 @@ namespace Servixa.Controllers
             if (userId == null) return RedirectToAction("Login", "Auth");
 
             var post = _context.Posts
-                .Include(p => p.User)
-                .Include(p => p.Likes)
-                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-                    .ThenInclude(c => c.User)
-                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-                    .ThenInclude(c => c.Likes)
-                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-                    .ThenInclude(c => c.Replies)
-                        .ThenInclude(r => r.User)
-                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-                    .ThenInclude(c => c.Replies)
-                        .ThenInclude(r => r.Likes)
-                .FirstOrDefault(p => p.Id == id);
+     .Include(p => p.User)
+     .Include(p => p.Likes)
+     .Include(p => p.PostTags)
+         .ThenInclude(t => t.User)
+     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+         .ThenInclude(c => c.User)
+     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+         .ThenInclude(c => c.Likes)
+     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+         .ThenInclude(c => c.Replies)
+             .ThenInclude(r => r.User)
+     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+         .ThenInclude(c => c.Replies)
+             .ThenInclude(r => r.Likes)
+     .FirstOrDefault(p => p.Id == id);
 
             if (post == null) return NotFound();
 
@@ -319,40 +359,46 @@ namespace Servixa.Controllers
         [HttpGet]
         public IActionResult GetComments(int postId)
         {
-            var comments = _context.Comments
+            var currentUserId = HttpContext.Session.GetInt32("UserId") ?? 0;
+
+            var raw = _context.Comments
                 .Include(c => c.User)
                 .Include(c => c.Likes)
                 .Include(c => c.Replies).ThenInclude(r => r.User)
                 .Include(c => c.Replies).ThenInclude(r => r.Likes)
                 .Where(c => c.PostId == postId && c.ParentCommentId == null)
-                .OrderBy(c => c.CreatedAt)
-                .Select(c => new
-                {
-                    id = c.Id,
-                    content = c.Content,
-                    userName = c.User!.Username,
-                    userHandle = c.User.Username,
-                    userAvatar = c.User.ProfileImageUrl,
-                    userId = c.UserId,
-                    createdAt = c.CreatedAt.ToString("o"),
-                    likeCount = c.Likes.Count,
-                    replies = c.Replies
-                        .OrderBy(r => r.CreatedAt)
-                        .Select(r => new
-                        {
-                            id = r.Id,
-                            content = r.Content,
-                            userName = r.User!.Username,
-                            userHandle = r.User.Username,
-                            userAvatar = r.User.ProfileImageUrl,
-                            userId = r.UserId,
-                            createdAt = r.CreatedAt.ToString("o"),
-                            likeCount = r.Likes.Count,
-                            parentCommentId = r.ParentCommentId
-                        })
-                        .ToList()
-                })
+                .OrderByDescending(c => c.CreatedAt)
                 .ToList();
+
+            var comments = raw.Select(c => new
+            {
+                id = c.Id,
+                content = c.Content,
+                userName = c.User!.Username,
+                userHandle = c.User.Username,
+                userAvatar = c.User.ProfileImageUrl,
+                userId = c.UserId,
+                createdAt = c.CreatedAt.ToString("o"),
+                likeCount = c.Likes.Count,
+                canEdit = c.UserId == currentUserId && (DateTime.Now - c.CreatedAt).TotalMinutes <= 15,
+                replies = c.Replies
+                    .OrderByDescending(r => r.CreatedAt)
+                    .Select(r => new
+                    {
+                        id = r.Id,
+                        content = r.Content,
+                        userName = r.User!.Username,
+                        userHandle = r.User.Username,
+                        userAvatar = r.User.ProfileImageUrl,
+                        userId = r.UserId,
+                        createdAt = r.CreatedAt.ToString("o"),
+                        likeCount = r.Likes.Count,
+                        parentCommentId = r.ParentCommentId,
+                        canEdit = r.UserId == currentUserId && (DateTime.Now - r.CreatedAt).TotalMinutes <= 15
+                    })
+                    .ToList()
+            })
+            .ToList();
 
             return Json(comments);
         }
@@ -506,5 +552,9 @@ namespace Servixa.Controllers
 
             return Json(new { success = true, disabled = post.CommentsDisabled });
         }
+
+
+
+        
     }
 }

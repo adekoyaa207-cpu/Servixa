@@ -75,17 +75,9 @@ namespace Servixa.Controllers
                 return View();
             }
 
-            // Open dispute — payment stays held
-            job.Status = JobStatus.Disputed;
+            _engine.OpenDispute(jobId, reason);
 
-            _context.Disputes.Add(new Dispute
-            {
-                JobId = jobId,
-                Reason = reason,
-                Status = DisputeStatus.Open
-            });
-
-            // Notify artisan
+            // Also send as a chat message for visibility in the conversation itself
             _context.Messages.Add(new Message
             {
                 SenderId = myId.Value,
@@ -94,7 +86,6 @@ namespace Servixa.Controllers
                 CreatedAt = DateTime.Now,
                 IsRead = false
             });
-
             _context.SaveChanges();
 
             TempData["Success"] = "Dispute opened. Admin will review and contact both parties.";

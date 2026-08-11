@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Servixa.Models.Data;
 using Servixa.Services;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Servixa.Controllers
 {
@@ -63,7 +64,7 @@ namespace Servixa.Controllers
     .Select(t => t.Post!)
     .OrderByDescending(p => p.CreatedAt)
     .ToList();
-
+            ViewBag.IsAvailable = user.IsAvailable;
             return View(user);
         }
 
@@ -172,6 +173,21 @@ namespace Servixa.Controllers
             if (userId == null) return RedirectToAction("Login", "Auth");
             var user = _context.Users.Find(userId);
             if (user == null) return RedirectToAction("Login", "Auth");
+            // Add this line to get saved artisans (for customers only)
+            if (user.Role == "Customer")
+            {
+                var savedArtisans = _context.ArtisanContacts
+     .Where(ac => ac.CustomerId == userId.Value)
+     .Include(ac => ac.Artisan)
+     .OrderByDescending(ac => ac.IsPinned)
+     .ToList();
+
+                ViewBag.SavedArtisans = savedArtisans.Select(ac => ac.Artisan).ToList();
+                ViewBag.PinnedArtisanIds = savedArtisans
+                    .Where(ac => ac.IsPinned)
+                    .Select(ac => ac.ArtisanId)
+                    .ToList();
+            }
             return View(user);
         }
 
@@ -247,7 +263,7 @@ namespace Servixa.Controllers
                 CustomerId = myId.Value,
                 Stars = stars,
                 Review = review ?? "",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             var artisan = _context.Users.Find(artisanId);
@@ -278,6 +294,18 @@ namespace Servixa.Controllers
 
             TempData["Success"] = "Rating submitted!";
             return RedirectToAction("View", new { id = artisanId });
+        }
+
+        [HttpPost]
+        public IActionResult ToggleAvailability()
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+            var user = _context.Users.Find(userId.Value);
+            if (user == null) return NotFound();
+            user.IsAvailable = !user.IsAvailable;
+            _context.SaveChanges();
+            return RedirectToAction("Index");
         }
     }
 }

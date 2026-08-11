@@ -199,9 +199,9 @@ namespace Servixa.Controllers
                 }
 
                 if (receiver.IsDmRestricted && receiver.DmRestrictedUntil.HasValue &&
-     DateTime.Now < receiver.DmRestrictedUntil.Value)
+     DateTime.UtcNow < receiver.DmRestrictedUntil.Value)
                 {
-                    var remaining = receiver.DmRestrictedUntil.Value - DateTime.Now;
+                    var remaining = receiver.DmRestrictedUntil.Value - DateTime.UtcNow;
                     string timeLeft = remaining.TotalHours >= 1
                         ? $"{(int)remaining.TotalHours} hour(s)"
                         : $"{(int)remaining.TotalMinutes} minute(s)";
@@ -254,7 +254,7 @@ namespace Servixa.Controllers
                         Content = "",
                         ImageUrl = imageUrl,
                         ReplyToId = replyToId,
-                        CreatedAt = DateTime.Now,
+                        CreatedAt = DateTime.UtcNow,
                         IsRead = false
                     };
                     _context.Messages.Add(msg);
@@ -319,7 +319,7 @@ namespace Servixa.Controllers
                 SenderId = artisanId.Value,
                 ReceiverId = customerId,
                 Content =  "✅ I've accepted your request! I will set a price shortly after we conclude about the work.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
             _context.SaveChanges();
@@ -357,7 +357,7 @@ namespace Servixa.Controllers
                 SenderId = artisanId.Value,
                 ReceiverId = customerId,
                 Content = "❌ Sorry, I'm not available for this request right now.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
             _context.SaveChanges();
@@ -498,9 +498,9 @@ namespace Servixa.Controllers
             }
 
             if (receiver.IsDmRestricted && receiver.DmRestrictedUntil.HasValue &&
-                DateTime.Now < receiver.DmRestrictedUntil.Value)
+                DateTime.UtcNow < receiver.DmRestrictedUntil.Value)
             {
-                var remaining = receiver.DmRestrictedUntil.Value - DateTime.Now;
+                var remaining = receiver.DmRestrictedUntil.Value - DateTime.UtcNow;
                 string timeLeft = remaining.TotalHours >= 1
                     ? $"{(int)remaining.TotalHours} hour(s)"
                     : $"{(int)remaining.TotalMinutes} minute(s)";
@@ -516,7 +516,7 @@ namespace Servixa.Controllers
                 ImageUrl = original.ImageUrl,
                 SharedPostId = original.SharedPostId,
                 IsForwarded = true,   // ← Mark as forwarded (see Fix 4 for model change)
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             };
 
@@ -614,7 +614,7 @@ namespace Servixa.Controllers
                 ReceiverId = receiverId,
                 Content = "",
                 SharedPostId = postId,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             };
             _context.Messages.Add(message);

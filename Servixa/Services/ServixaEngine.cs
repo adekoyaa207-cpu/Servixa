@@ -29,7 +29,7 @@ namespace Servixa.Services
                 Link = link,
                 Type = type,
                 IsRead = false,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
             _context.SaveChanges();
         }
@@ -86,7 +86,7 @@ namespace Servixa.Services
                 Description = description,
                 AgreedPrice = price,
                 Status = JobStatus.Pending,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Jobs.Add(job);
@@ -279,9 +279,9 @@ namespace Servixa.Services
 
             if (user.IsDmRestricted)
             {
-                if (user.DmRestrictedUntil.HasValue && DateTime.Now < user.DmRestrictedUntil.Value)
+                if (user.DmRestrictedUntil.HasValue && DateTime.UtcNow < user.DmRestrictedUntil.Value)
                 {
-                    var remaining = user.DmRestrictedUntil.Value - DateTime.Now;
+                    var remaining = user.DmRestrictedUntil.Value - DateTime.UtcNow;
                     string timeLeft = remaining.TotalHours >= 1
                         ? $"{(int)remaining.TotalHours} hour(s)"
                         : $"{(int)remaining.TotalMinutes} minute(s)";
@@ -322,7 +322,7 @@ namespace Servixa.Services
                 else if (user.FlagCount <= 4)
                 {
                     user.IsDmRestricted = true;
-                    user.DmRestrictedUntil = DateTime.Now.AddHours(24);
+                    user.DmRestrictedUntil = DateTime.UtcNow.AddHours(24);
                     _context.SaveChanges();
                     warningMsg = $"🚫 Strike {user.FlagCount}: Your message was blocked. You are restricted from messaging for 24 hours.";
                     notifMsg = $"🚫 Strike {user.FlagCount}: Message blocked. You have a 24-hour messaging restriction.";
@@ -330,7 +330,7 @@ namespace Servixa.Services
                 else if (user.FlagCount <= 6)
                 {
                     user.IsDmRestricted = true;
-                    user.DmRestrictedUntil = DateTime.Now.AddDays(7);
+                    user.DmRestrictedUntil = DateTime.UtcNow.AddDays(7);
                     _context.SaveChanges();
                     warningMsg = $"🚫 Strike {user.FlagCount}: Your message was blocked. You are restricted from messaging for 7 days.";
                     notifMsg = $"🚫 Strike {user.FlagCount}: Message blocked. You have a 7-day messaging restriction.";
@@ -365,7 +365,7 @@ namespace Servixa.Services
                 ReceiverId = receiverId,
                 Content = content,
                 IsFlagged = false,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             };
 
@@ -429,7 +429,7 @@ namespace Servixa.Services
             {
                 if (job.Status == JobStatus.Pending)
                 {
-                    var timePassed = DateTime.Now - job.CreatedAt;
+                    var timePassed = DateTime.UtcNow - job.CreatedAt;
 
                     if (timePassed.TotalMinutes > 30)
                     {
@@ -496,7 +496,7 @@ namespace Servixa.Services
                 CustomerId = customerId,
                 Stars = stars,
                 Review = review,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Ratings.Add(rating);
@@ -587,7 +587,7 @@ namespace Servixa.Services
                 Amount = -amount,
                 Type = "Withdrawal",
                 Description = $"Withdrawal of ₦{amount:N0}",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             _context.SaveChanges();

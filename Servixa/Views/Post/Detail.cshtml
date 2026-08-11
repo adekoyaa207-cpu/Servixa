@@ -353,18 +353,169 @@
         position: relative;
         width: 100%;
     }
+
+    .info-carousel {
+    position: relative;
+    height: 18px;
+    overflow: visible;
+}
+.info-carousel-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.info-carousel-item.active { opacity: 1; }
+
+@@media (max-width: 768px) {
+    .detail-swipe-container {
+        will-change: transform, opacity;
+    }
+}
+
+@@media (max-width: 768px) {
+    #post-menu {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: 270px !important;
+        min-width: unset !important;
+        border-radius: 14px !important;
+        z-index: 10000 !important;
+    }
+
+    #post-menu button {
+        padding: 12px 14px !important;
+        font-size: 13.5px !important;
+    }
+}
+
+.post-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+}
+.post-menu-backdrop.show {
+    display: block;
+}
+
+@@media (max-width: 768px) {
+    .mobile-header {
+        display: none !important;
+    }
+    .feed {
+        padding-top: 0 !important;
+    }
+}
+
+@@media (max-width: 768px) {
+    .mobile-header { display: none !important; }
+
+    .detail-swipe-container {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .detail-wrap {
+        max-width: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: none !important;
+    }
+
+    /* Full width image/video */
+    .detail-image {
+        width: 100% !important;
+        border-radius: 0 !important;
+    }
+
+    /* Make actions look like home feed */
+    .detail-actions {
+        padding: 8px 12px 4px !important;
+    }
+
+    .detail-caption {
+        padding: 4px 12px 10px !important;
+    }
+
+    .comments-section {
+        padding: 12px 12px !important;
+    }
+
+    /* Comment input sticks to bottom */
+    .comment-input-area {
+        position: sticky;
+        bottom: 56px; /* above bottom nav */
+        background: #111;
+        padding: 8px 12px !important;
+        border-top: 1px solid #262626;
+        z-index: 10;
+    }
+}
 </style>
 
+<div class="detail-swipe-container" id="detailSwipeContainer"
+     data-next="@(ViewBag.NextPostId ?? 0)" data-prev="@(ViewBag.PrevPostId ?? 0)">
 <div class="detail-wrap">
-   <div class="detail-header" style="position:relative;">
+ <div class="detail-header" style="position:relative;">
     <a href="/Profile/View/@Model.UserId">
         <img class="detail-avatar"
              src="@Model.User?.ProfileImageUrl"
              onerror="this.src='/images/default.png'" />
     </a>
-    <a class="detail-username" href="/Profile/View/@Model.UserId">
-        @Model.User?.Name
-    </a>
+    <div style="display:flex;flex-direction:column;gap:2px;flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;">
+            <a class="detail-username" href="/Profile/View/@Model.UserId">@Model.User?.Name</a>
+            @if (Model.User?.IsVerified == true)
+            {
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0095f6">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            }
+            <span style="color:#555;font-size:13px;">·</span>
+            <span style="color:#888;font-size:13px;">@timeAgo(Model.CreatedAt)</span>
+        </div>
+        <div class="info-carousel" id="detail-carousel" style="height:18px;">
+            @if (!string.IsNullOrEmpty(Model.User?.Skill))
+            {
+                <span class="info-carousel-item active" style="color:#aaa;font-size:12px;">@Model.User.Skill</span>
+            }
+            @if (!string.IsNullOrEmpty(Model.Location))
+            {
+                <span class="info-carousel-item" style="color:#aaa;font-size:12px;display:flex;align-items:center;gap:2px;">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    @Model.Location
+                </span>
+            }
+            @if (Model.User?.Role == "Artisan")
+            {
+                <span class="info-carousel-item" style="font-size:11px;color:@(Model.User.TrustScore >= 80 ? "#00c853" : Model.User.TrustScore >= 50 ? "#f5a623" : "#ff4444");">
+                    ⭐ Trust @Model.User.TrustScore
+                </span>
+            }
+            @if (Model.User?.IsAvailable == true)
+            {
+                <span class="info-carousel-item" style="color:#00c853;font-size:12px;display:flex;align-items:center;gap:3px;">
+                    <span style="width:6px;height:6px;border-radius:50%;background:#00c853;display:inline-block;flex-shrink:0;"></span>
+                    Available now
+                </span>
+            }
+        </div>
+    </div>
 
     @if (Model.UserId == myId)
     {
@@ -532,12 +683,15 @@
                 }
             </button>
 
-            <button class="action-btn" title="Comment">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span class="comment-count">@topLevelComments.Count</span>
-            </button>
+            @if (!Model.CommentsDisabled)
+{
+    <button class="action-btn" title="Comment">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span class="comment-count">@topLevelComments.Count</span>
+    </button>
+}
 
             <button class="action-btn" onclick="openShareModal(@Model.Id)" title="Share">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
@@ -574,8 +728,14 @@
 
 
 
-   <div class="detail-caption">
-    <strong>@Model.User?.Name</strong>@Html.Raw(renderCaption(Model.Caption))
+  <div class="detail-caption">
+    <span class="caption-text" id="caption-text-@Model.Id" style="word-break:break-word;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+        <strong>@Model.User?.Name</strong> @Html.Raw(renderCaption(Model.Caption))
+    </span>
+    @if (!string.IsNullOrEmpty(Model.Caption) && Model.Caption.Length > 100)
+    {
+        <button class="caption-more-btn" onclick="toggleDetailCaption(this)" style="background:none;border:none;color:#888;font-size:13px;cursor:pointer;padding:2px 0 0;display:inline;">more</button>
+    }
 </div>
 
 @if (Model.PostTags != null && Model.PostTags.Any())
@@ -723,8 +883,10 @@
             </div>
         }
 
-        <div class="comment-input-area">
-            <div class="comment-input-row" style="position:relative;">
+       @if (!Model.CommentsDisabled)
+{
+    <div class="comment-input-area">
+        <div class="comment-input-row" style="position:relative;">
     <button class="emoji-trigger-btn"
             onclick="openEmojiPicker(this, 'detail-comment-input')"
             title="Emoji">
@@ -737,10 +899,12 @@
     </button>
     <input type="text" id="detail-comment-input" placeholder="Add a comment..."
            onkeydown="if(event.key==='Enter'){ submitDetailComment(@Model.Id); }" />
-    <button onclick="submitDetailComment(@Model.Id)">Post</button>
+   <button onclick="submitDetailComment(@Model.Id)">Post</button>
 </div>
-        </div>
+       </div>
+}
     </div>
+</div>
 </div>
 
 @functions {
@@ -1132,7 +1296,23 @@ let _editCaptionPostId = null;
 
 function togglePostMenu() {
     const menu = document.getElementById('post-menu');
-    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    const isOpening = menu.style.display === 'none' || menu.style.display === '';
+    menu.style.display = isOpening ? 'block' : 'none';
+
+    let backdrop = document.getElementById('post-menu-backdrop');
+    if (window.innerWidth <= 768) {
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'post-menu-backdrop';
+            backdrop.className = 'post-menu-backdrop';
+            backdrop.onclick = function() {
+                menu.style.display = 'none';
+                backdrop.classList.remove('show');
+            };
+            document.body.appendChild(backdrop);
+        }
+        backdrop.classList.toggle('show', isOpening);
+    }
 }
 
 document.addEventListener('click', function(e) {
@@ -1304,4 +1484,34 @@ function showShareToast(msg) {
 document.getElementById('shareModal')?.addEventListener('click', function(e) {
     if (e.target === this) closeShareModal();
 });
+
+function toggleDetailCaption(btn) {
+    const el = document.getElementById('caption-text-@Model.Id');
+    const expanded = el.classList.toggle('expanded');
+    if (expanded) {
+        el.style.webkitLineClamp = 'unset';
+        el.style.display = 'block';
+        el.style.overflow = 'visible';
+    } else {
+        el.style.webkitLineClamp = '2';
+        el.style.display = '-webkit-box';
+        el.style.overflow = 'hidden';
+    }
+    btn.textContent = expanded ? 'less' : 'more';
+}
+// Detail page carousel
+(function() {
+    var container = document.getElementById('detail-carousel');
+    if (!container) return;
+    var items = container.querySelectorAll('.info-carousel-item');
+    if (items.length <= 1) return;
+    var idx = 0;
+    setInterval(function() {
+        items[idx].classList.remove('active');
+        idx = (idx + 1) % items.length;
+        items[idx].classList.add('active');
+    }, 2500);
+})();
+
+
 </script>

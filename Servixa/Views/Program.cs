@@ -6,7 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=servixa.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<ServixaEngine>();
 
 var cloudinaryConfig = builder.Configuration.GetSection("Cloudinary");
@@ -28,6 +28,7 @@ app.UseRouting();
 app.UseSession();
 
 
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Auth}/{action=Login}/{id?}");
@@ -43,6 +44,8 @@ app.MapControllerRoute(
     pattern: "{controller=Auth}/{action=Login}/{id?}");
 
 SeedData(app);
+
+
 
 app.Run();
 

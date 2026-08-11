@@ -163,6 +163,108 @@
         padding: 8px 8px 4px;
         line-height: 1.6;
     }
+
+    /* ── MOBILE RESPONSIVE FIXES ── */
+@@media (max-width: 768px) {
+    /* Hide mobile header */
+    .mobile-header {
+        display: none !important;
+    }
+
+    /* Make search panel full-width on mobile */
+    .search-panel {
+        left: 0 !important;
+        width: 100% !important;
+        height: calc(100vh - 56px) !important;
+        border-right: none !important;
+    }
+
+    .search-header {
+        padding: 16px 14px 10px !important;
+    }
+
+    .search-title {
+        font-size: 20px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .search-input-wrap {
+        padding: 10px 12px !important;
+        border-radius: 10px !important;
+    }
+
+    .search-input-wrap input {
+        font-size: 14px !important;
+    }
+
+    .near-me-btn {
+        margin-top: 8px !important;
+        padding: 7px 12px !important;
+        font-size: 12px !important;
+        border-radius: 18px !important;
+    }
+
+    .search-results {
+        padding: 6px 6px 20px !important;
+    }
+
+    .section-label {
+        font-size: 11px !important;
+        padding: 6px 8px 4px !important;
+    }
+
+    .user-card {
+        gap: 10px !important;
+        padding: 10px 8px !important;
+        border-radius: 10px !important;
+    }
+
+    .user-avatar {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    .user-name {
+        font-size: 13px !important;
+    }
+
+    .user-username {
+        font-size: 12px !important;
+    }
+
+    .user-meta {
+        font-size: 11px !important;
+    }
+
+    .skill-badge {
+        font-size: 10px !important;
+        padding: 2px 8px !important;
+    }
+
+    .no-results {
+        padding: 30px 16px !important;
+        font-size: 13px !important;
+    }
+
+    .hint {
+        font-size: 11px !important;
+        padding: 6px 8px 4px !important;
+    }
+}
+
+/* Prevent horizontal scroll */
+html, body {
+    overflow-x: hidden !important;
+}
+
+/* Hide Save Artisan buttons on mobile */
+@@media (max-width: 768px) {
+    .save-artisan-wrapper,
+    form[action*="AddArtisanContact"],
+    form[action*="RemoveArtisanContact"] {
+        display: none !important;
+    }
+}
 </style>
 
 <div class="search-panel">

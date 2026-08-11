@@ -994,7 +994,7 @@
             function(pos) {
                 var lat = pos.coords.latitude;
                 var lon = pos.coords.longitude;
-                fetch('https://us1.locationiq.com/v1/reverse?key=pk.7b5c7abf8bd1db511abd4003c80792f3&lat=' + lat + '&lon=' + lon + '&format=json&addressdetails=1')
+                fetch('https://us1.locationiq.com/v1/reverse?key=pk.3c4abb136897cf3a337a731db5cd016f&lat=' + lat + '&lon=' + lon + '&format=json&addressdetails=1')
                     .then(function(r) { return r.json(); })
                     .then(function(data) {
                         var a = data.address || {};

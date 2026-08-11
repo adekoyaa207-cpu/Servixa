@@ -27,8 +27,8 @@ namespace Servixa.Services
         };
 
         using var smtp = new SmtpClient();
-        await smtp.ConnectAsync(host, port, false);
-        await smtp.AuthenticateAsync(from, password);
+            await smtp.ConnectAsync(host, port, MailKit.Security.SecureSocketOptions.SslOnConnect);
+            await smtp.AuthenticateAsync(from, password);
         await smtp.SendAsync(message);
         await smtp.DisconnectAsync(true);
     }
@@ -55,7 +55,7 @@ namespace Servixa.Services
             };
 
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(host, port, false);
+            await smtp.ConnectAsync(host, port, MailKit.Security.SecureSocketOptions.SslOnConnect);
             await smtp.AuthenticateAsync(from, password);
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);
@@ -83,7 +83,7 @@ namespace Servixa.Services
             };
 
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(host, port, false);
+            await smtp.ConnectAsync(host, port, MailKit.Security.SecureSocketOptions.SslOnConnect);
             await smtp.AuthenticateAsync(from, password);
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);
@@ -110,7 +110,7 @@ namespace Servixa.Services
             };
 
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(host, port, false);
+            await smtp.ConnectAsync(host, port, MailKit.Security.SecureSocketOptions.SslOnConnect);
             await smtp.AuthenticateAsync(from, password);
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);
@@ -137,7 +137,7 @@ namespace Servixa.Services
             };
 
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(host, port, false);
+            await smtp.ConnectAsync(host, port, MailKit.Security.SecureSocketOptions.SslOnConnect);
             await smtp.AuthenticateAsync(from, password);
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);

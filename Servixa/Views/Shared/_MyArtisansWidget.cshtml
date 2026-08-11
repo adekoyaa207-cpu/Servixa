@@ -2,7 +2,7 @@
     var currentRole = ViewBag.Role as string ?? Context.Session.GetString("UserRole");
 }
 
-@if (currentRole == "Customer")
+@if (currentRole == "Customer" && !Context.Request.Headers["User-Agent"].ToString().ToLower().Contains("mobile") && !Context.Request.Headers["User-Agent"].ToString().ToLower().Contains("android") && !Context.Request.Headers["User-Agent"].ToString().ToLower().Contains("iphone"))
 {
     <div class="my-artisans-pill" id="myArtisansPill" onclick="toggleArtisansPanel(event)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

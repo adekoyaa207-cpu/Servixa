@@ -185,6 +185,81 @@
         padding: 0;
         }
 
+        html.light-mode body { background-color: #fafafa !important; color: #111 !important; }
+html.light-mode .sidebar { background-color: #fafafa !important; border-right-color: #e0e0e0 !important; }
+html.light-mode .menu a { color: #111 !important; }
+html.light-mode .menu a:hover { background-color: #f0f0f0 !important; }
+html.light-mode .logo { color: #111 !important; }
+html.light-mode .post { background-color: #fff !important; border-bottom-color: #e0e0e0 !important; }
+html.light-mode .username, html.light-mode .detail-username { color: #111 !important; }
+html.light-mode .caption, html.light-mode .detail-caption { color: #333 !important; }
+html.light-mode .caption strong, html.light-mode .detail-caption strong { color: #000 !important; }
+html.light-mode .comment-body a { color: #111 !important; }
+html.light-mode .comment-body p { color: #333 !important; }
+html.light-mode .comment-time, html.light-mode .comment-action-btn { color: #666 !important; }
+html.light-mode .comment-input-row input,
+html.light-mode .edit-comment-input,
+html.light-mode .reply-form input { background: #f0f0f0 !important; color: #111 !important; }
+html.light-mode .comment-modal,
+html.light-mode .comment-right-side { background: #fff !important; }
+html.light-mode .comment-header,
+html.light-mode .comments-list,
+html.light-mode .comment-input-area { border-color: #e0e0e0 !important; }
+html.light-mode .comment-header strong { color: #111 !important; }
+html.light-mode .action-btn { color: #111 !important; }
+html.light-mode .action-btn svg { stroke: #111 !important; }
+html.light-mode .action-btn.liked svg { stroke: #ed4956 !important; fill: #ed4956 !important; }
+html.light-mode .info-carousel-item { color: #555 !important; }
+html.light-mode #morePanel { background: #fff !important; border-color: #e0e0e0 !important; }
+html.light-mode #morePanel span { color: #111 !important; }
+html.light-mode .feed { background: #fafafa !important; }
+html.light-mode .detail-wrap { background: #fff !important; border-color: #e0e0e0 !important; }
+html.light-mode .comments-section { border-top-color: #e0e0e0 !important; }
+html.light-mode .conversations-panel,
+html.light-mode .conv-list,
+html.light-mode .conversation { background: #fff !important; color: #111 !important; }
+html.light-mode .conv-name { color: #111 !important; }
+html.light-mode .conv-last { color: #555 !important; }
+html.light-mode .conversation:hover { background: #f5f5f5 !important; }
+html.light-mode .conversation.active { background: #f0f0f0 !important; }
+html.light-mode .search-sidebar,
+html.light-mode .search-panel { background: #fff !important; color: #111 !important; }
+html.light-mode input[type="text"],
+html.light-mode input[type="search"],
+html.light-mode textarea,
+html.light-mode select { background: #f0f0f0 !important; color: #111 !important; border-color: #ddd !important; }
+html.light-mode input::placeholder,
+html.light-mode textarea::placeholder { color: #888 !important; }
+
+        /* Hide More button on mobile */
+        @@media (max-width: 768px) {
+        #more-btn {
+        display: none !important;
+        }
+        }
+
+       @@media (max-width: 768px) {
+    html {
+        overflow-y: auto !important;
+        height: auto !important;
+    }
+
+    body {
+        overflow-y: auto !important;
+        height: auto !important;
+        min-height: 100vh;
+    }
+
+    .feed {
+        height: auto !important;
+        min-height: 100vh;
+        overflow-y: visible !important;
+        overflow-x: hidden;
+        margin-left: 0 !important;
+    }
+}
+
+
     </style>
 </head>
 <body>
@@ -397,6 +472,8 @@
                 }
 
                 <a href="/Profile/Index" class="nav-profile">
+
+
                     <span class="icon">
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
@@ -405,6 +482,162 @@
                     </span>
                     <span class="label">Profile</span>
                 </a>
+
+                <!-- MORE BUTTON -->
+                <a href="#" onclick="toggleMoreMenu(event)" id="more-btn" style="margin-top:auto;">
+                    <span class="icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </span>
+                    <span class="label">More</span>
+                </a>
+            </div>
+
+            <!-- MORE PANEL -->
+            <div id="morePanel" style="display:none;position:fixed;bottom:70px;left:8px;
+                background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px;
+                width:260px;z-index:9999;overflow:hidden;
+                box-shadow:0 4px 24px rgba(0,0,0,0.6);">
+
+                <!-- Switch Appearance -->
+                <div onclick="toggleTheme()" style="display:flex;align-items:center;gap:14px;
+                    padding:14px 18px;cursor:pointer;transition:background 0.15s;"
+                     onmouseover="this.style.background='#262626'"
+                     onmouseout="this.style.background='transparent'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5" />
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                    </svg>
+                    <span style="font-size:14px;color:white;">Switch appearance</span>
+                    <div style="margin-left:auto;width:38px;height:22px;border-radius:11px;
+                        background:var(--theme-toggle-bg, #555);position:relative;transition:background 0.2s;" id="themeToggle">
+                        <div style="width:18px;height:18px;border-radius:50%;background:white;
+                        position:absolute;top:2px;transition:left 0.2s;" id="themeToggleKnob"></div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:#2a2a2a;margin:0 18px;"></div>
+
+                <!-- Privacy Policy -->
+                <div onclick="openPrivacyPolicy()" style="display:flex;align-items:center;gap:14px;
+                    padding:14px 18px;cursor:pointer;transition:background 0.15s;"
+                     onmouseover="this.style.background='#262626'"
+                     onmouseout="this.style.background='transparent'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    <span style="font-size:14px;color:white;">Privacy Policy</span>
+                </div>
+
+                <div style="height:1px;background:#2a2a2a;margin:0 18px;"></div>
+
+                <!-- About -->
+                <div onclick="openAbout()" style="display:flex;align-items:center;gap:14px;
+                    padding:14px 18px;cursor:pointer;transition:background 0.15s;"
+                     onmouseover="this.style.background='#262626'"
+                     onmouseout="this.style.background='transparent'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span style="font-size:14px;color:white;">About Servixa</span>
+                </div>
+
+                <div style="height:1px;background:#2a2a2a;margin:0 18px;"></div>
+
+                <!-- Log Out -->
+                <a href="/Auth/Logout" style="display:flex;align-items:center;gap:14px;
+                    padding:14px 18px;cursor:pointer;transition:background 0.15s;text-decoration:none;
+                    color:white;"
+                       onmouseover="this.style.background='#262626'"
+                       onmouseout="this.style.background='transparent'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span style="font-size:14px;">Log out</span>
+                    <span style="margin-left:auto;font-size:13px;color:#555;max-width:120px;
+                        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        @Context.Session.GetString("UserName")
+                    </span>
+                </a>
+            </div>
+
+            <!-- PRIVACY POLICY MODAL -->
+            <div id="privacyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);
+                z-index:99999;align-items:center;justify-content:center;">
+                <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px;
+                    width:90%;max-width:500px;max-height:80vh;display:flex;flex-direction:column;
+                    overflow:hidden;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:18px 20px;border-bottom:1px solid #2a2a2a;">
+                        <span style="font-size:16px;font-weight:700;">Privacy Policy</span>
+                        <button onclick="document.getElementById('privacyModal').style.display='none'"
+                                style="background:none;border:none;color:white;font-size:22px;cursor:pointer;">
+                            ✕
+                        </button>
+                    </div>
+                    <div style="overflow-y:auto;padding:20px;font-size:14px;color:#ccc;line-height:1.7;">
+                        <p style="color:#aaa;font-size:12px;margin-bottom:16px;">Last updated: January 2026</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">1. Information We Collect</h3>
+                        <p style="margin-bottom:16px;">We collect information you provide when creating an account, posting content, or using our services — including your name, email address, profile photo, location, and service-related content.</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">2. How We Use Your Information</h3>
+                        <p style="margin-bottom:16px;">We use your information to operate the Servixa platform, connect customers with artisans, process payments, send notifications, and improve our services.</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">3. Payments & Wallet</h3>
+                        <p style="margin-bottom:16px;">Payment processing is handled securely through Paystack. We do not store your card details. Wallet balances and transaction history are stored securely on our servers.</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">4. Data Sharing</h3>
+                        <p style="margin-bottom:16px;">We do not sell your personal data. We may share information with service providers who help operate our platform, or when required by law.</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">5. Your Rights</h3>
+                        <p style="margin-bottom:16px;">You can update or delete your account at any time. To request full data deletion, contact us at support@servixa.com.</p>
+
+                        <h3 style="color:white;font-size:15px;margin-bottom:8px;">6. Contact</h3>
+                        <p>Questions? Reach us at <a href="mailto:support@servixa.com" style="color:#0095f6;">support@servixa.com</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABOUT MODAL -->
+            <div id="aboutModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);
+                z-index:99999;align-items:center;justify-content:center;">
+                <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px;
+                    width:90%;max-width:440px;overflow:hidden;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:18px 20px;border-bottom:1px solid #2a2a2a;">
+                        <span style="font-size:16px;font-weight:700;">About Servixa</span>
+                        <button onclick="document.getElementById('aboutModal').style.display='none'"
+                                style="background:none;border:none;color:white;font-size:22px;cursor:pointer;">
+                            ✕
+                        </button>
+                    </div>
+                    <div style="padding:24px 20px;text-align:center;">
+                        <div style="width:64px;height:64px;border-radius:16px;
+                            background:linear-gradient(135deg,#0095f6,#00c6ff);
+                            display:flex;align-items:center;justify-content:center;
+                            font-size:36px;font-weight:900;color:white;font-style:italic;
+                            font-family:Georgia,serif;margin:0 auto 16px;">
+                            S
+                        </div>
+                        <div style="font-size:20px;font-weight:700;margin-bottom:6px;">Servixa</div>
+                        <div style="font-size:13px;color:#555;margin-bottom:20px;">Version 1.0.0</div>
+                        <div style="font-size:14px;color:#aaa;line-height:1.7;margin-bottom:20px;">
+                            Servixa connects customers with skilled artisans for home services, repairs, and professional work. Book trusted professionals, track jobs, and pay securely — all in one place.
+                        </div>
+                        <div style="font-size:13px;color:#555;">
+                            Made with ❤️ in Nigeria<br />
+                            <a href="mailto:support@servixa.com" style="color:#0095f6;">support@servixa.com</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     }
@@ -687,6 +920,63 @@
         document.addEventListener('click', closePanel);
         }, 150);
         }
+
+        // ── MORE MENU ──
+        function toggleMoreMenu(e) {
+        e.preventDefault();
+        const panel = document.getElementById('morePanel');
+        const isOpen = panel.style.display === 'block';
+        panel.style.display = isOpen ? 'none' : 'block';
+        }
+
+        document.addEventListener('click', function(e) {
+        const panel = document.getElementById('morePanel');
+        const btn   = document.getElementById('more-btn');
+        if (panel && btn && !panel.contains(e.target) && !btn.contains(e.target)) {
+        panel.style.display = 'none';
+        }
+        });
+
+        // ── THEME TOGGLE ──
+        var _darkMode = localStorage.getItem('servixa-theme') !== 'light';
+        document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_darkMode);
+        });
+
+       function applyTheme(dark) {
+    _darkMode = dark;
+    if (dark) {
+        document.documentElement.classList.remove('light-mode');
+    } else {
+        document.documentElement.classList.add('light-mode');
+    }
+    var toggle = document.getElementById('themeToggle');
+    var knob   = document.getElementById('themeToggleKnob');
+    if (toggle) toggle.style.background = dark ? '#0095f6' : '#555';
+    if (knob)   knob.style.left         = dark ? '18px'   : '2px';
+    localStorage.setItem('servixa-theme', dark ? 'dark' : 'light');
+}
+
+        function toggleTheme() {
+        applyTheme(!_darkMode);
+        }
+
+        // ── MODALS ──
+        function openPrivacyPolicy() {
+        document.getElementById('morePanel').style.display = 'none';
+        document.getElementById('privacyModal').style.display = 'flex';
+        }
+        function openAbout() {
+        document.getElementById('morePanel').style.display = 'none';
+        document.getElementById('aboutModal').style.display = 'flex';
+        }
+
+        document.getElementById('privacyModal')?.addEventListener('click', function(e) {
+        if (e.target === this) this.style.display = 'none';
+        });
+        document.getElementById('aboutModal')?.addEventListener('click', function(e) {
+        if (e.target === this) this.style.display = 'none';
+        });
     </script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -709,5 +999,7 @@
         }
         });
     </script>
+
+
 </body>
 </html>

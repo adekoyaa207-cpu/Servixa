@@ -36,6 +36,30 @@ Func<string, string> renderCommentText = (text) =>
              m.Groups[1].Value + "</a>"
     );
 };
+
+}
+
+@{
+    bool isFiltered = !string.IsNullOrEmpty(ViewBag.FilterSource as string);
+}
+@if (isFiltered)
+{
+    <style>
+        @@media (max-width: 768px) {
+            .mobile-header {
+                display: none !important;
+            }
+            .sidebar {
+                display: none !important;
+            }
+            .feed {
+                top: 0 !important;
+                bottom: 0 !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+            }
+        }
+    </style>
 }
 
 <style>
@@ -505,6 +529,83 @@ Func<string, string> renderCommentText = (text) =>
     padding: 2px 0 0;
     display: inline;
 }
+
+.info-carousel {
+    position: relative;
+    height: 18px;
+    overflow: visible;
+}
+.info-carousel-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.info-carousel-item.active {
+    opacity: 1;
+}
+
+.post-menu-btn {
+    background: none; border: none; color: white; cursor: pointer;
+    padding: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+.post-options-menu {
+    display: none;
+    position: fixed;
+    z-index: 500;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    overflow: hidden;
+    min-width: 190px;
+    max-width: calc(100vw - 24px);
+}
+.post-options-menu.show {
+    display: flex;
+    flex-direction: column;
+}
+.post-options-menu button {
+    padding: 14px 18px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid #2a2a2a;
+}
+.post-options-menu button:last-child { border-bottom: none; }
+.post-options-menu button:hover,
+.post-options-menu button:active { background: #2a2a2a; }
+.post-options-menu button.danger { color: #ed4956; }
+.post-options-menu button.accent { color: #0095f6; }
+
+@@media (max-width: 768px) {
+    
+    .post-menu-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:499; }
+    .post-menu-backdrop.show { display:block; }
+   
+}
+
+/* Hide Save Artisan buttons on mobile */
+@@media (max-width: 768px) {
+    .save-artisan-wrapper,
+    form[action*="AddArtisanContact"],
+    form[action*="RemoveArtisanContact"] {
+        display: none !important;
+    }
+}
 </style>
 
 @if (Model != null && Model.Any())
@@ -516,14 +617,82 @@ Func<string, string> renderCommentText = (text) =>
         var commentCount = post.Comments.Count;
 
         <div class="post" id="post-@post.Id">
-            <div class="post-header">
-                <a href="/Profile/View/@post.UserId">
-                    <img class="avatar"
-                         src="@post.User?.ProfileImageUrl"
-                         onerror="this.src='/images/default.png'" />
-                </a>
-                <a class="username" href="/Profile/View/@post.UserId">@post.User?.Name</a>
-            </div>
+          <div class="post-header" style="position:relative;">
+    <a href="/Profile/View/@post.UserId">
+        <img class="avatar"
+             src="@post.User?.ProfileImageUrl"
+             onerror="this.src='/images/default.png'" />
+    </a>
+    <div style="display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;">
+            <a class="username" href="/Profile/View/@post.UserId">@post.User?.Name</a>
+            @if (post.User?.IsVerified == true)
+            {
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0095f6">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            }
+            <span style="color:#555;font-size:13px;">·</span>
+            <span style="color:#888;font-size:13px;">@timeAgo(post.CreatedAt)</span>
+        </div>
+        <div class="info-carousel" id="carousel-@post.Id">
+    @if (post.User?.Role == "Artisan" && !string.IsNullOrEmpty(post.User.Skill))
+    {
+        <span class="info-carousel-item active" style="color:#aaa;font-size:12px;">@post.User.Skill</span>
+    }
+   @if (!string.IsNullOrEmpty(post.Location))
+    {
+        <span class="info-carousel-item" style="color:#aaa;font-size:12px;display:flex;align-items:center;gap:3px;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+            @post.Location
+        </span>
+    }
+    @if (post.User?.Role == "Artisan")
+    {
+        <span class="info-carousel-item" style="font-size:11px;color:@(post.User.TrustScore >= 80 ? "#00c853" : post.User.TrustScore >= 50 ? "#f5a623" : "#ff4444");">
+            ⭐ Trust @post.User.TrustScore
+        </span>
+    }
+    @if (post.User?.Role == "Artisan" && post.User.IsAvailable)
+{
+    <span class="info-carousel-item" style="color:#00c853;font-size:12px;display:flex;align-items:center;gap:3px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:#00c853;display:inline-block;flex-shrink:0;"></span>
+        Available now
+    </span>
+}
+</div>
+    </div>
+    <!-- info-carousel closes above, flex-column wrapper closes above too -->
+
+    <button class="post-menu-btn" onclick="togglePostOptionsMenu(@post.Id, this)" title="More">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+            <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+        </svg>
+    </button>
+
+    <div class="post-options-menu" id="post-options-menu-@post.Id">
+        @if (post.UserId == myId)
+        {
+            <button class="danger" onclick="confirmDeletePostFeed(@post.Id)">Delete</button>
+            <button onclick="openFeedEditCaption(@post.Id, `@Html.Raw(post.Caption.Replace("`", "\\`"))`)">Edit Caption</button>
+            <button onclick="feedToggleHideLikes(@post.Id, this)">@(post.HideLikeCount ? "Unhide like count to others" : "Hide like count to others")</button>
+            <button onclick="feedToggleComments(@post.Id, this)">@(post.CommentsDisabled ? "Turn on commenting" : "Turn off commenting")</button>
+        }
+        else
+        {
+            <button class="accent" onclick="openShareModal(@post.Id); closeAllPostMenus();">Share</button>
+            <button onclick="copyFeedPostLink(@post.Id)">Copy link</button>
+            <button class="accent" onclick="window.location.href='/Profile/View/@post.UserId'">Book Service</button>
+            @if (Context.Session.GetString("UserRole") == "Customer" && post.User?.Role == "Artisan")
+            {
+                <button onclick="addArtisanFromFeed(@post.UserId, this)">Add Artisan</button>
+            }
+        }
+    </div>
+</div>
 
            <div class="post-image-wrap" ondblclick="handleDoubleTapLike(@post.Id, this)">
 @if (!string.IsNullOrEmpty(post.VideoUrl))
@@ -962,6 +1131,23 @@ else
     }
 }
 <script>
+
+function initInfoCarousels() {
+    document.querySelectorAll('.info-carousel').forEach(function(container) {
+        const items = container.querySelectorAll('.info-carousel-item');
+        if (items.length === 0) return;
+        if (items.length === 1) { items[0].classList.add('active'); return; }
+        let idx = 0;
+        items[0].classList.add('active');
+        setInterval(function() {
+            items[idx].classList.remove('active');
+            idx = (idx + 1) % items.length;
+            items[idx].classList.add('active');
+        }, 2500);
+    });
+}
+document.addEventListener('DOMContentLoaded', initInfoCarousels);
+
     function toggleCaption(id, btn) {
     const el = document.getElementById('caption-text-' + id);
     const expanded = el.classList.toggle('expanded');
@@ -995,6 +1181,17 @@ else
         btn.classList.add('like-pop');
     });
 }
+(function() {
+    var scrollToId = @(ViewBag.ScrollToPostId ?? 0);
+    if (!scrollToId) return;
+    setTimeout(function() {
+        var target = document.getElementById('post-' + scrollToId);
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'instant', block: 'start' });
+        target.style.outline = '2px solid #0095f6';
+        setTimeout(function() { target.style.outline = 'none'; }, 1200);
+    }, 100);
+})();
 
 function loadMoreReplies(commentId, btn) {
     const line = '<span class="replies-toggle-line"></span>';
@@ -1492,6 +1689,10 @@ const feedVideoObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.feed-video').forEach(v => feedVideoObserver.observe(v));
 
+
+
+
+
 // ── SAVE + RESTORE SCROLL + OPEN MODAL STATE ──
 (function() {
     const SCROLL_KEY  = 'homeScrollY';
@@ -1613,6 +1814,7 @@ function setMuteIcon(iconEl, muted) {
 function saveVolumeState(video) {
     sessionStorage.setItem('videoMuted', video.muted);
 }
+
 
 // ── SHARE MODAL ──
 var _sharePostId = null;
@@ -1752,6 +1954,12 @@ function closeShareModal() {
     document.body.style.overflow = '';
     _sharePostId = null;
     _selectedShareUserIds.clear();
+
+    const btn = document.getElementById('shareSendBtn');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+    }
 }
 
 function showShareToast(msg) {
@@ -1813,7 +2021,178 @@ function toggleSendBtn(postId) {
 document.getElementById('shareModal')?.addEventListener('click', function(e) {
     if (e.target === this) closeShareModal();
 });
+
+let _activePostMenuId = null;
+
+function togglePostOptionsMenu(postId, btn) {
+    const menu = document.getElementById('post-options-menu-' + postId);
+    if (!menu) return;
+    const opening = !menu.classList.contains('show');
+    closeAllPostMenus();
+    if (!opening) return;
+
+    // Move the menu out to <body>. On mobile, a position:fixed element
+    // nested inside .feed (also position:fixed + scrollable) can render
+    // fine but silently fail to receive taps. Moving it out sidesteps
+    // that entirely. We remember where it came from so we can put it
+    // back once it's closed.
+    if (menu.parentNode !== document.body) {
+        menu._originalParent = menu.parentNode;
+        menu._originalNextSibling = menu.nextSibling;
+        document.body.appendChild(menu);
+    }
+
+    menu.classList.add('show');
+    _activePostMenuId = postId;
+
+    if (window.innerWidth <= 768) {
+        let backdrop = document.getElementById('postMenuBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'postMenuBackdrop';
+            backdrop.className = 'post-menu-backdrop';
+            backdrop.onclick = closeAllPostMenus;
+            document.body.appendChild(backdrop);
+        }
+        backdrop.classList.add('show');
+    }
+
+    const rect = btn.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth;
+    const menuHeight = menu.offsetHeight;
+
+    let left = rect.right - menuWidth;
+    if (left < 8) left = 8;
+    if (left + menuWidth > window.innerWidth - 8) left = window.innerWidth - menuWidth - 8;
+
+    let top = rect.bottom + 6;
+    if (top + menuHeight > window.innerHeight - 8) {
+        top = rect.top - menuHeight - 6; // flip above the button if no room below
+    }
+    if (top < 8) top = 8;
+
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+}
+
+function closeAllPostMenus() {
+    document.querySelectorAll('.post-options-menu.show').forEach(m => {
+        m.classList.remove('show');
+        // Put it back where it came from in the post so post deletion,
+        // caption edits, etc. still find it in the right place.
+        if (m._originalParent) {
+            if (m._originalNextSibling) {
+                m._originalParent.insertBefore(m, m._originalNextSibling);
+            } else {
+                m._originalParent.appendChild(m);
+            }
+        }
+    });
+    const backdrop = document.getElementById('postMenuBackdrop');
+    if (backdrop) backdrop.classList.remove('show');
+    _activePostMenuId = null;
+}
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.post-options-menu') && !e.target.closest('.post-menu-btn')) {
+        closeAllPostMenus();
+    }
+});
+
+function confirmDeletePostFeed(postId) {
+    if (!confirm('Delete this post? This cannot be undone.')) return;
+    fetch('/Post/DeletePost', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + postId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const el = document.getElementById('post-' + postId) || document.getElementById('clip-' + postId);
+            if (el) el.remove();
+        }
+    });
+    closeAllPostMenus();
+}
+
+function feedToggleHideLikes(postId, btn) {
+    fetch('/Post/ToggleHideLikes', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
+        .then(r => r.json())
+        .then(data => { if (data.success) btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others'; });
+    closeAllPostMenus();
+}
+
+function feedToggleComments(postId, btn) {
+    fetch('/Post/ToggleComments', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
+        .then(r => r.json())
+        .then(data => { if (data.success) btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting'; });
+    closeAllPostMenus();
+}
+
+let _feedEditCaptionPostId = null;
+function openFeedEditCaption(postId, currentCaption) {
+    _feedEditCaptionPostId = postId;
+    document.getElementById('feedEditCaptionInput').value = currentCaption;
+    document.getElementById('feedEditCaptionModal').style.display = 'flex';
+    closeAllPostMenus();
+}
+function closeFeedEditCaption() {
+    document.getElementById('feedEditCaptionModal').style.display = 'none';
+}
+function submitFeedEditCaption() {
+    const caption = document.getElementById('feedEditCaptionInput').value;
+    fetch('/Post/EditCaption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + _feedEditCaptionPostId + '&caption=' + encodeURIComponent(caption)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) return;
+        const captionSpan = document.getElementById('caption-text-' + _feedEditCaptionPostId)
+                          || document.getElementById('clip-caption-' + _feedEditCaptionPostId);
+        if (captionSpan) {
+            const nameEl = captionSpan.querySelector('span');
+            captionSpan.innerHTML = (nameEl ? nameEl.outerHTML + ' ' : '') + escHtml(data.caption);
+        }
+        closeFeedEditCaption();
+    });
+}
+
+function addArtisanFromFeed(artisanId, btn) {
+    fetch('/Post/AddArtisanFromFeed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'artisanId=' + artisanId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) { btn.textContent = 'Added to your artisans'; btn.disabled = true; }
+        else if (data.error) { alert(data.error); }
+    });
+    closeAllPostMenus();
+}
+
+function copyFeedPostLink(postId) {
+    const url = window.location.origin + '/Post/Detail/' + postId;
+    navigator.clipboard.writeText(url).then(() => showShareToast('Link copied!'));
+    closeAllPostMenus();
+}
 </script>
+
+<!-- EDIT CAPTION MODAL -->
+<div id="feedEditCaptionModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center;">
+    <div style="background:#1e1e1e;border-radius:12px;padding:24px;width:90%;max-width:400px;border:1px solid #333;">
+        <p style="color:white;font-weight:600;margin-bottom:12px;font-size:15px;">Edit Caption</p>
+        <textarea id="feedEditCaptionInput" rows="4"
+                  style="width:100%;background:#111;border:1px solid #333;border-radius:8px;padding:10px;color:white;font-size:14px;resize:none;outline:none;box-sizing:border-box;"></textarea>
+        <div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end;">
+            <button onclick="closeFeedEditCaption()" style="background:none;border:1px solid #444;color:#aaa;padding:8px 16px;border-radius:8px;cursor:pointer;">Cancel</button>
+            <button onclick="submitFeedEditCaption()" style="background:#0095f6;border:none;color:white;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:600;">Save</button>
+        </div>
+    </div>
+</div>
 
 <!-- SHARE MODAL — IG style -->
 <div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">

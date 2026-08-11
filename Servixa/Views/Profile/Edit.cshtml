@@ -265,6 +265,369 @@
     }
 
     .logout-btn:hover { opacity: 0.7; }
+
+   /* Desktop — back button hidden (OUTSIDE media query) */
+.mobile-back-btn {
+    display: none;
+}
+
+@@media (max-width: 768px) {
+
+    .mobile-header { display: none !important; }
+
+    .settings-wrap {
+        flex-direction: column !important;
+        height: auto !important;
+    }
+
+    /* Sidebar full width */
+    .settings-sidebar {
+        width: 100% !important;
+        height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid #262626;
+        background: #000;
+    }
+
+    /* Settings title moves up */
+    .settings-sidebar-title {
+        padding: 8px 20px 12px !important;
+        font-size: 22px !important;
+        border-bottom: 1px solid #262626;
+        display: block;
+        margin-top: 0;
+    }
+
+    /* Content panel hidden by default */
+    .settings-content {
+        display: none !important;
+        width: 100% !important;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 500;
+        background: #000 !important;
+        overflow-y: auto;
+        padding: 16px 16px 100px !important;
+        box-sizing: border-box;
+    }
+
+    /* When open */
+    .settings-content.mobile-open {
+        display: block !important;
+    }
+
+    /* Back button visible on mobile */
+    .mobile-back-btn {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0;
+        margin-bottom: 20px;
+    }
+
+    /* Sidebar nav links */
+    .settings-sidebar .settings-nav-link {
+        padding: 16px 20px !important;
+        font-size: 16px !important;
+        border-bottom: 1px solid #111 !important;
+        border-left: none !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        background: transparent !important;
+        color: white !important;
+    }
+
+    /* Chevron on each item */
+    .settings-sidebar .settings-nav-link:not(.logout-btn)::after {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid #555;
+        border-top: 2px solid #555;
+        transform: rotate(45deg);
+        flex-shrink: 0;
+    }
+
+    /* Save button full width */
+    .save-btn {
+        width: 100% !important;
+        padding: 14px !important;
+        font-size: 16px !important;
+    }
+
+    /* Gender dropdown */
+    .edit-select {
+        font-size: 16px !important;
+        padding: 12px 14px !important;
+    }
+
+    /* Log out red */
+    .settings-sidebar a[href="/Auth/Login"] {
+        color: #ff4444 !important;
+        font-weight: 600;
+    }
+
+    /* No chevron on logout */
+    .settings-sidebar a[href="/Auth/Login"]::after {
+        display: none !important;
+    }
+}
+
+/* ── SAVED ARTISANS PANEL ── */
+.saved-artisans-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.saved-artisan-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #1a1a1a;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    transition: all 0.15s;
+}
+
+.saved-artisan-card.pinned {
+    border-color: #f5a623;
+    background: linear-gradient(145deg, #1a1a1a, #1f1a0a);
+}
+
+.saved-artisan-card:hover {
+    background: #1f1f1f;
+}
+
+.saved-artisan-card.pinned:hover {
+    background: linear-gradient(145deg, #1f1f1f, #2a1f0a);
+}
+
+.saved-artisan-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    text-decoration: none;
+    min-width: 0;
+}
+
+.saved-artisan-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #262626;
+    flex-shrink: 0;
+}
+
+.saved-artisan-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.saved-artisan-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pin-badge {
+    font-size: 11px;
+    color: #f5a623;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.saved-artisan-skill {
+    font-size: 13px;
+    color: #0095f6;
+    margin-bottom: 2px;
+}
+
+.saved-artisan-location {
+    font-size: 12px;
+    color: #a8a8a8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.saved-artisan-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* Pin Button */
+.btn-saved-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: transparent;
+    color: #f5a623;
+    border: 1px solid #f5a62350;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-saved-pin:hover {
+    background: #3a2a00;
+    border-color: #f5a623;
+}
+
+.btn-saved-pin.pinned {
+    background: #3a2a00;
+    border-color: #f5a623;
+}
+
+.btn-saved-pin svg {
+    flex-shrink: 0;
+}
+
+/* Message Button */
+.btn-saved-message {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #0095f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.btn-saved-message:hover {
+    background: #1877f2;
+}
+
+.btn-saved-message svg {
+    flex-shrink: 0;
+}
+
+/* Remove Button */
+.saved-artisan-remove {
+    flex-shrink: 0;
+}
+
+.btn-remove-saved {
+    padding: 8px 14px;
+    background: transparent;
+    color: #ff6b6b;
+    border: 1px solid #ff444450;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-remove-saved:hover {
+    background: #2a0000;
+    border-color: #ff4444;
+}
+
+/* Empty state */
+.saved-artisans-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: #a8a8a8;
+    text-align: center;
+    gap: 12px;
+}
+
+.saved-artisans-empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid #363636;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Mobile responsive for saved artisans */
+@@media (max-width: 768px) {
+    .saved-artisan-card {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        padding: 12px 14px !important;
+    }
+    
+    .saved-artisan-info {
+        width: 100% !important;
+    }
+    
+    .saved-artisan-avatar {
+        width: 44px !important;
+        height: 44px !important;
+    }
+    
+    .saved-artisan-name {
+        font-size: 14px !important;
+    }
+    
+    .saved-artisan-skill {
+        font-size: 12px !important;
+    }
+    
+    .saved-artisan-location {
+        font-size: 11px !important;
+    }
+    
+    .saved-artisan-actions {
+        width: 100% !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap !important;
+    }
+    
+    .btn-saved-pin {
+        padding: 7px 12px !important;
+        font-size: 12px !important;
+    }
+    
+    .btn-saved-message {
+        padding: 7px 12px !important;
+        font-size: 12px !important;
+    }
+    
+    .btn-remove-saved {
+        padding: 7px 12px !important;
+        font-size: 12px !important;
+    }
+}
 </style>
 
 <div class="settings-wrap">
@@ -273,19 +636,59 @@
     <div class="settings-sidebar">
         <div class="settings-sidebar-title">Settings</div>
 
-        <button class="settings-nav-link active" onclick="showPanel('edit', this)">Edit profile</button>
-        <button class="settings-nav-link" onclick="showPanel('privacy', this)">Privacy</button>
-        <button class="settings-nav-link" onclick="showPanel('blocked', this)">Blocked accounts</button>
+       <button class="settings-nav-link active" onclick="showPanel('edit', this); openMobilePanel();">Edit profile</button>
+<button class="settings-nav-link" onclick="showPanel('privacy', this); openMobilePanel();">Privacy</button>
+<button class="settings-nav-link" onclick="showPanel('blocked', this); openMobilePanel();">Blocked accounts</button>
+@if (Model.Role == "Customer")
+{
+    <button class="settings-nav-link" onclick="showPanel('saved-artisans', this); openMobilePanel();">Saved artisans</button>
+}
         @if (Model.Role == "Artisan")
         {
-            <button class="settings-nav-link" onclick="showPanel('artisan', this)">Artisan info</button>
+           <button class="settings-nav-link" onclick="showPanel('artisan', this); openMobilePanel();">Artisan info</button>
         }
-        <button class="settings-nav-link" onclick="showPanel('password', this)">Change password</button>
+       <button class="settings-nav-link" onclick="showPanel('password', this); openMobilePanel();">Change password</button>
+       <div style="margin-top:16px;border-top:1px solid #262626;padding-top:16px;">
+
+    <!-- Switch Appearance -->
+   <div onclick="toggleTheme()" style="display:flex;align-items:center;gap:12px;
+     padding:10px 12px;cursor:pointer;border-radius:8px;transition:background 0.15s;"
+     onmouseover="this.style.background='#1a1a1a'"
+     onmouseout="this.style.background='transparent'">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2">
+        <circle cx="12" cy="12" r="5"/>
+        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+    </svg>
+    <span style="font-size:14px;color:#ccc;">Switch appearance</span>
+</div>
+
+    <!-- Privacy Policy -->
+    <div onclick="openPrivacyPolicy()" style="display:flex;align-items:center;gap:12px;
+         padding:10px 12px;cursor:pointer;border-radius:8px;transition:background 0.15s;"
+         onmouseover="this.style.background='#1a1a1a'"
+         onmouseout="this.style.background='transparent'">
+        <span style="font-size:14px;color:#ccc;">Privacy Policy</span>
+    </div>
+
+    <!-- About Servixa -->
+    <div onclick="openAbout()" style="display:flex;align-items:center;gap:12px;
+         padding:10px 12px;cursor:pointer;border-radius:8px;transition:background 0.15s;"
+         onmouseover="this.style.background='#1a1a1a'"
+         onmouseout="this.style.background='transparent'">
+        <span style="font-size:14px;color:#ccc;">About Servixa</span>
+    </div>
+</div>
         <a class="settings-nav-link" href="/Auth/Login" style="color:#ff4444; margin-top:20px;">Log out</a>
     </div>
 
     <!-- RIGHT CONTENT -->
-    <div class="settings-content">
+   <div class="settings-content" id="settingsContent">
+    <button class="mobile-back-btn" onclick="closeMobilePanel()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M19 12H5M12 5l-7 7 7 7"/>
+        </svg>
+        Settings
+    </button>
 
         <!-- Avatar upload form (hidden) -->
         <form method="post" action="/Profile/UploadAvatar" enctype="multipart/form-data" id="avatarForm">
@@ -411,6 +814,87 @@
                 <div style="font-size:14px;">People you block won't be able to find your profile or posts.</div>
             </div>
         </div>
+
+        <!-- SAVED ARTISANS PANEL (Customer only) -->
+@if (Model.Role == "Customer")
+{
+    <div class="panel" id="panel-saved-artisans">
+        <div class="settings-section-title">Saved artisans</div>
+          
+        @if (ViewBag.SavedArtisans != null && ((List<Servixa.Models.Data.User>)ViewBag.SavedArtisans).Any())
+        {
+            <div class="saved-artisans-list">
+                @foreach (var artisan in (List<Servixa.Models.Data.User>)ViewBag.SavedArtisans)
+                {
+                    var isPinned = ViewBag.PinnedArtisanIds != null && ((List<int>)ViewBag.PinnedArtisanIds).Contains(artisan.Id);
+                    
+                    <div class="saved-artisan-card @(isPinned ? "pinned" : "")">
+                        <a href="/Profile/View/@artisan.Id" class="saved-artisan-info">
+                            <img class="saved-artisan-avatar" src="@artisan.ProfileImageUrl" 
+                                 onerror="this.src='/images/default.png'" />
+                            <div class="saved-artisan-details">
+                                <div class="saved-artisan-name">
+                                    @artisan.Name
+                                    @if (isPinned)
+                                    {
+                                        <span class="pin-badge">📌 Pinned</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrEmpty(artisan.Skill))
+                                {
+                                    <div class="saved-artisan-skill">@artisan.Skill</div>
+                                }
+                                @if (!string.IsNullOrEmpty(artisan.LGA))
+                                {
+                                    <div class="saved-artisan-location">📍 @artisan.LGA@( !string.IsNullOrEmpty(artisan.State) ? ", " + artisan.State : "")</div>
+                                }
+                            </div>
+                        </a>
+                        <div class="saved-artisan-actions">
+                           <!-- Pin/Unpin Button -->
+<button type="button" class="btn-saved-pin @(isPinned ? "pinned" : "")"
+        onclick="togglePinArtisan(@artisan.Id, this)"
+        title="@(isPinned ? "Unpin artisan" : "Pin artisan")">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="@(isPinned ? "#f5a623" : "none")" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="17" x2="12" y2="22"/>
+        <path d="M5 17h14l-1.4-1.4A2 2 0 0 1 17 14.2V9a5 5 0 0 0-10 0v5.2a2 2 0 0 1-.6 1.4L5 17z"/>
+    </svg>
+    <span>@(isPinned ? "Unpin" : "Pin")</span>
+</button>
+                            
+                            <!-- Message Button -->
+                            <a href="/Message/Chat/@artisan.Id" class="btn-saved-message" title="Message artisan">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                                </svg>
+                                Message
+                            </a>
+                            
+                            <!-- Remove Button -->
+                            <form method="post" action="/Job/RemoveArtisanContact" class="saved-artisan-remove">
+                                <input type="hidden" name="artisanId" value="@artisan.Id" />
+                                <button type="submit" class="btn-remove-saved" title="Remove artisan">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="saved-artisans-empty">
+                <div class="saved-artisans-empty-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                    </svg>
+                </div>
+                <div style="color:white; font-weight:600; font-size:16px;">No saved artisans</div>
+                <div style="font-size:14px;">Artisans you save will appear here for easy access.</div>
+            </div>
+        }
+    </div>
+}
+
 
         <!-- ARTISAN INFO PANEL -->
         @if (Model.Role == "Artisan")
@@ -576,7 +1060,7 @@ function detectArtisanLocation() {
         return;
     }
 
-    const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3'; // same token used across the app
+    const LOCATIONIQ_KEY = 'pk.3c4abb136897cf3a337a731db5cd016f'; // same token used across the app
 
     btn.textContent = 'Locating...';
     status.textContent = 'Detecting your location...';
@@ -624,4 +1108,69 @@ function detectArtisanLocation() {
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
 }
+
+function togglePinArtisan(artisanId, btn) {
+    fetch('/Job/TogglePinArtisan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'artisanId=' + artisanId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.pinned === undefined) return;
+
+        const svg = btn.querySelector('svg');
+        const label = btn.querySelector('span');
+        const card = btn.closest('.saved-artisan-card');
+
+        if (data.pinned) {
+            btn.classList.add('pinned');
+            if (svg) svg.setAttribute('fill', '#f5a623');
+            if (label) label.textContent = 'Unpin';
+            btn.title = 'Unpin artisan';
+            if (card) card.classList.add('pinned');
+        } else {
+            btn.classList.remove('pinned');
+            if (svg) svg.setAttribute('fill', 'none');
+            if (label) label.textContent = 'Pin';
+            btn.title = 'Pin artisan';
+            if (card) card.classList.remove('pinned');
+        }
+
+        // ── Sync floating panel cache if it's loaded ──
+        if (typeof artisansCache !== 'undefined') {
+            const item = artisansCache.find(a => a.id === artisanId);
+            if (item) {
+                item.pinned = data.pinned;
+                artisansCache.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+                if (typeof renderArtisansList === 'function') renderArtisansList();
+            }
+        }
+    })
+    .catch(() => console.error('Pin toggle failed'));
+}
+
+// ── MOBILE SETTINGS PANEL ──
+function openMobilePanel() {
+    if (window.innerWidth <= 768) {
+        document.getElementById('settingsContent').classList.add('mobile-open');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeMobilePanel() {
+    document.getElementById('settingsContent').classList.remove('mobile-open');
+    document.body.style.overflow = '';
+}
+
+// On desktop resize, always reset
+window.addEventListener('resize', function() {
+    if (window.innerWidth > 768) {
+        document.getElementById('settingsContent').classList.remove('mobile-open');
+        document.body.style.overflow = '';
+    }
+});
+
+
 </script>
+<script src="/js/myArtisansWidget.js"></script>

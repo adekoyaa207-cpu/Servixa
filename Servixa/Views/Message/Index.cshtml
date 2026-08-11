@@ -12,13 +12,31 @@
         display: flex;
     }
 
-   .msg-sidebar {
-    width: 420px;
-    border-right: 1px solid #262626;
-    display: flex;
-    flex-direction: column;
-   background: #121212;
+  .msg-sidebar {  
+    width: 420px;  
+    border-right: 1px solid #262626;  
+    display: flex;  
+    flex-direction: column;  
+    background: #121212;  
     flex-shrink: 0;
+    overflow-y: auto;
+}
+
+.msg-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.msg-sidebar::-webkit-scrollbar-track {
+    background: #121212;
+}
+
+.msg-sidebar::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 3px;
+}
+
+.msg-sidebar::-webkit-scrollbar-thumb:hover {
+    background: #444;
 }
 
     .msg-sidebar-header {
@@ -77,6 +95,40 @@
     .msg-main p { font-size: 15px; color: #a8a8a8; }
 
     .empty { text-align:center; color:#555; margin-top:40px; font-size:14px; }
+
+    @@media (max-width: 768px) {
+    .msg-layout {
+        left: 0 !important;
+        top: 48px !important;
+        bottom: 56px !important;
+        height: auto !important;
+    }
+
+    .msg-sidebar {
+        width: 100% !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
+
+@@media (max-width: 768px) {
+    .mobile-header {
+        display: none !important;
+    }
+
+    .msg-layout {
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 56px !important;
+        height: auto !important;
+    }
+
+    .msg-sidebar {
+        width: 100% !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
 </style>
 
 <div class="msg-layout">

@@ -511,7 +511,7 @@ namespace Servixa.Controllers
             {
                 UserId = user.Id,
                 Reason = reason,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 Status = "Pending"
             };
             _context.Appeals.Add(appeal);

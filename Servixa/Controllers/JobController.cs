@@ -142,7 +142,7 @@ namespace Servixa.Controllers
                 SenderId = userId.Value,
                 ReceiverId = job.ArtisanId,
                 Content = $"💰 Payment of ₦{job.AgreedPrice:N0} has been placed into escrow. You can now start the job.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
             _context.SaveChanges();
@@ -194,7 +194,7 @@ namespace Servixa.Controllers
                 Amount = artisanAmount,
                 Type = "Payment",
                 Description = $"Payment received from {_context.Users.Find(userId)?.Name ?? "customer"} for Job #{job.Id}",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             // Transaction record for customer — money spent
@@ -204,7 +204,7 @@ namespace Servixa.Controllers
                 Amount = -job.AgreedPrice,
                 Type = "Payment",
                 Description = $"Payment released to {artisan?.Name ?? "artisan"} for Job #{job.Id}",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             _context.SaveChanges();
@@ -232,7 +232,7 @@ namespace Servixa.Controllers
                 SenderId = userId.Value,
                 ReceiverId = job.ArtisanId,
                 Content = $"✅ Job confirmed done! ₦{artisanAmount:N0} has been released to your wallet for Job #{job.Id}.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
             _context.SaveChanges();

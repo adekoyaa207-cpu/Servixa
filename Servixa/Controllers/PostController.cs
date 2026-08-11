@@ -98,7 +98,7 @@ namespace Servixa.Controllers
                 Content = content ?? "",
                 ImageUrl = imageUrl,
                 VideoUrl = videoUrl,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 Location = location ?? "",
                 CommentsDisabled = commentsDisabled,
                 HideLikeCount = hideLikeCount
@@ -253,7 +253,7 @@ namespace Servixa.Controllers
             var comment = _context.Comments.FirstOrDefault(c => c.Id == commentId);
 
             if (comment == null || comment.UserId != userId) return Forbid();
-            if ((DateTime.Now - comment.CreatedAt).TotalMinutes > 15)
+            if ((DateTime.UtcNow - comment.CreatedAt).TotalMinutes > 15)
                 return Json(new { success = false, message = "Edit window has expired." });
             if (string.IsNullOrWhiteSpace(content)) return BadRequest();
 
@@ -264,36 +264,102 @@ namespace Servixa.Controllers
             return Json(new { success = true, content = comment.Content });
         }
 
-        public IActionResult Detail(int id)
+        public IActionResult Detail(int id, string? source = null, int? profileUserId = null)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return RedirectToAction("Login", "Auth");
 
             var post = _context.Posts
-     .Include(p => p.User)
-     .Include(p => p.Likes)
-     .Include(p => p.PostTags)
-         .ThenInclude(t => t.User)
-     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-         .ThenInclude(c => c.User)
-     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-         .ThenInclude(c => c.Likes)
-     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-         .ThenInclude(c => c.Replies)
-             .ThenInclude(r => r.User)
-     .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
-         .ThenInclude(c => c.Replies)
-             .ThenInclude(r => r.Likes)
-     .FirstOrDefault(p => p.Id == id);
+                .Include(p => p.User)
+                .Include(p => p.Likes)
+                .Include(p => p.PostTags).ThenInclude(t => t.User)
+                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+                    .ThenInclude(c => c.User)
+                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+                    .ThenInclude(c => c.Likes)
+                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+                    .ThenInclude(c => c.Replies).ThenInclude(r => r.User)
+                .Include(p => p.Comments.Where(c => c.ParentCommentId == null))
+                    .ThenInclude(c => c.Replies).ThenInclude(r => r.Likes)
+                .FirstOrDefault(p => p.Id == id);
 
             if (post == null) return NotFound();
 
             ViewBag.CurrentUserId = userId;
+            ViewBag.CurrentUserRole = HttpContext.Session.GetString("UserRole");
+            ViewBag.IsSaved = _context.Saves.Any(s => s.UserId == userId.Value && s.PostId == post.Id);
 
-            var isSaved = _context.Saves
-                .Any(s => s.UserId == userId.Value && s.PostId == post.Id);
+            // Build navigation IDs based on source
+            List<int> orderedIds;
 
-            ViewBag.IsSaved = isSaved;
+            switch (source)
+            {
+                case "liked":
+                    var likedByUser = profileUserId ?? userId.Value;
+                    orderedIds = _context.Likes
+                        .Where(l => l.UserId == likedByUser)
+                        .Include(l => l.Post)
+                        .Where(l => l.Post != null)
+                        .OrderByDescending(l => l.Post!.CreatedAt)
+                        .Select(l => l.PostId)
+                        .ToList();
+                    break;
+
+                case "saved":
+                    var savedByUser = profileUserId ?? userId.Value;
+                    orderedIds = _context.Saves
+                        .Where(s => s.UserId == savedByUser)
+                        .Include(s => s.Post)
+                        .Where(s => s.Post != null)
+                        .OrderByDescending(s => s.Post!.CreatedAt)
+                        .Select(s => s.PostId)
+                        .ToList();
+                    break;
+
+                case "tagged":
+                    var taggedUser = profileUserId ?? userId.Value;
+                    orderedIds = _context.PostTags
+                        .Where(t => t.UserId == taggedUser)
+                        .Include(t => t.Post)
+                        .Where(t => t.Post != null)
+                        .OrderByDescending(t => t.Post!.CreatedAt)
+                        .Select(t => t.PostId)
+                        .ToList();
+                    break;
+
+                case "clips":
+                    var clipsUser = profileUserId ?? post.UserId;
+                    orderedIds = _context.Posts
+                        .Where(p => p.UserId == clipsUser && p.VideoUrl != null && p.VideoUrl != "")
+                        .OrderByDescending(p => p.CreatedAt)
+                        .Select(p => p.Id)
+                        .ToList();
+                    break;
+
+                case "profile":
+                    var profileUser = profileUserId ?? post.UserId;
+                    orderedIds = _context.Posts
+                        .Where(p => p.UserId == profileUser)
+                        .OrderByDescending(p => p.CreatedAt)
+                        .Select(p => p.Id)
+                        .ToList();
+                    break;
+
+                default:
+                    // Home feed — all posts
+                    orderedIds = _context.Posts
+                        .OrderByDescending(p => p.CreatedAt)
+                        .Select(p => p.Id)
+                        .ToList();
+                    break;
+            }
+
+            var postIndex = orderedIds.IndexOf(id);
+            ViewBag.NextPostId = (postIndex >= 0 && postIndex < orderedIds.Count - 1)
+                ? orderedIds[postIndex + 1] : 0;
+            ViewBag.PrevPostId = (postIndex > 0)
+                ? orderedIds[postIndex - 1] : 0;
+
             return View(post);
         }
 
@@ -314,7 +380,7 @@ namespace Servixa.Controllers
                 PostId = postId,
                 UserId = userId.Value,
                 Content = content,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsEdited = false,
                 ParentCommentId = parentCommentId
             };
@@ -380,7 +446,7 @@ namespace Servixa.Controllers
                 userId = c.UserId,
                 createdAt = c.CreatedAt.ToString("o"),
                 likeCount = c.Likes.Count,
-                canEdit = c.UserId == currentUserId && (DateTime.Now - c.CreatedAt).TotalMinutes <= 15,
+                canEdit = c.UserId == currentUserId && (DateTime.UtcNow - c.CreatedAt).TotalMinutes <= 15,
                 replies = c.Replies
                     .OrderByDescending(r => r.CreatedAt)
                     .Select(r => new
@@ -394,7 +460,7 @@ namespace Servixa.Controllers
                         createdAt = r.CreatedAt.ToString("o"),
                         likeCount = r.Likes.Count,
                         parentCommentId = r.ParentCommentId,
-                        canEdit = r.UserId == currentUserId && (DateTime.Now - r.CreatedAt).TotalMinutes <= 15
+                        canEdit = r.UserId == currentUserId && (DateTime.UtcNow - r.CreatedAt).TotalMinutes <= 15
                     })
                     .ToList()
             })
@@ -553,8 +619,43 @@ namespace Servixa.Controllers
             return Json(new { success = true, disabled = post.CommentsDisabled });
         }
 
+        [HttpPost]
+        public IActionResult EditCaption(int postId, string caption)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Unauthorized();
+
+            var post = _context.Posts.FirstOrDefault(p => p.Id == postId);
+            if (post == null || post.UserId != userId) return Forbid();
+
+            post.Caption = caption ?? "";
+            _context.SaveChanges();
+
+            return Json(new { success = true, caption = post.Caption });
+        }
 
 
-        
+        [HttpPost]
+        public IActionResult AddArtisanFromFeed(int artisanId)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return Json(new { success = false, error = "Not logged in" });
+
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Customer") return Json(new { success = false, error = "Only customers can save artisans." });
+
+            bool alreadyAdded = _context.ArtisanContacts.Any(c => c.CustomerId == userId && c.ArtisanId == artisanId);
+            if (!alreadyAdded)
+            {
+                _context.ArtisanContacts.Add(new ArtisanContact
+                {
+                    CustomerId = userId.Value,
+                    ArtisanId = artisanId
+                });
+                _context.SaveChanges();
+            }
+
+            return Json(new { success = true });
+        }
     }
 }

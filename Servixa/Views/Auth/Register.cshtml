@@ -14,6 +14,7 @@
 
     <style>
 
+
             * {
                 margin: 0;
                 padding: 0;
@@ -251,6 +252,183 @@
                     font-weight: bold;
                 }
 
+            /* ── MOBILE RESPONSIVE FIXES ── */
+            @@media (max-width: 768px) {
+                body {
+                    flex-direction: column !important;
+                    overflow-y: auto !important;
+                }
+                /* Hide the entire left side on mobile */
+                .left {
+                    display: none !important;
+                }
+                /* Make form full-width on mobile */
+                .right {
+                    width: 100% !important;
+                    min-height: 100vh !important;
+                    padding: 30px 24px 40px !important;
+                    border-left: none !important;
+                }
+
+                .form-box {
+                    max-width: 400px !important;
+                    margin: 0 auto !important;
+                }
+
+                .form-title {
+                    font-size: 26px !important;
+                    margin-bottom: 8px !important;
+                }
+
+                .form-sub {
+                    font-size: 13px !important;
+                    margin-bottom: 24px !important;
+                }
+
+                .field {
+                    margin-bottom: 16px !important;
+                }
+
+                    .field label {
+                        font-size: 11px !important;
+                        margin-bottom: 6px !important;
+                    }
+
+                .input-wrap input,
+                .input-wrap select {
+                    padding: 12px 14px !important;
+                    font-size: 14px !important;
+                    border-radius: 10px !important;
+                    width: 100% !important;
+                    box-sizing: border-box !important;
+                }
+                /* Fix select dropdown for mobile */
+                .input-wrap select {
+                    appearance: none !important;
+                    -webkit-appearance: none !important;
+                    -moz-appearance: none !important;
+                    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+                    background-repeat: no-repeat !important;
+                    background-position: right 12px center !important;
+                    background-size: 16px !important;
+                    padding-right: 40px !important;
+                }
+
+                .toggle-btn {
+                    right: 12px !important;
+                    font-size: 14px !important;
+                }
+
+                .role-toggle {
+                    gap: 10px !important;
+                }
+
+                .role-label {
+                    padding: 16px 12px !important;
+                    border-radius: 12px !important;
+                    min-height: 80px !important;
+                    gap: 8px !important;
+                }
+
+                .role-icon {
+                    font-size: 22px !important;
+                }
+
+                .role-text {
+                    font-size: 13px !important;
+                    letter-spacing: 0.5px !important;
+                }
+
+                .artisan-fields {
+                    margin-top: 16px !important;
+                }
+                /* Hide State, LGA, and Area fields on mobile */
+                #stateInput,
+                #lgaInput,
+                #areaInput {
+                    display: none !important;
+                }
+                /* Hide their parent field containers and labels */
+                #stateInput,
+                #lgaInput,
+                #areaInput {
+                    pointer-events: none !important;
+                }
+                /* Hide the field divs that contain State, LGA, Area */
+                .field:has(#stateInput),
+                .field:has(#lgaInput),
+                .field:has(#areaInput) {
+                    display: none !important;
+                }
+                /* Fallback for browsers that don't support :has() */
+                #stateInput,
+                #lgaInput,
+                #areaInput {
+                    visibility: hidden !important;
+                    height: 0 !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    border: none !important;
+                }
+
+                .btn-signup {
+                    padding: 13px !important;
+                    font-size: 14px !important;
+                    border-radius: 10px !important;
+                    margin-top: 16px !important;
+                }
+
+                .login-link {
+                    font-size: 13px !important;
+                    margin-top: 20px !important;
+                }
+            }
+
+            /* Extra small screens */
+            @@media (max-width: 380px) {
+                .right {
+                    padding: 24px 16px 40px !important;
+                }
+
+                .form-title {
+                    font-size: 22px !important;
+                }
+
+                .input-wrap input,
+                .input-wrap select {
+                    padding: 11px 12px !important;
+                    font-size: 13px !important;
+                }
+
+                .btn-signup {
+                    padding: 12px !important;
+                    font-size: 13px !important;
+                }
+            }
+
+            /* Tablet adjustments */
+            @@media (min-width: 769px) and (max-width: 1024px) {
+                .left {
+                    padding: 40px !important;
+                }
+
+                .headline {
+                    font-size: 40px !important;
+                }
+
+                .desc {
+                    font-size: 14px !important;
+                }
+
+                .right {
+                    width: 450px !important;
+                    padding: 40px !important;
+                }
+
+                .form-title {
+                    font-size: 28px !important;
+                }
+            }
     </style>
 </head>
 
@@ -633,7 +811,7 @@
                 const lgaInput          = document.getElementById('lgaInput');
                 const areaInput         = document.getElementById('areaInput');
 
-                const LOCATIONIQ_KEY = 'pk.7b5c7abf8bd1db511abd4003c80792f3';
+                const LOCATIONIQ_KEY = 'pk.3c4abb136897cf3a337a731db5cd016f';
 
                 function detectLocation() {
                     if (!navigator.geolocation) {
@@ -714,6 +892,24 @@
                 locationDisplay.addEventListener('input', () => {
                     locationNameInput.value = locationDisplay.value;
                 });
+
+                            // Hide State, LGA, Area fields on mobile
+            (function() {
+                if (window.innerWidth <= 768) {
+                    const stateInput = document.getElementById('stateInput');
+                    const lgaInput = document.getElementById('lgaInput');
+                    const areaInput = document.getElementById('areaInput');
+        
+                    [stateInput, lgaInput, areaInput].forEach(input => {
+                        if (input) {
+                            const fieldDiv = input.closest('.field');
+                            if (fieldDiv) {
+                                fieldDiv.style.display = 'none';
+                            }
+                        }
+                    });
+                }
+            })();
     </script>
 
 </body>

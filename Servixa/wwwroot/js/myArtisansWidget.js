@@ -77,11 +77,89 @@ function pinArtisan(e, id) {
     })
         .then(r => r.json())
         .then(data => {
+            // Update floating panel cache
             const item = artisansCache.find(a => a.id === id);
             if (item) item.pinned = data.pinned;
             artisansCache.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
             renderArtisansList();
+
+            // ── Sync Profile/Edit static list if on that page ──
+            syncStaticPinButton(id, data.pinned);
         });
+}
+
+function refreshStaticArtisansList() {
+    fetch('/Job/GetSavedArtisans')
+        .then(r => r.json())
+        .then(data => {
+            const list = document.getElementById('saved-artisans-static-list');
+            if (!list) return;
+            list.innerHTML = data.map(a => `
+                <div class="artisan-static-item">
+                    <a href="/Profile/View/${a.id}" style="display:flex;align-items:center;gap:14px;flex:1;text-decoration:none;color:white;">
+                        <img src="${a.avatar}" onerror="this.src='/images/default.png'"
+                             style="width:50px;height:50px;border-radius:50%;object-fit:cover;background:#333;" />
+                        <div>
+                            <div style="font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px;">
+                                ${a.name} ${a.pinned ? '<span style="font-size:13px;">📌</span>' : ''}
+                            </div>
+                            ${a.skill ? `<div style="font-size:13px;color:#0095f6;">${a.skill}</div>` : ''}
+                            ${a.location ? `<div style="font-size:12px;color:#888;">📍 ${a.location}</div>` : ''}
+                        </div>
+                    </a>
+                    <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+                        <button onclick="pinArtisanStatic(event, ${a.id})"
+                                style="background:#1a1a1a;border:1px solid #2a2a2a;color:${a.pinned ? '#f5c518' : '#888'};
+                                       border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;font-weight:600;">
+                            📌 ${a.pinned ? 'Unpin' : 'Pin'}
+                        </button>
+                        <a href="/Message/Chat/${a.id}"
+                           style="background:#0095f6;color:white;border-radius:8px;padding:7px 14px;
+                                  text-decoration:none;font-size:13px;font-weight:600;">
+                            💬 Message
+                        </a>
+                        <button onclick="removeArtisanStatic(event, ${a.id})"
+                                style="background:transparent;border:1px solid #ff444450;color:#ff6b6b;
+                                       border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;font-weight:600;">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        });
+}
+
+function pinArtisanStatic(e, id) {
+    e.preventDefault();
+    e.stopPropagation();
+    fetch('/Job/TogglePinArtisan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `artisanId=${id}`
+    })
+        .then(r => r.json())
+        .then(() => {
+            // Refresh both the static list and the floating panel cache
+            artisansLoaded = false;
+            loadSavedArtisans();
+            refreshStaticArtisansList();
+        });
+}
+
+function removeArtisanStatic(e, id) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!confirm('Remove this artisan from your saved list?')) return;
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/Job/RemoveArtisanContact';
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'artisanId';
+    input.value = id;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
 }
 
 function messageArtisan(e, id) {
@@ -105,6 +183,32 @@ function removeArtisan(e, id) {
     form.appendChild(input);
     document.body.appendChild(form);
     form.submit();
+}
+
+function syncStaticPinButton(artisanId, isPinned) {
+    // Find the pin button in the static saved artisans list
+    const staticBtn = document.querySelector(
+        `button[onclick="togglePinArtisan(${artisanId}, this)"]`
+    );
+    if (!staticBtn) return;
+
+    const svg = staticBtn.querySelector('svg');
+    const label = staticBtn.querySelector('span');
+    const card = staticBtn.closest('.saved-artisan-card');
+
+    if (isPinned) {
+        staticBtn.classList.add('pinned');
+        if (svg) svg.setAttribute('fill', '#f5a623');
+        if (label) label.textContent = 'Unpin';
+        staticBtn.title = 'Unpin artisan';
+        if (card) card.classList.add('pinned');
+    } else {
+        staticBtn.classList.remove('pinned');
+        if (svg) svg.setAttribute('fill', 'none');
+        if (label) label.textContent = 'Pin';
+        staticBtn.title = 'Pin artisan';
+        if (card) card.classList.remove('pinned');
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

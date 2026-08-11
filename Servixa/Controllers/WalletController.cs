@@ -93,7 +93,7 @@ namespace Servixa.Controllers
                         Amount = amount,
                         Type = "TopUp",
                         Description = $"Wallet top up of ₦{amount:N0} via Paystack",
-                        CreatedAt = DateTime.Now
+                        CreatedAt = DateTime.UtcNow
                     });
 
                     _context.SaveChanges();
@@ -143,7 +143,7 @@ namespace Servixa.Controllers
                 Amount = -amount,
                 Type = "Withdrawal",
                 Description = $"Withdrawal of ₦{amount:N0} to {bankName} — {accountName} ({accountNumber})",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             _context.SaveChanges();
@@ -193,7 +193,7 @@ namespace Servixa.Controllers
                 Amount = -amount,
                 Type = "Payment",
                 Description = $"Payment for Job #{job.Id} — held in escrow (fee: {feePercent}%)",
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
 
             _context.Payments.Add(new Payment
@@ -208,7 +208,7 @@ namespace Servixa.Controllers
                 SenderId = userId.Value,
                 ReceiverId = job.ArtisanId,
                 Content = $"💰 I've paid ₦{amount:N0} into escrow. Let's get started!",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
 
@@ -256,7 +256,7 @@ namespace Servixa.Controllers
                     Amount = artisanAmount,
                     Type = "Release",
                     Description = $"Payment released for Job #{job.Id} (fee: {feePercent}%)",
-                    CreatedAt = DateTime.Now
+                    CreatedAt = DateTime.UtcNow
                 });
             }
 
@@ -268,7 +268,7 @@ namespace Servixa.Controllers
                 SenderId = userId.Value,
                 ReceiverId = job.ArtisanId,
                 Content = $"✅ Job confirmed done! ₦{artisanAmount:N0} released to your wallet.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
 

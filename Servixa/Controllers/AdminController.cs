@@ -155,7 +155,7 @@ namespace Servixa.Controllers
                             Amount = amount,
                             Type = "Refund",
                             Description = $"Dispute refund for Job #{job.Id}",
-                            CreatedAt = DateTime.Now
+                            CreatedAt = DateTime.UtcNow
                         });
                     }
                     customerMsg = $"💰 Money has been refunded to you for Job #{job.Id} (₦{amount:N0}).";
@@ -176,7 +176,7 @@ namespace Servixa.Controllers
                             Amount = artisanAmount,
                             Type = "Release",
                             Description = $"Dispute release for Job #{job.Id} (after {feePercent}% platform fee)",
-                            CreatedAt = DateTime.Now
+                            CreatedAt = DateTime.UtcNow
                         });
                     }
                     customerMsg = $"✅ Money has been released to the artisan for Job #{job.Id}.";
@@ -200,7 +200,7 @@ namespace Servixa.Controllers
                             Amount = half,
                             Type = "Refund",
                             Description = $"Dispute 50/50 split for Job #{job.Id}",
-                            CreatedAt = DateTime.Now
+                            CreatedAt = DateTime.UtcNow
                         });
                     }
                     if (artisan != null)
@@ -212,7 +212,7 @@ namespace Servixa.Controllers
                             Amount = artisanHalf,
                             Type = "Release",
                             Description = $"Dispute 50/50 split for Job #{job.Id} (after {feePercent}% platform fee)",
-                            CreatedAt = DateTime.Now
+                            CreatedAt = DateTime.UtcNow
                         });
                     }
                     customerMsg = $"⚖️ Money has been split for Job #{job.Id}. ₦{half:N0} has been refunded to you.";
@@ -313,7 +313,7 @@ namespace Servixa.Controllers
             if (appeal != null && appeal.User != null)
             {
                 appeal.Status = "Approved";
-                appeal.ResolvedAt = DateTime.Now;
+                appeal.ResolvedAt = DateTime.UtcNow;
 
                 appeal.User.IsBanned = false;
                 appeal.User.StrikeCount = 0;
@@ -339,7 +339,7 @@ namespace Servixa.Controllers
             if (appeal != null && appeal.User != null)
             {
                 appeal.Status = "Denied";
-                appeal.ResolvedAt = DateTime.Now;
+                appeal.ResolvedAt = DateTime.UtcNow;
                 _context.SaveChanges();
 
                 try
@@ -394,7 +394,7 @@ namespace Servixa.Controllers
                 if (pendingAppeal != null)
                 {
                     pendingAppeal.Status = "Approved";
-                    pendingAppeal.ResolvedAt = DateTime.Now;
+                    pendingAppeal.ResolvedAt = DateTime.UtcNow;
                 }
 
                 _context.SaveChanges();
@@ -489,7 +489,7 @@ namespace Servixa.Controllers
                     SenderId = adminId.Value,
                     ReceiverId = toUserId,
                     Content = content,
-                    CreatedAt = DateTime.Now,
+                    CreatedAt = DateTime.UtcNow,
                     IsRead = false
                 });
                 _context.SaveChanges();

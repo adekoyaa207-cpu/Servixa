@@ -99,6 +99,79 @@
     font-weight: 600;
     margin: 0;
 }
+
+/* ── MOBILE RESPONSIVE FIXES ── */
+@@media (max-width: 768px) {
+    /* Hide mobile header */
+    .mobile-header {
+        display: none !important;
+    }
+
+    .notif-wrapper {
+        max-width: 100% !important;
+        padding: 16px 12px 40px !important;
+        box-sizing: border-box !important;
+    }
+
+    .notif-header {
+        margin-bottom: 16px !important;
+    }
+
+    .notif-title {
+        font-size: 20px !important;
+    }
+
+    .notif-count {
+        font-size: 11px !important;
+        padding: 3px 8px !important;
+    }
+
+    .notif-card {
+        padding: 12px 12px !important;
+        margin-bottom: 6px !important;
+        gap: 10px !important;
+        border-radius: 10px !important;
+    }
+
+    .notif-icon {
+        font-size: 18px !important;
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    .notif-text {
+        font-size: 13px !important;
+        line-height: 1.4 !important;
+        word-break: break-word !important;
+    }
+
+    .notif-time {
+        font-size: 11px !important;
+        margin-top: 3px !important;
+    }
+
+    .notif-arrow {
+        font-size: 14px !important;
+    }
+
+    .empty-notifications {
+        padding: 40px 16px !important;
+    }
+
+    .empty-notifications svg {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    .empty-notifications .empty-text {
+        font-size: 14px !important;
+    }
+}
+
+/* Prevent horizontal scroll */
+html, body {
+    overflow-x: hidden !important;
+}
 </style>
 
 <div class="notif-wrapper">

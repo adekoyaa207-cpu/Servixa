@@ -1,10 +1,10 @@
 ﻿@model List<Servixa.Models.Data.Post>
 @{
-    Layout = null;
+
     ViewData["Title"] = "Clips";
     var myId = (int)(ViewBag.CurrentUserId ?? 0);
-   var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
-
+    var savedIds = ViewBag.SavedPostIds as HashSet<int> ?? new HashSet<int>();
+    Layout = null;
     string? currentUserAvatar = null;
     if (myId > 0)
     {
@@ -24,6 +24,16 @@
              "\" style=\"color:#66c6ff; font-weight:600; text-decoration:none;\">@" +
              m.Groups[1].Value + "</a>"
     );
+};
+
+Func<DateTime, string> timeAgoClip = (dt) =>
+{
+    var diff = DateTime.Now - dt;
+    if (diff.TotalSeconds < 60) return "just now";
+    if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m";
+    if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h";
+    if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d";
+    return dt.ToString("MMM d");
 };
 }
 
@@ -268,9 +278,11 @@
             text-shadow: 0 1px 3px rgba(0,0,0,0.8);
             margin-bottom: 6px;
             display: -webkit-box;
-            -webkit-line-clamp: 3;
+            -webkit-line-clamp: 1;
             -webkit-box-orient: vertical;
             overflow: hidden;
+            word-break: break-word;
+    overflow-wrap: anywhere;
         }
        .clip-caption.expanded {
     -webkit-line-clamp: unset;
@@ -749,11 +761,54 @@
         height: calc(100vh - 56px) !important;
     }
 
-    .clip-inner {
+       .clip-inner {
         max-width: 100vw !important;
         width: 100vw !important;
         height: 100% !important;
         border-radius: 0 !important;
+        transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                    border-radius 0.35s ease,
+                    box-shadow 0.35s ease,
+                    background 0.3s ease !important;
+        transform-origin: top center !important;
+    }
+
+    /* ── TIKTOK-STYLE: comments open ── */
+   .clip-item.comments-active .clip-inner {
+    transform: scale( 0.3) translateY(16px) !important;
+    border-radius: 56px !important;
+    background: transparent !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+  .clip-item.comments-active .clip-video {
+    border-radius: 56px !important;
+    object-fit: cover !important;
+}
+
+    .clip-item.comments-active .clip-bg-blur {
+        opacity: 0 !important;
+        transition: opacity 0.25s ease !important;
+    }
+
+    .clip-item.comments-active .clip-overlay {
+        opacity: 0 !important;
+        transition: opacity 0.2s ease !important;
+    }
+
+    .clip-item.comments-active .clip-info {
+        opacity: 0 !important;
+        transition: opacity 0.15s ease !important;
+    }
+
+    .clip-item.comments-active .clip-actions {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.2s ease !important;
+    }
+
+    .clip-item.comments-active .tap-indicator {
+        display: none !important;
     }
 
     .clip-actions {
@@ -806,7 +861,9 @@
         .sidebar .logo {
             display: none !important;
         }
-
+        .sidebar .menu a[href="/Post/Create"] {
+    display: none !important;
+}
     .menu {
         display: flex !important;
         flex-direction: row !important;
@@ -841,17 +898,17 @@
         background: transparent !important;
     }
 
-    .comments-panel {
-        right: auto !important;
-        left: 0 !important;
-        top: auto !important;
-        bottom: -100% !important;
-        width: 100% !important;
-        height: 62vh !important;
-        max-height: 68vh !important;
+     .comments-panel {
+    right: auto !important;
+    left: 0 !important;
+    top: auto !important;
+    bottom: -100% !important;
+    width: 100% !important;
+    height: 72vh !important;
+    max-height: 76vh !important;
         border-radius: 18px 18px 0 0 !important;
         border-left: none !important;
-        transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        transition: bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
         z-index: 9000 !important;
     }
 
@@ -912,6 +969,75 @@
             transform: scale(1) rotate(0deg) !important;
             pointer-events: auto !important;
         }
+
+
+}
+
+.info-carousel {
+    position: relative;
+    height: 18px;
+    overflow: hidden;
+    max-width: 200px;
+}
+.info-carousel-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.info-carousel-item.active {
+    opacity: 1;
+}
+
+.post-menu-btn {
+    background: none; border: none; color: white; cursor: pointer;
+    padding: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+.post-options-menu {
+    display: none;
+    position: fixed;
+    z-index: 500;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    overflow: hidden;
+    min-width: 190px;
+    max-width: calc(100vw - 24px);
+}
+.post-options-menu.show {
+    display: flex;
+    flex-direction: column;
+}
+.post-options-menu button {
+    padding: 14px 18px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid #2a2a2a;
+}
+.post-options-menu button:last-child { border-bottom: none; }
+.post-options-menu button:hover,
+.post-options-menu button:active { background: #2a2a2a; }
+.post-options-menu button.danger { color: #ed4956; }
+.post-options-menu button.accent { color: #0095f6; }
+
+@@media (max-width: 768px) {
+    .post-menu-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:499; }
+    .post-menu-backdrop.show { display:block; }
 }
     </style>
 </head>
@@ -1126,28 +1252,89 @@
                     </div>
 
                     <div class="clip-info">
-                        <div class="clip-user">
-                            <a href="/Profile/View/@clip.UserId">
-                                <img class="clip-avatar"
-                                     src="@clip.User?.ProfileImageUrl"
-                                     onerror="this.src='/images/default.png'" />
-                            </a>
-                            <a class="clip-username" href="/Profile/View/@clip.UserId">
-                                @clip.User?.Name
-                            </a>
-                        </div>
+                       <div class="clip-user">
+    <a href="/Profile/View/@clip.UserId">
+        <img class="clip-avatar"
+             src="@clip.User?.ProfileImageUrl"
+             onerror="this.src='/images/default.png'" />
+    </a>
+    <div style="display:flex;flex-direction:column;gap:2px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+            <a class="clip-username" href="/Profile/View/@clip.UserId">
+                @clip.User?.Name
+            </a>
+            @if (clip.User?.IsVerified == true)
+            {
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#0095f6">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            }
+            <span style="color:#ddd;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,0.8);">· @timeAgoClip(clip.CreatedAt)</span>
+        </div>
+        <div class="info-carousel" id="carousel-@clip.Id" style="margin-top:2px;">
+    @if (clip.User?.Role == "Artisan" && !string.IsNullOrEmpty(clip.User.Skill))
+    {
+        <span class="info-carousel-item active" style="color:#ddd;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,0.8);">
+            @clip.User.Skill
+        </span>
+    }
+    @if (!string.IsNullOrEmpty(clip.Location))
+    {
+        <span class="info-carousel-item" style="color:#ddd;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,0.8);display:flex;align-items:center;gap:3px;">
+            📍 @clip.Location
+        </span>
+    }
+    @if (clip.User?.Role == "Artisan")
+    {
+        <span class="info-carousel-item" style="font-size:11px;color:#00c853;">
+            ⭐ Trust @clip.User.TrustScore
+        </span>
+    }
+   @if (clip.User?.Role == "Artisan" && clip.User.IsAvailable)
+{
+    <span class="info-carousel-item" style="color:#00c853;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,0.8);display:flex;align-items:center;gap:3px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:#00c853;display:inline-block;flex-shrink:0;"></span>
+        Available now
+    </span>
+}
+</div>
+    </div>
+
+    <button class="post-menu-btn" onclick="togglePostOptionsMenu(@clip.Id, this)" title="More" style="margin-left:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+            <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+        </svg>
+    </button>
+
+    <div class="post-options-menu" id="post-options-menu-@clip.Id">
+        @if (clip.UserId == myId)
+        {
+            <button class="danger" onclick="confirmDeletePostFeed(@clip.Id)">Delete</button>
+            <button onclick="openFeedEditCaption(@clip.Id, `@Html.Raw(clip.Caption.Replace("`", "\\`"))`)">Edit Caption</button>
+            <button onclick="feedToggleHideLikes(@clip.Id, this)">@(clip.HideLikeCount ? "Unhide like count to others" : "Hide like count to others")</button>
+            <button onclick="feedToggleComments(@clip.Id, this)">@(clip.CommentsDisabled ? "Turn on commenting" : "Turn off commenting")</button>
+        }
+        else
+        {
+            <button class="accent" onclick="openShareModal(@clip.Id); closeAllPostMenus();">Share</button>
+            <button onclick="copyFeedPostLink(@clip.Id)">Copy link</button>
+            <button class="accent" onclick="window.location.href='/Profile/View/@clip.UserId'">Book Service</button>
+            @if (Context.Session.GetString("UserRole") == "Customer" && clip.User?.Role == "Artisan")
+            {
+                <button onclick="addArtisanFromFeed(@clip.UserId, this)">Add Artisan</button>
+            }
+        }
+    </div>
+</div>
                       @if (!string.IsNullOrEmpty(clip.Caption))
 {
     <div class="clip-caption" id="clip-caption-@clip.Id">@Html.Raw(renderCaption(clip.Caption))</div>
-    @if (clip.Caption.Length > 150)
+    @if (clip.Caption.Length > 80)
     {
         <button class="caption-more-btn" onclick="toggleClipCaption(@clip.Id, this)" style="color:#ddd;">more</button>
     }
 }
-                       @if (!string.IsNullOrEmpty(clip.Location))
-{
-    <div class="clip-location">📍 @clip.Location</div>
-}
+                     
 @if (clip.PostTags != null && clip.PostTags.Any())
 {
     var taggedList = clip.PostTags.ToList();
@@ -1240,6 +1427,16 @@
     const H_GAP = 32;
     const V_GAP = 24;
 
+    // ── Scroll to a specific clip if we arrived filtered from a profile ──
+(function() {
+    var scrollToId = @(ViewBag.ScrollToClipId ?? 0);
+    if (!scrollToId) return;
+    setTimeout(function() {
+        var target = document.getElementById('clip-' + scrollToId);
+        if (target) target.scrollIntoView({ behavior: 'instant' });
+    }, 150);
+})();
+
     function isMobileClipsView() {
         return window.innerWidth <= 768;
     }
@@ -1249,6 +1446,22 @@
         if (!input || !btn) return;
         btn.classList.toggle('active', input.value.trim().length > 0);
     }
+
+    function initInfoCarousels() {
+    document.querySelectorAll('.info-carousel').forEach(function(container) {
+        const items = container.querySelectorAll('.info-carousel-item');
+        if (items.length === 0) return;
+        if (items.length === 1) { items[0].classList.add('active'); return; }
+        let idx = 0;
+        items[0].classList.add('active');
+        setInterval(function() {
+            items[idx].classList.remove('active');
+            idx = (idx + 1) % items.length;
+            items[idx].classList.add('active');
+        }, 2500);
+    });
+}
+document.addEventListener('DOMContentLoaded', initInfoCarousels);
 
     // ── SIZE VIDEO INNER ──
     function sizeInner(clipId) {
@@ -1262,6 +1475,9 @@
         // No sidebar and no side-column actions on mobile — the video
         // gets the full viewport instead of a squeezed canvas.
         const mobile = isMobileClipsView();
+        // Only portrait/tall clips should fill edge-to-edge on mobile (matching
+    // Reels/TikTok) — landscape/wide clips stay letterboxed, uncropped.
+    video.style.objectFit = (mobile && vh > vw) ? 'cover' : 'contain';
         const canvasW = mobile ? window.innerWidth  : window.innerWidth  - SIDEBAR_W - ACTIONS_W - H_GAP;
         const canvasH = mobile ? window.innerHeight - 56 : window.innerHeight - V_GAP; // 56 = bottom nav height
         const videoRatio  = vw / vh;
@@ -1635,13 +1851,18 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
 }
 
     // ── OPEN COMMENT PANEL ──
-   function openCommentPanel(postId) {
+  function openCommentPanel(postId) {
     activePostId = postId;
     const panel    = document.getElementById('commentsPanel');
     const backdrop = document.getElementById('panelBackdrop');
     const list     = document.getElementById('commentsList');
     panel.classList.add('open');
     backdrop.classList.add('open');
+
+    /* TikTok-style: shrink the active clip on mobile */
+    const activeClip = document.getElementById('clip-' + postId);
+    if (activeClip) activeClip.classList.add('comments-active');
+
     list.innerHTML = '<div style="text-align:center;color:#555;padding:30px;font-size:14px;">Loading...</div>';
 
     fetch('/Post/GetComments?postId=' + postId)
@@ -1741,13 +1962,19 @@ function loadMoreClipReplies(commentId, btn) {
     }
 }
 
-    function closeCommentPanel() {
-        document.getElementById('commentsPanel').classList.remove('open');
-        document.getElementById('panelBackdrop').classList.remove('open');
-        document.getElementById('commentInput').value = '';
-        cancelClipReply();
-        activePostId = null;
-    }
+   function closeCommentPanel() {
+    document.getElementById('commentsPanel').classList.remove('open');
+    document.getElementById('panelBackdrop').classList.remove('open');
+    document.getElementById('commentInput').value = '';
+    cancelClipReply();
+
+    /* Restore clip to full size */
+    document.querySelectorAll('.clip-item.comments-active').forEach(function(el) {
+        el.classList.remove('comments-active');
+    });
+
+    activePostId = null;
+}
 
     // ── POST COMMENT ──
    function submitComment() {
@@ -1879,7 +2106,7 @@ function escAttr(str) {
     var activeInput = null;
     var currentCat = 'Smileys';
 
-    window.openEmojiPicker = function(triggerBtn, inputId) {
+  window.openEmojiPicker = function(triggerBtn, inputId) {
         if (activePanel) {
             activePanel.remove();
             activePanel = null;
@@ -1975,16 +2202,15 @@ function escAttr(str) {
             document.removeEventListener('click', outsideClick);
         }
     }
+})();
 
-    function toggleClipCaption(id, btn) {
+function toggleClipCaption(id, btn) {
     const el = document.getElementById('clip-caption-' + id);
     const expanded = el.classList.toggle('expanded');
     btn.textContent = expanded ? 'less' : 'more';
 }
-  
-})();
 
- // ── SHARE MODAL ──
+// ── SHARE MODAL ──
 var _sharePostId = null;
 var _allShareConvs = [];
 var _selectedShareUserIds = new Set();
@@ -2122,6 +2348,12 @@ function closeShareModal() {
     document.body.style.overflow = '';
     _sharePostId = null;
     _selectedShareUserIds.clear();
+
+    const btn = document.getElementById('shareSendBtn');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+    }
 }
 
 function showShareToast(msg) {
@@ -2135,7 +2367,172 @@ function showShareToast(msg) {
 document.getElementById('shareModal')?.addEventListener('click', function(e) {
     if (e.target === this) closeShareModal();
 });
+
+let _activePostMenuId = null;
+
+function togglePostOptionsMenu(postId, btn) {
+    const menu = document.getElementById('post-options-menu-' + postId);
+    if (!menu) return;
+    const opening = !menu.classList.contains('show');
+    closeAllPostMenus();
+    if (!opening) return;
+
+    // Move the menu out to <body> so it isn't trapped inside any
+    // position:fixed + scrollable ancestor, which can block taps on mobile.
+    if (menu.parentNode !== document.body) {
+        menu._originalParent = menu.parentNode;
+        menu._originalNextSibling = menu.nextSibling;
+        document.body.appendChild(menu);
+    }
+
+    menu.classList.add('show');
+    _activePostMenuId = postId;
+
+    if (window.innerWidth <= 768) {
+        let backdrop = document.getElementById('postMenuBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'postMenuBackdrop';
+            backdrop.className = 'post-menu-backdrop';
+            backdrop.onclick = closeAllPostMenus;
+            document.body.appendChild(backdrop);
+        }
+        backdrop.classList.add('show');
+    }
+
+    const rect = btn.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth;
+    const menuHeight = menu.offsetHeight;
+
+    let left = rect.right - menuWidth;
+    if (left < 8) left = 8;
+    if (left + menuWidth > window.innerWidth - 8) left = window.innerWidth - menuWidth - 8;
+
+    let top = rect.bottom + 6;
+    if (top + menuHeight > window.innerHeight - 8) {
+        top = rect.top - menuHeight - 6; // flip above if no room below
+    }
+    if (top < 8) top = 8;
+
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+}
+
+function closeAllPostMenus() {
+    document.querySelectorAll('.post-options-menu.show').forEach(m => {
+        m.classList.remove('show');
+        if (m._originalParent) {
+            if (m._originalNextSibling) {
+                m._originalParent.insertBefore(m, m._originalNextSibling);
+            } else {
+                m._originalParent.appendChild(m);
+            }
+        }
+    });
+    const backdrop = document.getElementById('postMenuBackdrop');
+    if (backdrop) backdrop.classList.remove('show');
+    _activePostMenuId = null;
+}
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.post-options-menu') && !e.target.closest('.post-menu-btn')) {
+        closeAllPostMenus();
+    }
+});
+
+function confirmDeletePostFeed(postId) {
+    if (!confirm('Delete this post? This cannot be undone.')) return;
+    fetch('/Post/DeletePost', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + postId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const el = document.getElementById('post-' + postId) || document.getElementById('clip-' + postId);
+            if (el) el.remove();
+        }
+    });
+    closeAllPostMenus();
+}
+
+function feedToggleHideLikes(postId, btn) {
+    fetch('/Post/ToggleHideLikes', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
+        .then(r => r.json())
+        .then(data => { if (data.success) btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others'; });
+    closeAllPostMenus();
+}
+
+function feedToggleComments(postId, btn) {
+    fetch('/Post/ToggleComments', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
+        .then(r => r.json())
+        .then(data => { if (data.success) btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting'; });
+    closeAllPostMenus();
+}
+
+let _feedEditCaptionPostId = null;
+function openFeedEditCaption(postId, currentCaption) {
+    _feedEditCaptionPostId = postId;
+    document.getElementById('feedEditCaptionInput').value = currentCaption;
+    document.getElementById('feedEditCaptionModal').style.display = 'flex';
+    closeAllPostMenus();
+}
+function closeFeedEditCaption() {
+    document.getElementById('feedEditCaptionModal').style.display = 'none';
+}
+function submitFeedEditCaption() {
+    const caption = document.getElementById('feedEditCaptionInput').value;
+    fetch('/Post/EditCaption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'postId=' + _feedEditCaptionPostId + '&caption=' + encodeURIComponent(caption)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) return;
+        const captionSpan = document.getElementById('caption-text-' + _feedEditCaptionPostId)
+                          || document.getElementById('clip-caption-' + _feedEditCaptionPostId);
+        if (captionSpan) {
+            const nameEl = captionSpan.querySelector('span');
+            captionSpan.innerHTML = (nameEl ? nameEl.outerHTML + ' ' : '') + escHtml(data.caption);
+        }
+        closeFeedEditCaption();
+    });
+}
+
+function addArtisanFromFeed(artisanId, btn) {
+    fetch('/Post/AddArtisanFromFeed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'artisanId=' + artisanId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) { btn.textContent = 'Added to your artisans'; btn.disabled = true; }
+        else if (data.error) { alert(data.error); }
+    });
+    closeAllPostMenus();
+}
+
+function copyFeedPostLink(postId) {
+    const url = window.location.origin + '/Post/Detail/' + postId;
+    navigator.clipboard.writeText(url).then(() => showShareToast('Link copied!'));
+    closeAllPostMenus();
+}
 </script>
+
+<div id="feedEditCaptionModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center;">
+    <div style="background:#1e1e1e;border-radius:12px;padding:24px;width:90%;max-width:400px;border:1px solid #333;">
+        <p style="color:white;font-weight:600;margin-bottom:12px;font-size:15px;">Edit Caption</p>
+        <textarea id="feedEditCaptionInput" rows="4"
+                  style="width:100%;background:#111;border:1px solid #333;border-radius:8px;padding:10px;color:white;font-size:14px;resize:none;outline:none;box-sizing:border-box;"></textarea>
+        <div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end;">
+            <button onclick="closeFeedEditCaption()" style="background:none;border:1px solid #444;color:#aaa;padding:8px 16px;border-radius:8px;cursor:pointer;">Cancel</button>
+            <button onclick="submitFeedEditCaption()" style="background:#0095f6;border:none;color:white;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:600;">Save</button>
+        </div>
+    </div>
+</div>
 
 <!-- SHARE MODAL — IG style -->
 <div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">

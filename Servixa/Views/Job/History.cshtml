@@ -219,6 +219,231 @@ var myRole = ViewBag.CurrentUserRole as string ?? "";
     .resolution-bad   { background: #2a0000; color: #ff6b6b; }
     .resolution-split { background: #3a2a00; color: #f5a623; }
 
+    /* ── MOBILE RESPONSIVE FIXES ── */
+
+/* Hide mobile header on job history page */
+@@media (max-width: 768px) {
+    .mobile-header {
+        display: none !important;
+    }
+}
+
+@@media (max-width: 768px) {
+    .history-wrapper {
+        padding: 16px 12px 40px !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    .page-title {
+        font-size: 20px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .alert-box {
+        padding: 10px 14px !important;
+        font-size: 12px !important;
+        margin-bottom: 14px !important;
+        word-break: break-word !important;
+    }
+
+    .job-card {
+        padding: 16px 14px !important;
+        border-radius: 14px !important;
+        margin-bottom: 12px !important;
+        box-sizing: border-box !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .job-top {
+        margin-bottom: 10px !important;
+    }
+
+    .job-id {
+        font-size: 12px !important;
+    }
+
+    .job-status {
+        font-size: 10px !important;
+        padding: 4px 10px !important;
+    }
+
+    .job-person-row {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .job-person-avatar {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    .job-person-label {
+        font-size: 10px !important;
+    }
+
+    .job-person-name {
+        font-size: 13px !important;
+    }
+
+    .job-desc {
+        font-size: 13px !important;
+        margin-bottom: 12px !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+    }
+
+    .job-price-row {
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        margin-bottom: 6px !important;
+    }
+
+    .job-price {
+        font-size: 17px !important;
+    }
+
+    .job-date {
+        font-size: 11px !important;
+    }
+
+    .resolution-badge {
+        font-size: 11px !important;
+        padding: 6px 10px !important;
+        margin-top: 8px !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .job-actions {
+        margin-top: 12px !important;
+        gap: 6px !important;
+    }
+
+    .btn {
+        padding: 8px 14px !important;
+        font-size: 12px !important;
+        border-radius: 8px !important;
+        gap: 4px !important;
+    }
+
+    .price-input-row {
+        flex-direction: column !important;
+        gap: 6px !important;
+        margin-top: 6px !important;
+    }
+
+    .price-input {
+        width: 100% !important;
+        padding: 8px 12px !important;
+        font-size: 13px !important;
+        box-sizing: border-box !important;
+    }
+
+    .empty {
+        margin-top: 60px !important;
+        font-size: 13px !important;
+    }
+
+    .empty-icon {
+        font-size: 32px !important;
+    }
+}
+
+/* Extra small screens */
+@@media (max-width: 380px) {
+    .history-wrapper {
+        padding: 12px 10px 40px !important;
+    }
+
+    .page-title {
+        font-size: 18px !important;
+    }
+
+    .job-card {
+        padding: 14px 12px !important;
+    }
+
+    .job-price {
+        font-size: 16px !important;
+    }
+
+    .btn {
+        padding: 7px 12px !important;
+        font-size: 11px !important;
+        width: 100% !important;
+        justify-content: center !important;
+    }
+
+    .job-actions {
+        flex-direction: column !important;
+    }
+}
+
+/* Prevent horizontal scroll globally */
+html, body {
+    overflow-x: hidden !important;
+}
+
+/* ── SAVED ARTISAN BUTTONS MOBILE FIX ── */
+.save-artisan-wrapper {
+    width: 100%;
+}
+
+.save-artisan-wrapper form {
+    width: 100%;
+    margin: 0;
+}
+
+.save-artisan-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+@@media (max-width: 768px) {
+    .save-artisan-wrapper {
+        display: block !important;
+        width: 100% !important;
+    }
+    
+    .save-artisan-wrapper form {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+    
+    .save-artisan-btn {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: center !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+        padding: 10px 14px !important;
+        font-size: 12px !important;
+    }
+}
+
+@@media (max-width: 380px) {
+    .save-artisan-btn {
+        padding: 10px 12px !important;
+        font-size: 11px !important;
+    }
+}
+
+@@media screen and (max-width: 768px) {
+    .save-artisan-wrapper,
+    .save-artisan-mobile-hide,
+    .my-artisans-toggle,
+    .my-artisans-panel {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+}
 </style>
 
 <div class="history-wrapper">
@@ -353,23 +578,27 @@ var myRole = ViewBag.CurrentUserRole as string ?? "";
                 }
 
                 @* Customer: Add/Remove Artisan contact (only after completed job) *@
-                @if (role == "Customer" && job.Status == Servixa.Models.Enums.JobStatus.Completed && otherUser != null)
-                {
-                    if (alreadySaved)
-                    {
-                        <form method="post" action="/Job/RemoveArtisanContact">
-                            <input type="hidden" name="artisanId" value="@otherUser.Id" />
-                            <button type="submit" class="btn btn-outline-red" title="Click to remove">✕ Remove Artisan</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <form method="post" action="/Job/AddArtisanContact">
-                            <input type="hidden" name="artisanId" value="@otherUser.Id" />
-                            <button type="submit" class="btn btn-blue">+ Add Artisan</button>
-                        </form>
-                    }
-                }
+              @if (role == "Customer" && job.Status == Servixa.Models.Enums.JobStatus.Completed && otherUser != null)
+{
+    <div class="save-artisan-wrapper">
+        <div class="save-artisan-mobile-hide">
+            @if (alreadySaved)
+            {
+                <form method="post" action="/Job/RemoveArtisanContact">
+                    <input type="hidden" name="artisanId" value="@otherUser.Id" />
+                    <button type="submit" class="btn btn-outline-red save-artisan-btn" title="Click to remove">✕ Remove Artisan</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/Job/AddArtisanContact">
+                    <input type="hidden" name="artisanId" value="@otherUser.Id" />
+                    <button type="submit" class="btn btn-blue save-artisan-btn">+ Add Artisan</button>
+                </form>
+            }
+        </div>
+    </div>
+}
             </div>
         </div>
     }
@@ -377,3 +606,25 @@ var myRole = ViewBag.CurrentUserRole as string ?? "";
 
 @await Html.PartialAsync("_MyArtisansWidget")
 <script src="/js/myArtisansWidget.js"></script>
+<script>
+    // Hide My Artisans widget on mobile
+    if (window.innerWidth <= 768) {
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide any elements the widget creates
+            var toggle = document.querySelector('.my-artisans-toggle');
+            var panel = document.querySelector('.my-artisans-panel');
+            var widget = document.querySelector('.my-artisans-widget');
+            if (toggle) toggle.style.display = 'none';
+            if (panel) panel.style.display = 'none';
+            if (widget) widget.style.display = 'none';
+        });
+
+        // Also run after a short delay in case widget renders late
+        setTimeout(function() {
+            document.querySelectorAll('.my-artisans-toggle, .my-artisans-panel, .my-artisans-widget, [class*="artisan-float"], [class*="artisan-toggle"]').forEach(function(el) {
+                el.style.display = 'none';
+                el.style.visibility = 'hidden';
+            });
+        }, 500);
+    }
+</script>

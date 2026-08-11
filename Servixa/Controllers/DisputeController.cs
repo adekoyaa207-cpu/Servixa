@@ -83,7 +83,7 @@ namespace Servixa.Controllers
                 SenderId = myId.Value,
                 ReceiverId = job.ArtisanId,
                 Content = $"⚖️ A dispute has been opened on Job #{jobId}. Reason: {reason}. The admin will review and decide.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
             _context.SaveChanges();

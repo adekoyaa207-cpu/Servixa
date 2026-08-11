@@ -17,14 +17,32 @@
         display: flex;
     }
 
-    .chat-sidebar {
-        width: 350px;
-        border-right: 1px solid #262626;
-        display: flex;
-        flex-direction: column;
-       background: #121212;
-        flex-shrink: 0;
-    }
+   .chat-sidebar {
+    width: 350px;
+    border-right: 1px solid #262626;
+    display: flex;
+    flex-direction: column;
+    background: #121212;
+    flex-shrink: 0;
+    overflow-y: auto;
+}
+
+.chat-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chat-sidebar::-webkit-scrollbar-track {
+    background: #121212;
+}
+
+.chat-sidebar::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 3px;
+}
+
+.chat-sidebar::-webkit-scrollbar-thumb:hover {
+    background: #444;
+}
 
     .chat-sidebar-header {
         padding: 20px 20px 16px;
@@ -335,6 +353,43 @@
         margin: 0 16px 8px;
     }
 
+    /* ── REUSABLE MESSAGE BOXES ── */
+.message-box {
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin: 0 16px 16px;
+    line-height: 1.5;
+    word-break: break-word;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.message-box.success {
+    background: #002200;
+    border: 1px solid #00c853;
+    color: #00c853;
+}
+
+.message-box.error {
+    background: #2a0000;
+    border: 1px solid #ff4444;
+    color: #ff6666;
+}
+
+.message-box.info {
+    background: #001a33;
+    border: 1px solid #0095f6;
+    color: #66bbff;
+}
+
+.message-box.warning {
+    background: #1a0000;
+    border: 1px solid #ff4444;
+    color: #ff6666;
+}
     .input-row {
         display: flex;
         align-items: center;
@@ -761,6 +816,123 @@
         text-overflow: ellipsis;
     }
    
+   @@media (max-width: 768px) {
+    .mobile-header {
+        display: none !important;
+    }
+
+    .chat-layout {
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 56px !important;
+        height: auto !important;
+    }
+
+    .right-icons button[title="Emoji"] {
+        display: none !important;
+    }
+
+    .chat-sidebar {
+        display: none !important;
+    }
+
+    .chat-main {
+        width: 100% !important;
+    }
+
+    .chat-messages {
+        padding: 12px 14px !important;
+    }
+
+    .bubble-wrap {
+        max-width: 80% !important;
+    }
+
+    .chat-back-btn {
+        display: flex !important;
+    }
+
+    .message-box {
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+    margin: 0 14px 14px !important;
+    line-height: 1.4 !important;
+}
+}
+
+.chat-back-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    text-decoration: none;
+    padding: 4px;
+    flex-shrink: 0;
+}
+@@media (max-width: 768px) {
+    .reaction-bar {
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%);
+        bottom: calc(100% + 10px) !important;
+    }
+
+    .msg-options-menu {
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%);
+        min-width: 220px;
+    }
+}
+
+@@media (max-width: 768px) {
+    .msg-focus-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 5000;
+        background: rgba(0,0,0,0.55);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+
+    .msg-focus-overlay.show {
+        display: block;
+    }
+
+    .bubble-wrap.focus-active {
+        position: relative;
+        z-index: 5001;
+    }
+
+    @@media (max-width: 768px) {
+    .msg-hover-actions {
+        display: none !important;
+    }
+}
+
+@@media (max-width: 768px) {
+    .msg-options-menu {
+        min-width: 190px !important;
+    }
+
+    .msg-options-header {
+        padding: 10px 14px !important;
+        font-size: 12px !important;
+    }
+
+    .msg-options-item {
+        padding: 10px 14px !important;
+        font-size: 13px !important;
+    }
+
+    .msg-options-item .opt-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+}
 </style>
 
 <!-- Lightbox -->
@@ -771,6 +943,12 @@
 
 <div class="chat-layout">
     <div id="chatUserIds" data-current="@myId" data-other="@(otherUser?.Id ?? 0)" style="display:none;"></div>
+    <div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightboxIfBg(event)">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <div class="lightbox-inner" id="lightboxInner"></div>
+</div>
+
+<div class="msg-focus-overlay" id="msgFocusOverlay"></div>
 
     <!-- SIDEBAR -->
     <div class="chat-sidebar">
@@ -813,21 +991,31 @@
     <!-- MAIN CHAT -->
     <div class="chat-main">
 
-        <div class="chat-top">
-            <a href="/Profile/View/@otherUser?.Id">
-                <img class="chat-top-avatar"
-                     src="@otherUser?.ProfileImageUrl"
-                     onerror="this.src='/images/default.png'" />
-            </a>
-            <a class="chat-top-name" href="/Profile/View/@otherUser?.Id">
-                @otherUser?.Name
-            </a>
-        </div>
+       <div class="chat-top">
+    <a href="/Message/Index" class="chat-back-btn" title="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+    </a>
+    <a href="/Profile/View/@otherUser?.Id">
+        <img class="chat-top-avatar"
+             src="@otherUser?.ProfileImageUrl"
+             onerror="this.src='/images/default.png'" />
+    </a>
+    <a class="chat-top-name" href="/Profile/View/@otherUser?.Id">
+        @otherUser?.Name
+    </a>
+</div>
 
-        @if (TempData["Error"] != null)
-        {
-            <div class="flagged-warning">⚠️ @TempData["Error"]</div>
-        }
+       @if (TempData["Error"] != null)
+{
+    <div class="message-box error">⚠️ @TempData["Error"]</div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="message-box success">✅ @TempData["Success"]</div>
+}
 
         @{
     var pinnedMessage = ViewBag.PinnedMessage as Servixa.Models.Data.Message;
@@ -887,18 +1075,19 @@
     var hasText = !string.IsNullOrEmpty(msg.Content);
     var isSharedPost = msg.SharedPostId.HasValue && msg.SharedPost != null;
 
-    string replyPreviewLabel;
-                if (isSharedPost) { replyPreviewLabel = "Shared post"; }
-                if (isVoice) { replyPreviewLabel = "Voice message"; }
-    else if (isVideo) { replyPreviewLabel = "Video"; }
-    else if (isImage) { replyPreviewLabel = "Photo"; }
-    else { replyPreviewLabel = msg.Content; }
+   string replyPreviewLabel;
+if (isSharedPost) { replyPreviewLabel = "Shared post"; }
+else if (isVoice) { replyPreviewLabel = "Voice message"; }
+else if (isVideo) { replyPreviewLabel = "Video"; }
+else if (isImage) { replyPreviewLabel = "Photo"; }
+else { replyPreviewLabel = msg.Content; }
 
     var mediaCaptionStyle = isMine
         ? "border-bottom-left-radius:22px;border-bottom-right-radius:4px;margin-bottom:4px;"
         : "border-bottom-left-radius:4px;border-bottom-right-radius:22px;margin-bottom:4px;";
 
-    <div class="bubble-wrap @wrapClass" id="msg-@msg.Id">
+    <div class="bubble-wrap @wrapClass" id="msg-@msg.Id"
+     data-preview-text="@System.Web.HttpUtility.HtmlAttributeEncode(replyPreviewLabel.Length > 40 ? replyPreviewLabel.Substring(0, 40) + "..." : replyPreviewLabel)">
 
         @if (!isDeleted)
         {
@@ -912,7 +1101,7 @@
 
          <div class="msg-options-menu" id="opts-@msg.Id">
     <div class="msg-options-header">
-        <span>@msg.CreatedAt.ToString("MMM d, yyyy, h:mm tt")</span>
+       <span>@msg.CreatedAt.ToString("MM/dd/yy, h:mm tt")</span>
     </div>
     <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">
         <span>Forward</span>
@@ -1013,7 +1202,7 @@
                                 : msg.ReplyTo.Content;
                         }
 
-                        <div class="reply-preview">↩ @quotedText</div>
+                       <div class="reply-preview" onclick="scrollToMessage(@msg.ReplyTo.Id)" style="cursor:pointer;">↩ @quotedText</div>
                     }
 
                     @if (hasText && hasMedia && !isVoice)
@@ -1494,14 +1683,14 @@ if (data.sharedPost) {
 
     var pendingWraps = [];
 
-    if (content && selectedFiles.length > 0) {
-        pendingWraps.push(appendTextBubble(content, replyPreview));
+   if (content && selectedFiles.length > 0) {
+        pendingWraps.push(appendTextBubble(content, replyPreview, replyToId));
     }
     selectedFiles.forEach(function(file) {
-        pendingWraps.push(appendMediaBubble(file, (!content && replyPreview) ? replyPreview : null));
+        pendingWraps.push(appendMediaBubble(file, (!content && replyPreview) ? replyPreview : null, replyToId));
     });
     if (content && selectedFiles.length === 0) {
-        pendingWraps.push(appendTextBubble(content, replyPreview));
+        pendingWraps.push(appendTextBubble(content, replyPreview, replyToId));
     }
 
    const previewLabel = content || (selectedFiles.length ? (selectedFiles[0].type.startsWith('video/') ? 'You sent a video' : 'You sent a photo') : '');
@@ -1540,6 +1729,7 @@ if (data.sharedPost) {
 
         wrap.id = 'msg-' + msgId;
         wrap.dataset.msgId = msgId;
+         initBubbleGestures(wrap, msgId);
 
         const rbar = wrap.querySelector('.reaction-bar');
         if (rbar) {
@@ -1598,8 +1788,11 @@ const ICON_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 const ICON_DELETE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 function fmtOptionsHeader(date) {
-    return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-        ', ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    const yy = String(date.getFullYear()).slice(-2);
+    const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return mm + '/' + dd + '/' + yy + ', ' + time;
 }
 
 function buildOptionsMenu(hasText) {
@@ -1627,10 +1820,26 @@ function buildOptionsMenu(hasText) {
     '</div>';
 }
 
-    // ── POPUP MANAGEMENT ──
-    function closeAllPopups() {
-        document.querySelectorAll('.reaction-bar.show').forEach(function(el) { el.classList.remove('show'); });
-        document.querySelectorAll('.msg-options-menu.show').forEach(function(el) { el.classList.remove('show'); });
+   function closeAllPopups() {
+        document.querySelectorAll('.reaction-bar.show').forEach(function(el) {
+            resetMobilePopupPosition(el, null);
+            el.classList.remove('show');
+        });
+        document.querySelectorAll('.msg-options-menu.show').forEach(function(el) {
+            resetMobilePopupPosition(null, el);
+            el.classList.remove('show');
+        });
+        document.querySelectorAll('.bubble-wrap.focus-active').forEach(function(el) {
+            el.classList.remove('focus-active');
+        });
+        const overlay = document.getElementById('msgFocusOverlay');
+        if (overlay) overlay.classList.remove('show');
+        focusedWrap = null;
+
+        if (msgs._extraPadding) {
+            msgs.style.paddingBottom = '';
+            msgs._extraPadding = 0;
+        }
     }
 
     function toggleReactionBar(msgId) {
@@ -1794,6 +2003,14 @@ function scrollToPinned() {
     setTimeout(function() { target.classList.remove('flash-highlight'); }, 1500);
 }
 
+function scrollToMessage(msgId) {
+    const target = document.getElementById('msg-' + msgId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.add('flash-highlight');
+    setTimeout(function() { target.classList.remove('flash-highlight'); }, 1500);
+}
+
     function forwardMessage(msgId) {
         closeAllPopups();
         const convs = Array.from(document.querySelectorAll('.conversation')).map(function(c) {
@@ -1850,7 +2067,7 @@ panel.appendChild(row);
         document.body.appendChild(overlay);
     }
 
-    function appendTextBubble(content, replyText) {
+   function appendTextBubble(content, replyText, replyToMsgId) {
     const wrap = document.createElement('div');
     wrap.className = 'bubble-wrap mine';
 
@@ -1864,7 +2081,7 @@ panel.appendChild(row);
             buildOptionsMenu(true) +
             '<div class="bubble-row mine">' +
                 '<div>' +
-                    (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
+                    (replyText ? '<div class="reply-preview"' + (replyToMsgId ? ' onclick="scrollToMessage(' + replyToMsgId + ')" style="cursor:pointer;"' : '') + '>↩ ' + escHtml(replyText) + '</div>' : '') +
                     '<div class="bubble mine">' + escHtml(content) + '</div>' +
                     '<div class="reaction-display" style="display:none;"></div>' +
                 '</div>' +
@@ -1876,7 +2093,7 @@ panel.appendChild(row);
         return wrap;
     }
 
-    function appendMediaBubble(file, replyText) {
+   function appendMediaBubble(file, replyText, replyToMsgId) {
     const url  = URL.createObjectURL(file);
     const wrap = document.createElement('div');
     wrap.className = 'bubble-wrap mine';
@@ -1909,7 +2126,7 @@ panel.appendChild(row);
             buildOptionsMenu(false) +
             '<div class="bubble-row mine">' +
                 '<div>' +
-                    (replyText ? '<div class="reply-preview">↩ ' + escHtml(replyText) + '</div>' : '') +
+                   (replyText ? '<div class="reply-preview"' + (replyToMsgId ? ' onclick="scrollToMessage(' + replyToMsgId + ')" style="cursor:pointer;"' : '') + '>↩ ' + escHtml(replyText) + '</div>' : '') +
                     mediaHtml +
                     '<div class="reaction-display" style="display:none;"></div>' +
                 '</div>' +
@@ -2425,19 +2642,24 @@ panel.appendChild(row);
 function showChatError(message) {
     var existing = document.getElementById('chatErrorToast');
     if (existing) existing.remove();
-
     var toast = document.createElement('div');
     toast.id = 'chatErrorToast';
-    toast.textContent = '⚠️ ' + message;
+    toast.className = 'message-box error';
+    toast.innerHTML = '⚠️ ' + message;
     toast.style.cssText =
         'position:fixed;top:20px;left:50%;transform:translateX(-50%);' +
-        'background:#2a0000;border:1px solid #ff4444;color:#ff6666;' +
-        'padding:12px 20px;border-radius:14px;font-size:13px;z-index:9999;' +
-        'max-width:80%;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
+        'z-index:9999;max-width:80%;text-align:center;' +
+        'box-shadow:0 4px 20px rgba(0,0,0,0.5);margin:0;';
     document.body.appendChild(toast);
-
+    
+    // Auto-fade after 5 seconds
     setTimeout(function() {
-        if (toast && toast.parentNode) toast.remove();
+        toast.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(-10px)';
+        setTimeout(function() {
+            if (toast && toast.parentNode) toast.remove();
+        }, 500);
     }, 5000);
 }
 function updateActiveConversationPreview(previewText) {
@@ -2471,4 +2693,235 @@ function updateConversationPreview(userId, previewText) {
         if (input) { input.value = ''; input.focus(); }
         filterConversations('');
     }
+
+    // ── MOBILE: LONG-PRESS → FOCUS MODE (sharp message + blurred rest) ──
+var focusedWrap = null;
+
+function positionMobilePopups(bar, menu) {
+    if (window.innerWidth > 768) return;
+    const vh = window.innerHeight;
+    const barTop = Math.max(12, vh * 0.14);
+
+    if (bar) {
+        bar.classList.add('mobile-fixed');
+        bar.style.position = 'fixed';
+        bar.style.left = '50%';
+        bar.style.transform = 'translateX(-50%)';
+        bar.style.top = barTop + 'px';
+        bar.style.bottom = 'auto';
+        bar.style.right = 'auto';
+    }
+    if (menu) {
+        menu.classList.add('mobile-fixed');
+        const menuTop = barTop + (bar ? 60 : 0) + 10;
+        menu.style.position = 'fixed';
+        menu.style.left = '50%';
+        menu.style.transform = 'translateX(-50%)';
+        menu.style.top = menuTop + 'px';
+        menu.style.bottom = 'auto';
+        menu.style.right = 'auto';
+        menu.style.maxHeight = Math.max(150, vh - menuTop - 20) + 'px';
+        menu.style.overflowY = 'auto';
+    }
+}
+
+function resetMobilePopupPosition(bar, menu) {
+    [bar, menu].forEach(function(el) {
+        if (!el) return;
+        el.classList.remove('mobile-fixed');
+        el.style.position = '';
+        el.style.left = '';
+        el.style.top = '';
+        el.style.bottom = '';
+        el.style.right = '';
+        el.style.transform = '';
+        el.style.maxHeight = '';
+        el.style.overflowY = '';
+    });
+}
+
+function positionAroundBubble(wrap, bar, menu) {
+    if (window.innerWidth > 768) return;
+
+    const rect = wrap.getBoundingClientRect();
+    const vh   = window.innerHeight;
+    const vw   = window.innerWidth;
+    const gap  = 8;
+
+    const barHeight = bar ? (bar.offsetHeight || 54) : 0;
+
+    let barTop = rect.top - barHeight - gap;
+    if (barTop < 10) barTop = 10;
+
+    let menuTop = rect.bottom + gap;
+    if (menu) {
+        const available = Math.max(120, vh - menuTop - 10);
+        menu.style.maxHeight = available + 'px';
+        menu.style.overflowY = 'auto';
+    }
+
+    const halfW = 105;
+    let centerX = rect.left + rect.width / 2;
+    centerX = Math.min(vw - halfW - 10, Math.max(halfW + 10, centerX));
+
+    if (bar) {
+        bar.classList.add('mobile-fixed');
+        bar.style.position  = 'fixed';
+        bar.style.left      = centerX + 'px';
+        bar.style.transform = 'translateX(-50%)';
+        bar.style.top       = barTop + 'px';
+        bar.style.bottom    = 'auto';
+        bar.style.right     = 'auto';
+    }
+    if (menu) {
+        menu.classList.add('mobile-fixed');
+        menu.style.position  = 'fixed';
+        menu.style.left      = centerX + 'px';
+        menu.style.transform = 'translateX(-50%)';
+        menu.style.top       = menuTop + 'px';
+        menu.style.bottom    = 'auto';
+        menu.style.right     = 'auto';
+    }
+}
+
+function showMobileActions(msgId, wrap) {
+    closeAllPopups();
+    wrap = wrap || document.getElementById('msg-' + msgId);
+    if (!wrap) return;
+
+    const bar     = document.getElementById('rbar-' + msgId);
+    const menu    = document.getElementById('opts-' + msgId);
+    const overlay = document.getElementById('msgFocusOverlay');
+
+    const barHeight   = bar  ? (bar.offsetHeight  || 54)  : 0;
+    const menuHeight  = menu ? (menu.scrollHeight || 220) : 0;
+    const gap         = 8;
+    const neededBelow = menuHeight + gap + 20;
+    const neededAbove = barHeight + gap + 10;
+
+    const rect = wrap.getBoundingClientRect();
+    const vh   = window.innerHeight;
+    const spaceBelow = vh - rect.bottom;
+    const shortfall = neededBelow - spaceBelow;
+
+    if (shortfall > 0) {
+        // Scrolling alone can't create space that doesn't exist past the
+        // last message — pad the container first so there's real room to
+        // scroll into, then scroll.
+        const maxScroll    = msgs.scrollHeight - msgs.clientHeight;
+        const roomToScroll = maxScroll - msgs.scrollTop;
+        if (roomToScroll < shortfall) {
+            const extraPadding = Math.ceil(shortfall - roomToScroll);
+            msgs.style.paddingBottom = extraPadding + 'px';
+            msgs._extraPadding = extraPadding;
+        }
+        msgs.scrollTop += shortfall;
+    }
+
+    const rect2 = wrap.getBoundingClientRect();
+    if (rect2.top < neededAbove) {
+        msgs.scrollTop -= (neededAbove - rect2.top);
+    }
+
+    setTimeout(function() {
+        wrap.classList.add('focus-active');
+        if (overlay) overlay.classList.add('show');
+        if (bar)  bar.classList.add('show');
+        if (menu) menu.classList.add('show');
+        positionAroundBubble(wrap, bar, menu);
+        focusedWrap = wrap;
+    }, 50);
+
+    if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function attachLongPress(wrap, msgId) {
+    if (!wrap || wrap._longPressAttached) return;
+    wrap._longPressAttached = true;
+    let timer = null;
+    let moved = false;
+
+    wrap.addEventListener('touchstart', function() {
+        moved = false;
+        timer = setTimeout(function() {
+            if (!moved) showMobileActions(msgId, wrap);
+        }, 450);
+    }, { passive: true });
+
+    wrap.addEventListener('touchmove', function() {
+        moved = true;
+        clearTimeout(timer);
+    }, { passive: true });
+
+    wrap.addEventListener('touchend', function() {
+        clearTimeout(timer);
+    });
+}
+
+// ── MOBILE: SWIPE-TO-REPLY (own msg = swipe left, theirs = swipe right) ──
+function attachSwipeToReply(wrap, msgId) {
+    if (!wrap || wrap._swipeAttached) return;
+    wrap._swipeAttached = true;
+
+    const row = wrap.querySelector('.bubble-row');
+    if (!row) return;
+    const isMine = wrap.classList.contains('mine');
+    let startX = 0, dx = 0, dragging = false;
+    const threshold = 60, maxDrag = 70;
+
+    row.addEventListener('touchstart', function(e) {
+        startX = e.touches[0].clientX;
+        dragging = true;
+        row.style.transition = 'none';
+    }, { passive: true });
+
+    row.addEventListener('touchmove', function(e) {
+        if (!dragging) return;
+        dx = e.touches[0].clientX - startX;
+        if (isMine && dx > 0) dx = 0;
+        if (!isMine && dx < 0) dx = 0;
+        const clamped = Math.max(Math.min(dx, maxDrag), -maxDrag);
+        row.style.transform = 'translateX(' + clamped + 'px)';
+    }, { passive: true });
+
+    row.addEventListener('touchend', function() {
+        if (!dragging) return;
+        dragging = false;
+        row.style.transition = 'transform 0.2s ease';
+        row.style.transform = 'translateX(0)';
+        if (Math.abs(dx) > threshold) {
+            setReply(msgId, wrap.dataset.previewText || '');
+            if (navigator.vibrate) navigator.vibrate(8);
+        }
+        dx = 0;
+    });
+}
+
+function initBubbleGestures(wrap, msgId) {
+    attachLongPress(wrap, msgId);
+    attachSwipeToReply(wrap, msgId);
+}
+
+// Wire up every server-rendered bubble on page load
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.bubble-wrap[id^="msg-"]').forEach(function(wrap) {
+        const id = wrap.id.replace('msg-', '');
+        if (id) initBubbleGestures(wrap, id);
+    });
+});
+
+// Auto-hide message boxes after 5 seconds
+(function() {
+    var messages = document.querySelectorAll('.message-box');
+    messages.forEach(function(msg) {
+        setTimeout(function() {
+            msg.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            msg.style.opacity = '0';
+            msg.style.transform = 'translateY(-10px)';
+            setTimeout(function() {
+                msg.remove();
+            }, 500);
+        }, 5000);
+    });
+})();
 </script>

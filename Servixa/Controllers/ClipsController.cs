@@ -13,20 +13,22 @@ namespace Servixa.Controllers
             _context = context;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(int? profileUserId = null, int? scrollTo = null)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return RedirectToAction("Login", "Auth");
 
-            var clips = _context.Posts
+            IQueryable<Post> baseQuery = _context.Posts
                 .Include(p => p.User)
                 .Include(p => p.Likes)
                 .Include(p => p.Comments)
-                .Include(p => p.PostTags)
-                    .ThenInclude(t => t.User)
-                .Where(p => p.VideoUrl != null && p.VideoUrl != "")
-                .OrderByDescending(p => p.CreatedAt)
-                .ToList();
+                .Include(p => p.PostTags).ThenInclude(t => t.User)
+                .Where(p => p.VideoUrl != null && p.VideoUrl != "");
+
+            var clips = profileUserId.HasValue
+                ? baseQuery.Where(p => p.UserId == profileUserId.Value)
+                           .OrderByDescending(p => p.CreatedAt).ToList()
+                : baseQuery.OrderByDescending(p => p.CreatedAt).ToList();
 
             ViewBag.CurrentUserId = userId;
 
@@ -36,6 +38,9 @@ namespace Servixa.Controllers
                 .ToHashSet();
 
             ViewBag.SavedPostIds = savedIds;
+            ViewBag.ScrollToClipId = scrollTo;
+            ViewBag.FilteredProfileId = profileUserId;
+
             return View(clips);
         }
     }

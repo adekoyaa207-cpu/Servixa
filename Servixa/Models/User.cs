@@ -36,4 +36,5 @@ public class User
     public string LocationName { get; set; } = "";
     public bool IsVerified { get; set; } = false;
     public DateTime? VerifiedUntil { get; set; } = null;
+    public bool IsAvailable { get; set; } = false;
 }

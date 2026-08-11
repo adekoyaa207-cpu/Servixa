@@ -29,9 +29,9 @@ namespace Servixa.Controllers
                 return RedirectToAction("View", "Profile", new { id = id });
             }
 
-            if (artisan.IsDmRestricted && artisan.DmRestrictedUntil.HasValue && DateTime.Now < artisan.DmRestrictedUntil.Value)
+            if (artisan.IsDmRestricted && artisan.DmRestrictedUntil.HasValue && DateTime.UtcNow < artisan.DmRestrictedUntil.Value)
             {
-                var remaining = artisan.DmRestrictedUntil.Value - DateTime.Now;
+                var remaining = artisan.DmRestrictedUntil.Value - DateTime.UtcNow;
                 string timeLeft = remaining.TotalHours >= 1
                     ? $"{(int)remaining.TotalHours} hour(s)"
                     : $"{(int)remaining.TotalMinutes} minute(s)";
@@ -76,9 +76,9 @@ namespace Servixa.Controllers
                 return RedirectToAction("View", "Profile", new { id = artisanId });
             }
 
-            if (artisan.IsDmRestricted && artisan.DmRestrictedUntil.HasValue && DateTime.Now < artisan.DmRestrictedUntil.Value)
+            if (artisan.IsDmRestricted && artisan.DmRestrictedUntil.HasValue && DateTime.UtcNow < artisan.DmRestrictedUntil.Value)
             {
-                var remaining = artisan.DmRestrictedUntil.Value - DateTime.Now;
+                var remaining = artisan.DmRestrictedUntil.Value - DateTime.UtcNow;
                 string timeLeft = remaining.TotalHours >= 1
                     ? $"{(int)remaining.TotalHours} hour(s)"
                     : $"{(int)remaining.TotalMinutes} minute(s)";
@@ -102,7 +102,7 @@ namespace Servixa.Controllers
                 Description = description,
                 AgreedPrice = 0,
                 Status = Servixa.Models.Enums.JobStatus.Pending,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Jobs.Add(job);
@@ -120,7 +120,7 @@ namespace Servixa.Controllers
                 SenderId = myId.Value,
                 ReceiverId = artisanId,
                 Content = $"📅 Booking request: {description}. Go to Job History to set your price.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false,
                 IsBookingRequest = true,
                 JobId = job.Id
@@ -175,7 +175,7 @@ namespace Servixa.Controllers
                 SenderId = myId.Value,
                 ReceiverId = job.CustomerId,
                 Content = $"💰 I've set the price at ₦{price:N0}. Go to Job History to pay into escrow.",
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
 

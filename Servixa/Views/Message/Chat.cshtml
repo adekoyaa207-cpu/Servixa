@@ -1057,10 +1057,10 @@
     bool showTime = lastTime == null || (msg.CreatedAt - lastTime.Value).TotalMinutes > 15;
     lastTime = msg.CreatedAt;
 
-    if (showTime)
+   if (showTime)
     {
         <div style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;">
-            @msg.CreatedAt.ToString("ddd h:mm tt")
+            @msg.CreatedAt.ToLocalTime().ToString("ddd h:mm tt")
         </div>
     }
 
@@ -1099,9 +1099,9 @@ else { replyPreviewLabel = msg.Content; }
                 }
             </div>
 
-         <div class="msg-options-menu" id="opts-@msg.Id">
+       <div class="msg-options-menu" id="opts-@msg.Id">
     <div class="msg-options-header">
-       <span>@msg.CreatedAt.ToString("MM/dd/yy, h:mm tt")</span>
+       <span>@msg.CreatedAt.ToLocalTime().ToString("MM/dd/yy, h:mm tt")</span>
     </div>
     <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">
         <span>Forward</span>

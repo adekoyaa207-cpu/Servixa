@@ -889,7 +889,7 @@
                         </div>
                         <div class="tx-info">
                             <div class="tx-desc" title="@tx.Description">@tx.Description</div>
-                            <div class="tx-date">@tx.CreatedAt.ToString("MMM dd, yyyy · h:mm tt")</div>
+                           <div class="tx-date">@tx.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy · h:mm tt")</div>
                         </div>
                         <div class="tx-amount @(isCredit ? "positive" : "negative")">
                             @(isCredit ? "+" : "")₦@Math.Abs(tx.Amount).ToString("N0")
@@ -927,15 +927,18 @@
                     <div class="input-wrapper">
                         <input class="field" type="number" name="amount" placeholder="Amount (₦)" min="500" />
                     </div>
-                    <div class="input-wrapper">
-                        <input class="field" type="text" name="bankName" placeholder="Bank name (e.g. GTBank)" />
-                    </div>
-                    <div class="input-wrapper">
-                        <input class="field" type="text" name="accountNumber" placeholder="Account number" maxlength="10" />
-                    </div>
-                    <div class="input-wrapper">
-                        <input class="field" type="text" name="accountName" placeholder="Account name" />
-                    </div>
+                  <div class="input-wrapper" style="position: relative;">
+                        <input class="field" type="text" id="bankSearch" name="bankName" placeholder="Search your bank..." autocomplete="off" />
+    <input type="hidden" name="bankCode" id="bankCodeInput" />
+    <div id="bankResults" style="display:none; position:absolute; top:100%; left:0; right:0; background:#111; border:1px solid rgba(255,255,255,0.1); border-radius:10px; max-height:220px; overflow-y:auto; z-index:20; margin-top:4px;"></div>
+</div>
+<div class="input-wrapper">
+    <input class="field" type="text" name="accountNumber" id="accountNumberInput" placeholder="Account number" maxlength="10" />
+</div>
+<div class="input-wrapper">
+    <input class="field" type="text" name="accountName" id="accountNameInput" placeholder="Account name (auto-filled)" readonly />
+    <div id="resolveStatus" style="font-size:12px; margin-top:6px; color:var(--text-muted);"></div>
+</div>
                     <button type="submit" class="btn btn-green">Request Withdrawal</button>
                 </form>
             </div>
@@ -989,6 +992,103 @@
         const hidden = localStorage.getItem(STORAGE_KEY) === 'true';
         applyVisibility(hidden);
     });
+
+   let allBanks = [];
+let selectedBankCode = '';
+let selectedBankName = '';
+
+async function loadBanks() {
+    try {
+        const res = await fetch('/Wallet/GetBanks');
+        const json = await res.json();
+        allBanks = json.data;
+    } catch (err) {
+        document.getElementById('bankSearch').placeholder = 'Could not load banks — refresh page';
+    }
+}
+
+const bankSearch = document.getElementById('bankSearch');
+const bankResults = document.getElementById('bankResults');
+
+bankSearch.addEventListener('input', () => {
+    const query = bankSearch.value.trim().toLowerCase();
+    selectedBankCode = '';
+    document.getElementById('bankCodeInput').value = '';
+    resetAccountName();
+
+    if (query.length < 1) { bankResults.style.display = 'none'; return; }
+
+    const matches = allBanks.filter(b => b.name.toLowerCase().includes(query)).slice(0, 8);
+
+    if (matches.length === 0) {
+        bankResults.innerHTML = '<div style="padding:12px; color:#888;">No banks found</div>';
+        bankResults.style.display = 'block';
+        return;
+    }
+
+    bankResults.innerHTML = matches.map(b =>
+        `<div class="bank-option" data-code="${b.code}" data-name="${b.name}" style="padding:12px 14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.05);">${b.name}</div>`
+    ).join('');
+    bankResults.style.display = 'block';
+
+    document.querySelectorAll('.bank-option').forEach(el => {
+        el.addEventListener('click', () => {
+            selectedBankCode = el.dataset.code;
+            selectedBankName = el.dataset.name;
+            document.getElementById('bankCodeInput').value = selectedBankCode;
+            bankSearch.value = selectedBankName;
+            bankResults.style.display = 'none';
+            tryResolveAccount();
+        });
+    });
+});
+
+document.getElementById('accountNumberInput').addEventListener('input', () => {
+    resetAccountName();
+    tryResolveAccount();
+});
+
+async function tryResolveAccount() {
+    const accNum = document.getElementById('accountNumberInput').value.trim();
+    const status = document.getElementById('resolveStatus');
+
+    if (accNum.length !== 10 || !selectedBankCode) return;
+
+    status.textContent = 'Verifying account...';
+    status.style.color = 'var(--text-muted)';
+
+    try {
+        const res = await fetch(`/Wallet/ResolveAccount?accountNumber=${accNum}&bankCode=${selectedBankCode}`);
+        const json = await res.json();
+
+        if (json.status && json.data && json.data.account_name) {
+            document.getElementById('accountNameInput').value = json.data.account_name;
+            status.textContent = '✓ Account verified';
+            status.style.color = '#34d399';
+        } else {
+            status.textContent = 'Could not verify — check account number and bank';
+            status.style.color = '#f87171';
+        }
+    } catch (err) {
+        status.textContent = 'Could not verify — check account number and bank';
+        status.style.color = '#f87171';
+    }
+}
+
+function resetAccountName() {
+    document.getElementById('accountNameInput').value = '';
+    document.getElementById('resolveStatus').textContent = '';
+}
+
+document.addEventListener('DOMContentLoaded', loadBanks);
+
+// close dropdown when tapping elsewhere
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#bankSearch') && !e.target.closest('#bankResults')) {
+        bankResults.style.display = 'none';
+    }
+});
+
 
     // Auto-hide message boxes after 5 seconds
 (function() {

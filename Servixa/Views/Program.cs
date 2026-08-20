@@ -6,7 +6,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsqlOptions => npgsqlOptions
+            .EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorCodesToAdd: null)
+            .CommandTimeout(60)  // increase to 60 seconds for Neon cold starts
+    ));
 builder.Services.AddScoped<ServixaEngine>();
 
 var cloudinaryConfig = builder.Configuration.GetSection("Cloudinary");
@@ -39,9 +47,7 @@ app.MapControllerRoute(
     pattern: "Admin/ResolveDispute/{id}/{resolution}",
     defaults: new { controller = "Admin", action = "ResolveDispute" });
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Auth}/{action=Login}/{id?}");
+
 
 SeedData(app);
 
@@ -53,7 +59,23 @@ void SeedData(WebApplication app)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+
+    // Retry migration in case Neon is cold-starting
+    for (int i = 0; i < 3; i++)
+    {
+        try
+        {
+            db.Database.Migrate();
+            break;
+        }
+        catch (Exception ex)
+        {
+            if (i == 2) throw;
+            Console.WriteLine($"DB not ready, retrying... ({ex.Message})");
+            Thread.Sleep(3000);
+        }
+    }
+
     if (!db.Users.Any(u => u.Role == "Admin"))
     {
         db.Users.Add(new User

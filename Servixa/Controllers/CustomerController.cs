@@ -5,12 +5,12 @@ using Servixa.Services;
 
 namespace Servixa.Controllers
 {
-    public class CustomerController : Controller
+    public class CustomerController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
 
-        public CustomerController(AppDbContext context, ServixaEngine engine)
+        public CustomerController(AppDbContext context, ServixaEngine engine) : base(context)
         {
             _context = context;
             _engine = engine;

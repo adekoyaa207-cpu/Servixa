@@ -5,12 +5,12 @@ using Servixa.Services;
 
 namespace Servixa.Controllers
 {
-    public class DisputeController : Controller
+    public class DisputeController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
 
-        public DisputeController(AppDbContext context, ServixaEngine engine)
+        public DisputeController(AppDbContext context, ServixaEngine engine) : base(context)
         {
             _context = context;
             _engine = engine;

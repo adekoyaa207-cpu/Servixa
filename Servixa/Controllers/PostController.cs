@@ -7,13 +7,13 @@ using CloudinaryDotNet.Actions;
 
 namespace Servixa.Controllers
 {
-    public class PostController : Controller
+    public class PostController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
         private readonly Cloudinary _cloudinary;
 
-        public PostController(AppDbContext context, ServixaEngine engine, Cloudinary cloudinary)
+        public PostController(AppDbContext context, ServixaEngine engine, Cloudinary cloudinary) : base(context)
         {
             _context = context;
             _engine = engine;
@@ -446,25 +446,27 @@ namespace Servixa.Controllers
                 userId = c.UserId,
                 createdAt = c.CreatedAt.ToString("o"),
                 likeCount = c.Likes.Count,
+                liked = c.Likes.Any(l => l.UserId == currentUserId),
                 canEdit = c.UserId == currentUserId && (DateTime.UtcNow - c.CreatedAt).TotalMinutes <= 15,
                 replies = c.Replies
-                    .OrderByDescending(r => r.CreatedAt)
-                    .Select(r => new
-                    {
-                        id = r.Id,
-                        content = r.Content,
-                        userName = r.User!.Username,
-                        userHandle = r.User.Username,
-                        userAvatar = r.User.ProfileImageUrl,
-                        userId = r.UserId,
-                        createdAt = r.CreatedAt.ToString("o"),
-                        likeCount = r.Likes.Count,
-                        parentCommentId = r.ParentCommentId,
-                        canEdit = r.UserId == currentUserId && (DateTime.UtcNow - r.CreatedAt).TotalMinutes <= 15
-                    })
-                    .ToList()
+         .OrderByDescending(r => r.CreatedAt)
+         .Select(r => new
+         {
+             id = r.Id,
+             content = r.Content,
+             userName = r.User!.Username,
+             userHandle = r.User.Username,
+             userAvatar = r.User.ProfileImageUrl,
+             userId = r.UserId,
+             createdAt = r.CreatedAt.ToString("o"),
+             likeCount = r.Likes.Count,
+             liked = r.Likes.Any(l => l.UserId == currentUserId),
+             parentCommentId = r.ParentCommentId,
+             canEdit = r.UserId == currentUserId && (DateTime.UtcNow - r.CreatedAt).TotalMinutes <= 15
+         })
+         .ToList()
             })
-            .ToList();
+ .ToList();
 
             return Json(comments);
         }

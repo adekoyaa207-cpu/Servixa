@@ -1122,7 +1122,7 @@ else
 @functions {
     string timeAgo(DateTime dt)
     {
-        var diff = DateTime.Now - dt;
+        var diff = DateTime.UtcNow - dt;
         if (diff.TotalSeconds < 60) return $"{(int)diff.TotalSeconds}s";
         if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m";
         if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h";
@@ -2119,14 +2119,51 @@ function confirmDeletePostFeed(postId) {
 function feedToggleHideLikes(postId, btn) {
     fetch('/Post/ToggleHideLikes', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
         .then(r => r.json())
-        .then(data => { if (data.success) btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others'; });
+        .then(data => {
+            if (!data.success) return;
+            btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others';
+            // As the owner, you always see your own like count regardless of the
+            // hide-to-others setting — so there's nothing else to change on your
+            // own screen. This just keeps the two in sync going forward.
+        });
     closeAllPostMenus();
 }
 
 function feedToggleComments(postId, btn) {
     fetch('/Post/ToggleComments', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
         .then(r => r.json())
-        .then(data => { if (data.success) btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting'; });
+        .then(data => {
+            if (!data.success) return;
+            btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting';
+
+            const actionsLeft = document.querySelector('#post-' + postId + ' .actions-left');
+            const existingCommentBtn = document.getElementById('comment-count-' + postId)?.closest('.action-btn');
+
+            if (data.disabled) {
+                if (existingCommentBtn) existingCommentBtn.remove();
+                // Also close the modal + hide its comment input if it happens to be open right now
+                const overlay = document.getElementById('overlay-' + postId);
+                if (overlay && overlay.classList.contains('active')) closeComments(postId);
+            } else if (!existingCommentBtn && actionsLeft) {
+                const currentCount = document.getElementById('comments-list-' + postId)?.children.length || 0;
+                const newBtn = document.createElement('button');
+                newBtn.className = 'action-btn';
+                newBtn.title = 'Comment';
+                newBtn.onclick = function() { openComments(postId); };
+                newBtn.innerHTML =
+                    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">' +
+                        '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />' +
+                    '</svg>' +
+                    '<span class="comment-count" id="comment-count-' + postId + '">' + currentCount + '</span>';
+                // Insert right after the like button, before Share
+                const likeBtn = document.getElementById('like-btn-' + postId);
+                if (likeBtn && likeBtn.nextSibling) {
+                    actionsLeft.insertBefore(newBtn, likeBtn.nextSibling);
+                } else {
+                    actionsLeft.appendChild(newBtn);
+                }
+            }
+        });
     closeAllPostMenus();
 }
 

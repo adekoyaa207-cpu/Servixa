@@ -14,6 +14,6 @@ namespace Servixa.Models.Data
         public decimal AgreedPrice { get; set; }   // ✅ MUST EXIST
         public JobStatus Status { get; set; }      // ✅ ENUM
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now; // ✅ MUST EXIST
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow; // ✅ MUST EXIST
     }
 }

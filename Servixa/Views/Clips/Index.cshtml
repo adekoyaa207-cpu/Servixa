@@ -28,7 +28,7 @@
 
 Func<DateTime, string> timeAgoClip = (dt) =>
 {
-    var diff = DateTime.Now - dt;
+    var diff = DateTime.UtcNow - dt;
     if (diff.TotalSeconds < 60) return "just now";
     if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m";
     if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h";
@@ -994,6 +994,38 @@ Func<DateTime, string> timeAgoClip = (dt) =>
     opacity: 1;
 }
 
+.network-banner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100000;
+    background: #ff4444;
+    color: white;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+}
+.network-banner.show { display: block; }
+.network-banner.slow { background: #f5a623; }
+
+.media-skeleton {
+    position: relative;
+    background: #1a1a1a;
+}
+.media-skeleton::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #1a1a1a 25%, #262626 50%, #1a1a1a 75%);
+    background-size: 200% 100%;
+    animation: mediaShimmer 1.4s infinite;
+    z-index: 0;
+}
+.media-skeleton.loaded::before { display: none; }
+
 .post-menu-btn {
     background: none; border: none; color: white; cursor: pointer;
     padding: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
@@ -1042,6 +1074,10 @@ Func<DateTime, string> timeAgoClip = (dt) =>
     </style>
 </head>
 <body>
+
+    <div id="networkBanner" class="network-banner">
+    <span id="networkBannerText">No Internet Connection</span>
+</div>
 
 <!-- SIDEBAR -->
 <div class="sidebar">
@@ -1232,7 +1268,7 @@ Func<DateTime, string> timeAgoClip = (dt) =>
 
             <div class="clip-item" id="clip-@clip.Id" data-index="@i">
 
-                <div class="clip-inner" id="inner-@clip.Id">
+               <div class="clip-inner media-skeleton" id="inner-@clip.Id">
 
                     <div class="clip-bg-blur" id="bg-@clip.Id"></div>
 
@@ -1358,16 +1394,19 @@ Func<DateTime, string> timeAgoClip = (dt) =>
                              onerror="this.src='/images/default.png'" />
                     </a>
 
-                    <button class="clip-action-btn @(isLiked ? "liked" : "")"
-                            id="like-btn-@clip.Id"
-                            onclick="likeClip(@clip.Id, this)">
-                        <svg width="28" height="28" viewBox="0 0 24 24"
-                             fill="@(isLiked ? "#ed4956" : "none")"
-                             stroke="@(isLiked ? "#ed4956" : "white")" stroke-width="2">
-                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
-                        </svg>
-                        <span id="like-count-@clip.Id">@likeCount</span>
-                    </button>
+                   <button class="clip-action-btn @(isLiked ? "liked" : "")"
+        id="like-btn-@clip.Id"
+        onclick="likeClip(@clip.Id, this)">
+    <svg width="28" height="28" viewBox="0 0 24 24"
+         fill="@(isLiked ? "#ed4956" : "none")"
+         stroke="@(isLiked ? "#ed4956" : "white")" stroke-width="2">
+        <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+    </svg>
+    @if (!clip.HideLikeCount || clip.UserId == myId)
+    {
+        <span id="like-count-@clip.Id">@likeCount</span>
+    }
+</button>
 
                     @if (!clip.CommentsDisabled)
 {
@@ -1490,8 +1529,9 @@ document.addEventListener('DOMContentLoaded', initInfoCarousels);
             finalH = canvasH;
             finalW = Math.round(canvasH * videoRatio);
         }
-        inner.style.width  = finalW + 'px';
+       inner.style.width  = finalW + 'px';
         inner.style.height = finalH + 'px';
+        inner.classList.add('loaded');
         if (bg) {
             const trySetBg = () => {
                 try {
@@ -1813,6 +1853,11 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     const canEdit = data.canEdit === true || data.isOwn === true || data.isOwn === 'true';
     const timeLabel = data.createdAt ? formatTime(data.createdAt) : 'just now';
 
+    const isLiked = data.liked === true;
+    const likeBtnClass = 'clip-comment-like-btn' + (isLiked ? ' liked' : '');
+    const likeFill = isLiked ? '#ed4956' : 'none';
+    const likeStroke = isLiked ? '#ed4956' : 'currentColor';
+
     div.innerHTML =
         '<a href="/Profile/View/' + data.userId + '">' +
             '<img src="' + (data.userAvatar || '/images/default.png') + '" onerror="this.src=\'/images/default.png\'" style="' + avatarSize + 'border-radius:50%;object-fit:cover;flex-shrink:0;" />' +
@@ -1824,8 +1869,8 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
                     '<p id="clip-ctext-' + data.id + '">' + linkifyMentions(data.content) + '</p>' +
                     '<span id="clip-edited-' + data.id + '" style="display:none;font-size:11px;color:#888;font-style:italic;">Edited</span>' +
                 '</div>' +
-                '<button class="clip-comment-like-btn" id="clike-btn-' + data.id + '" onclick="toggleClipCommentLike(' + data.id + ', this)">' +
-                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
+                '<button class="' + likeBtnClass + '" id="clike-btn-' + data.id + '" onclick="toggleClipCommentLike(' + data.id + ', this)">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + likeFill + '" stroke="' + likeStroke + '" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
                     '<span id="clike-count-' + data.id + '">' + (data.likeCount > 0 ? data.likeCount : '') + '</span>' +
                 '</button>' +
             '</div>' +
@@ -2039,53 +2084,7 @@ function loadMoreClipReplies(commentId, btn) {
     });
 }
 
-function startClipEdit(commentId, currentText) {
-    document.getElementById('clip-comment-text-' + commentId).style.display = 'none';
-    document.getElementById('clip-edit-form-' + commentId).style.display = 'block';
-    const input = document.getElementById('clip-edit-input-' + commentId);
-    input.value = currentText;
-    input.focus();
-}
 
-function cancelClipEdit(commentId) {
-    document.getElementById('clip-comment-text-' + commentId).style.display = 'block';
-    document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
-}
-
-function submitClipEdit(commentId) {
-    const content = document.getElementById('clip-edit-input-' + commentId).value.trim();
-    if (!content) return;
-
-    fetch('/Post/EditComment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'commentId=' + commentId + '&content=' + encodeURIComponent(content)
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) { alert(data.message || 'Edit failed.'); cancelClipEdit(commentId); return; }
-        const textEl = document.getElementById('clip-comment-text-' + commentId);
-        textEl.textContent = data.content;
-        textEl.style.display = 'block';
-        const editBtn = document.getElementById('clip-edit-btn-' + commentId);
-        if (editBtn) editBtn.setAttribute('data-content', data.content);
-        document.getElementById('clip-edit-form-' + commentId).style.display = 'none';
-        const label = document.getElementById('clip-edited-label-' + commentId);
-        if (label) label.style.display = 'block';
-    })
-    .catch(() => alert('Could not save edit.'));
-}
-
-function scheduleClipEditExpiry(commentId, createdAtIso) {
-    const btn = document.getElementById('clip-edit-btn-' + commentId);
-    if (!btn) return;
-    const msLeft = new Date(createdAtIso).getTime() + 15 * 60 * 1000 - Date.now();
-    if (msLeft <= 0) { btn.remove(); return; }
-    setTimeout(() => {
-        const b = document.getElementById('clip-edit-btn-' + commentId);
-        if (b) b.remove();
-    }, msLeft);
-}
 
 function escAttr(str) {
     return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -2457,17 +2456,55 @@ function confirmDeletePostFeed(postId) {
     closeAllPostMenus();
 }
 
+const _clipCommentCountCache = {};
+
 function feedToggleHideLikes(postId, btn) {
     fetch('/Post/ToggleHideLikes', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
         .then(r => r.json())
-        .then(data => { if (data.success) btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others'; });
+        .then(data => {
+            if (!data.success) return;
+            btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others';
+            // Owner always sees their own like count regardless of this setting,
+            // so there's nothing else to change on your own screen.
+        });
     closeAllPostMenus();
 }
 
 function feedToggleComments(postId, btn) {
     fetch('/Post/ToggleComments', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'postId=' + postId })
         .then(r => r.json())
-        .then(data => { if (data.success) btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting'; });
+        .then(data => {
+            if (!data.success) return;
+            btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting';
+
+            const actionsCol = document.querySelector('#clip-' + postId + ' .clip-actions');
+            const existingCommentBtn = document.getElementById('comment-count-' + postId)?.closest('.clip-action-btn');
+
+            if (data.disabled) {
+                if (existingCommentBtn) {
+                    const countSpan = existingCommentBtn.querySelector('span');
+                    _clipCommentCountCache[postId] = countSpan ? countSpan.textContent : '0';
+                    existingCommentBtn.remove();
+                }
+                if (activePostId === postId) closeCommentPanel();
+            } else if (!existingCommentBtn && actionsCol) {
+                const restoredCount = _clipCommentCountCache[postId] || '0';
+                const newBtn = document.createElement('button');
+                newBtn.className = 'clip-action-btn';
+                newBtn.onclick = function() { openCommentPanel(postId); };
+                newBtn.innerHTML =
+                    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">' +
+                        '<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>' +
+                    '</svg>' +
+                    '<span id="comment-count-' + postId + '">' + restoredCount + '</span>';
+                const likeBtn = document.getElementById('like-btn-' + postId);
+                if (likeBtn && likeBtn.nextSibling) {
+                    actionsCol.insertBefore(newBtn, likeBtn.nextSibling);
+                } else {
+                    actionsCol.appendChild(newBtn);
+                }
+            }
+        });
     closeAllPostMenus();
 }
 
@@ -2520,6 +2557,32 @@ function copyFeedPostLink(postId) {
     navigator.clipboard.writeText(url).then(() => showShareToast('Link copied!'));
     closeAllPostMenus();
 }
+
+(function() {
+    const banner = document.getElementById('networkBanner');
+    const bannerText = document.getElementById('networkBannerText');
+    function updateNetworkBanner() {
+        if (!navigator.onLine) {
+            banner.classList.remove('slow');
+            bannerText.textContent = 'No Internet Connection';
+            banner.classList.add('show');
+            return;
+        }
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn && (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
+            banner.classList.add('slow');
+            bannerText.textContent = 'Slow Connection';
+            banner.classList.add('show');
+            return;
+        }
+        banner.classList.remove('show');
+    }
+    window.addEventListener('online', updateNetworkBanner);
+    window.addEventListener('offline', updateNetworkBanner);
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) conn.addEventListener('change', updateNetworkBanner);
+    updateNetworkBanner();
+})();
 </script>
 
 <div id="feedEditCaptionModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center;">

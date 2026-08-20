@@ -144,13 +144,15 @@
         font-size: 16px;
         }
 
-        .notif-dot {
+       .notif-dot {
         background: #ed4956;
         color: white;
         border-radius: 50%;
         font-size: 11px;
+        font-weight: 700;
         min-width: 18px;
         height: 18px;
+        padding: 0 3px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -159,6 +161,29 @@
         right: -6px;
         line-height: 1;
         border: 2px solid #121212;
+        box-sizing: border-box;
+        animation: notifPulse 1.8s ease-in-out infinite;
+        white-space: nowrap;
+        }
+
+        @@keyframes notifPulse {
+            0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(237,73,86,0.55); }
+            65%  { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(237,73,86,0); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(237,73,86,0); }
+        }
+
+        /* Mobile: top header icons are smaller (22px vs 26px sidebar icons),
+           so the dot needs to sit slightly closer and shrink a touch to avoid
+           overlapping the icon awkwardly on narrow screens. */
+        @@media (max-width: 768px) {
+            .notif-dot {
+                font-size: 10px;
+                min-width: 16px;
+                height: 16px;
+                top: -5px;
+                right: -7px;
+                border-width: 1.5px;
+            }
         }
 
         .feed {
@@ -366,9 +391,9 @@ html.light-mode textarea::placeholder { color: #888 !important; }
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
                     </svg>
-                    @if (ViewBag.PendingNotifs != null && (int)ViewBag.PendingNotifs > 0)
+                   @if (ViewBag.PendingNotifs != null && (int)ViewBag.PendingNotifs > 0)
                     {
-                        <span class="notif-dot">@ViewBag.PendingNotifs</span>
+                        <span class="notif-dot">@(((int)ViewBag.PendingNotifs) > 9 ? "9+" : ViewBag.PendingNotifs.ToString())</span>
                     }
                 </a>
             </div>
@@ -404,9 +429,9 @@ html.light-mode textarea::placeholder { color: #888 !important; }
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
                         </svg>
-                        @if (ViewBag.UnreadMessages != null && (int)ViewBag.UnreadMessages > 0)
+                       @if (ViewBag.UnreadMessages != null && (int)ViewBag.UnreadMessages > 0)
                         {
-                            <span class="notif-dot">@ViewBag.UnreadMessages</span>
+                            <span class="notif-dot">@(((int)ViewBag.UnreadMessages) > 9 ? "9+" : ViewBag.UnreadMessages.ToString())</span>
                         }
                     </span>
                     <span class="label">Messages</span>
@@ -427,9 +452,9 @@ html.light-mode textarea::placeholder { color: #888 !important; }
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
                         </svg>
-                        @if (ViewBag.PendingNotifs != null && (int)ViewBag.PendingNotifs > 0)
+                       @if (ViewBag.PendingNotifs != null && (int)ViewBag.PendingNotifs > 0)
                         {
-                            <span class="notif-dot">@ViewBag.PendingNotifs</span>
+                            <span class="notif-dot">@(((int)ViewBag.PendingNotifs) > 9 ? "9+" : ViewBag.PendingNotifs.ToString())</span>
                         }
                     </span>
                     <span class="label">Notifications</span>

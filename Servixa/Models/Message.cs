@@ -10,7 +10,7 @@ public class Message
     public User? Receiver { get; set; }
     public bool IsFlagged { get; set; } = false;
     public string FlagReason { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsRead { get; set; } = false;
     public bool IsBookingRequest { get; set; } = false;
     public int? ReplyToId { get; set; }

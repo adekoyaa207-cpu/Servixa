@@ -4,12 +4,12 @@ using Servixa.Services;
 
 namespace Servixa.Controllers
 {
-    public class BookingController : Controller
+    public class BookingController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
 
-        public BookingController(AppDbContext context, ServixaEngine engine)
+        public BookingController(AppDbContext context, ServixaEngine engine) : base(context)
         {
             _context = context;
             _engine = engine;

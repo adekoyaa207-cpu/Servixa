@@ -14,7 +14,7 @@
         public List<PostTag> PostTags { get; set; } = new();
         public string ImageUrl { get; set; } = string.Empty;
         public string Caption { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // ── New settings ──
         public string Location { get; set; } = string.Empty;

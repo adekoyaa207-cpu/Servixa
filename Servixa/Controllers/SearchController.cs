@@ -3,11 +3,11 @@ using Servixa.Models.Data;
 
 namespace Servixa.Controllers
 {
-    public class SearchController : Controller
+    public class SearchController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public SearchController(AppDbContext context)
+        public SearchController(AppDbContext context) : base(context)
         {
             _context = context;
         }

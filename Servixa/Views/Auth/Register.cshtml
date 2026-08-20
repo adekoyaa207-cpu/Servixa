@@ -252,6 +252,39 @@
                     font-weight: bold;
                 }
 
+            /* ── AUTO-DISAPPEARING MESSAGE BOXES ── */
+            .message-box {
+                padding: 12px 16px;
+                border-radius: 10px;
+                font-size: 13px;
+                margin-bottom: 18px;
+                animation: slideIn 0.4s ease forwards;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .message-box.success {
+                background: rgba(34,197,94,0.1);
+                border: 1px solid rgba(34,197,94,0.4);
+                color: #4ade80;
+            }
+            .message-box.error {
+                background: #2a0000;
+                border: 1px solid #ff4444;
+                color: #ff6666;
+            }
+            .message-box.hiding {
+                animation: slideOut 0.5s ease forwards;
+            }
+            @@keyframes slideIn {
+                from { opacity: 0; transform: translateY(-10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @@keyframes slideOut {
+                from { opacity: 1; transform: translateY(0); }
+                to { opacity: 0; transform: translateY(-10px); }
+            }
+
             /* ── MOBILE RESPONSIVE FIXES ── */
             @@media (max-width: 768px) {
                 body {
@@ -537,9 +570,15 @@
             <div class="form-sub">
                 Fill in your details to get started
             </div>
+                        @if (TempData["Success"] != null)
+            {
+                <div class="message-box success">
+                    ✅ @TempData["Success"]
+                </div>
+            }
             @if (ViewBag.Error != null)
             {
-                <div style="background:#2a0000; border:1px solid #ff4444; border-radius:8px; padding:10px 14px; color:#ff6666; font-size:13px; margin-bottom:18px;">
+                <div class="message-box error">
                     ⚠️ @ViewBag.Error
                 </div>
             }
@@ -909,7 +948,16 @@
                         }
                     });
                 }
-            })();
+                      })();
+
+            // ── AUTO-HIDE MESSAGE BOXES (5 seconds) ──
+            document.querySelectorAll('.message-box').forEach(function(box) {
+                setTimeout(function() {
+                    box.classList.add('hiding');
+                    setTimeout(function() { box.remove(); }, 500);
+                }, 5000);
+            });
+
     </script>
 
 </body>

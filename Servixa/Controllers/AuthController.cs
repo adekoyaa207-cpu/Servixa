@@ -6,14 +6,14 @@ namespace Servixa.Controllers
 
 {
 
-    public class AuthController : Controller
+    public class AuthController : BaseController
     {
 
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
         private readonly EmailService _emailService;
 
-        public AuthController(AppDbContext context, ServixaEngine engine, EmailService emailService)
+        public AuthController(AppDbContext context, ServixaEngine engine, EmailService emailService) : base(context)
         {
             _context = context;
             _engine = engine;

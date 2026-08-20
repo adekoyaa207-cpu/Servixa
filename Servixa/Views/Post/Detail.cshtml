@@ -463,6 +463,35 @@
         z-index: 10;
     }
 }
+
+.post-menu-btn {
+    background: none; border: none; color: white; cursor: pointer;
+    padding: 6px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.post-options-menu {
+    display: none; position: fixed; z-index: 500;
+    background: #1e1e1e; border: 1px solid #333; border-radius: 14px;
+    min-width: 220px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.post-options-menu.show { display: flex; flex-direction: column; }
+.post-options-menu button {
+    width: 100%; padding: 14px 18px; background: none; border: none;
+    color: white; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center;
+    border-bottom: 1px solid #2a2a2a; white-space: nowrap;
+}
+.post-options-menu button:last-child { border-bottom: none; }
+.post-options-menu button:hover { background: #2a2a2a; }
+.post-options-menu button.danger { color: #ed4956; }
+.post-options-menu button.accent { color: #0095f6; }
+
+@@media (max-width: 768px) {
+    .post-options-menu {
+        position: fixed !important; top: 50% !important; left: 50% !important;
+        transform: translate(-50%, -50%) !important; width: 270px !important;
+        min-width: unset !important;
+    }
+}
 </style>
 
 <div class="detail-swipe-container" id="detailSwipeContainer"
@@ -517,49 +546,35 @@
         </div>
     </div>
 
-    @if (Model.UserId == myId)
-    {
-        <button onclick="togglePostMenu()" id="post-menu-btn"
-                style="margin-left:auto;background:none;border:none;color:white;cursor:pointer;padding:6px;border-radius:50%;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
-            </svg>
-        </button>
+   <button class="post-menu-btn" onclick="togglePostOptionsMenu(@Model.Id, this)" title="More">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+            <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+        </svg>
+    </button>
 
-        <div id="post-menu" style="display:none;position:absolute;top:50px;right:10px;
-             background:#1e1e1e;border:1px solid #333;border-radius:12px;
-             z-index:100;min-width:220px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.5);">
-
-            <button onclick="confirmDeletePost(@Model.Id)"
-                    style="width:100%;padding:14px 16px;background:none;border:none;
-                           color:#ed4956;font-size:14px;font-weight:600;cursor:pointer;text-align:center;
-                           border-bottom:1px solid #2a2a2a;">
-                Delete
-            </button>
-
-            <button onclick="openEditCaption(@Model.Id, `@Model.Caption.Replace("`", "\\`")`)"
-                    style="width:100%;padding:14px 16px;background:none;border:none;
-                           color:white;font-size:14px;cursor:pointer;text-align:center;
-                           border-bottom:1px solid #2a2a2a;">
-                Edit Caption
-            </button>
-
-            <button onclick="doToggleHideLikes(@Model.Id, this)"
-                    id="hide-likes-btn"
-                    style="width:100%;padding:14px 16px;background:none;border:none;
-                           color:white;font-size:14px;cursor:pointer;text-align:center;
-                           border-bottom:1px solid #2a2a2a;">
+    <div class="post-options-menu" id="post-options-menu-@Model.Id">
+        @if (Model.UserId == myId)
+        {
+            <button class="danger" onclick="confirmDeletePost(@Model.Id)">Delete</button>
+            <button onclick="openEditCaption(@Model.Id, `@Html.Raw(Model.Caption.Replace("`", "\\`"))`)">Edit Caption</button>
+            <button onclick="doToggleHideLikes(@Model.Id, this)" id="hide-likes-btn">
                 @(Model.HideLikeCount ? "Unhide like count to others" : "Hide like count to others")
             </button>
-
-            <button onclick="doToggleComments(@Model.Id, this)"
-                    id="toggle-comments-btn"
-                    style="width:100%;padding:14px 16px;background:none;border:none;
-                           color:white;font-size:14px;cursor:pointer;text-align:center;">
+            <button onclick="doToggleComments(@Model.Id, this)" id="toggle-comments-btn">
                 @(Model.CommentsDisabled ? "Turn on commenting" : "Turn off commenting")
             </button>
-        </div>
-    }
+        }
+        else
+        {
+            <button class="accent" onclick="openShareModal(@Model.Id); closeAllPostMenus();">Share</button>
+            <button onclick="copyFeedPostLink(@Model.Id)">Copy link</button>
+            <button class="accent" onclick="window.location.href='/Profile/View/@Model.UserId'">Book Service</button>
+            @if (Context.Session.GetString("UserRole") == "Customer" && Model.User?.Role == "Artisan")
+            {
+                <button onclick="addArtisanFromFeed(@Model.UserId, this)">Add Artisan</button>
+            }
+        }
+    </div>
     
     <!-- SHARE MODAL -->
 <div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:flex-end;justify-content:center;">
@@ -754,7 +769,7 @@
 <div class="comments-section">
         @foreach (var comment in topLevelComments)
         {
-            var minutesOld = (DateTime.Now - comment.CreatedAt).TotalMinutes;
+            var minutesOld = (DateTime.UtcNow - comment.CreatedAt).TotalMinutes;
             var canEdit = comment.UserId == myId && minutesOld <= 15;
             var commentLiked = comment.Likes.Any(l => l.UserId == myId);
             var commentLikeCount = comment.Likes.Count;
@@ -823,7 +838,7 @@
                 {
                     var replyLiked = reply.Likes.Any(l => l.UserId == myId);
                     var replyLikeCount = reply.Likes.Count;
-                    var replyMinutesOld = (DateTime.Now - reply.CreatedAt).TotalMinutes;
+                   var replyMinutesOld = (DateTime.UtcNow - reply.CreatedAt).TotalMinutes;
                     var canEditReply = reply.UserId == myId && replyMinutesOld <= 15;
 
                     <div class="comment-item" id="comment-@reply.Id">
@@ -910,7 +925,7 @@
 @functions {
     string timeAgo(DateTime dt)
     {
-        var diff = DateTime.Now - dt;
+        var diff = DateTime.UtcNow - dt;
         if (diff.TotalSeconds < 60) return $"{(int)diff.TotalSeconds}s";
         if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m";
         if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h";
@@ -1294,32 +1309,64 @@ document.head.appendChild(style);
 // ── 3-DOT POST MENU ──
 let _editCaptionPostId = null;
 
-function togglePostMenu() {
-    const menu = document.getElementById('post-menu');
-    const isOpening = menu.style.display === 'none' || menu.style.display === '';
-    menu.style.display = isOpening ? 'block' : 'none';
+function togglePostOptionsMenu(postId, btn) {
+    const menu = document.getElementById('post-options-menu-' + postId);
+    if (!menu) return;
+    const opening = !menu.classList.contains('show');
+    closeAllPostMenus();
+    if (!opening) return;
 
-    let backdrop = document.getElementById('post-menu-backdrop');
+    if (menu.parentNode !== document.body) {
+        menu._originalParent = menu.parentNode;
+        menu._originalNextSibling = menu.nextSibling;
+        document.body.appendChild(menu);
+    }
+
+    menu.classList.add('show');
+
     if (window.innerWidth <= 768) {
+        let backdrop = document.getElementById('post-menu-backdrop');
         if (!backdrop) {
             backdrop = document.createElement('div');
             backdrop.id = 'post-menu-backdrop';
             backdrop.className = 'post-menu-backdrop';
-            backdrop.onclick = function() {
-                menu.style.display = 'none';
-                backdrop.classList.remove('show');
-            };
+            backdrop.onclick = closeAllPostMenus;
             document.body.appendChild(backdrop);
         }
-        backdrop.classList.toggle('show', isOpening);
+        backdrop.classList.add('show');
+    } else {
+        const rect = btn.getBoundingClientRect();
+        const menuWidth = menu.offsetWidth;
+        const menuHeight = menu.offsetHeight;
+        let left = rect.right - menuWidth;
+        if (left < 8) left = 8;
+        if (left + menuWidth > window.innerWidth - 8) left = window.innerWidth - menuWidth - 8;
+        let top = rect.bottom + 6;
+        if (top + menuHeight > window.innerHeight - 8) top = rect.top - menuHeight - 6;
+        if (top < 8) top = 8;
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
     }
 }
 
+function closeAllPostMenus() {
+    document.querySelectorAll('.post-options-menu.show').forEach(m => {
+        m.classList.remove('show');
+        if (m._originalParent) {
+            if (m._originalNextSibling) {
+                m._originalParent.insertBefore(m, m._originalNextSibling);
+            } else {
+                m._originalParent.appendChild(m);
+            }
+        }
+    });
+    const backdrop = document.getElementById('post-menu-backdrop');
+    if (backdrop) backdrop.classList.remove('show');
+}
+
 document.addEventListener('click', function(e) {
-    const menu = document.getElementById('post-menu');
-    const btn = document.getElementById('post-menu-btn');
-    if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-        menu.style.display = 'none';
+    if (!e.target.closest('.post-options-menu') && !e.target.closest('.post-menu-btn')) {
+        closeAllPostMenus();
     }
 });
 
@@ -1334,14 +1381,14 @@ function confirmDeletePost(postId) {
     .then(data => {
         if (data.success) window.location.href = '/Profile/Index';
     });
+    closeAllPostMenus();
 }
 
 function openEditCaption(postId, currentCaption) {
     _editCaptionPostId = postId;
     document.getElementById('edit-caption-input').value = currentCaption;
-    const modal = document.getElementById('edit-caption-modal');
-    modal.style.display = 'flex';
-    document.getElementById('post-menu').style.display = 'none';
+    document.getElementById('edit-caption-modal').style.display = 'flex';
+    closeAllPostMenus();
 }
 
 function closeEditCaption() {
@@ -1373,10 +1420,9 @@ function doToggleHideLikes(postId, btn) {
     })
     .then(res => res.json())
     .then(data => {
-        if (data.success) {
-            btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others';
-            document.getElementById('post-menu').style.display = 'none';
-        }
+        if (!data.success) return;
+        btn.textContent = data.hidden ? 'Unhide like count to others' : 'Hide like count to others';
+        closeAllPostMenus();
     });
 }
 
@@ -1388,12 +1434,23 @@ function doToggleComments(postId, btn) {
     })
     .then(res => res.json())
     .then(data => {
-        if (data.success) {
-            btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting';
-            document.getElementById('post-menu').style.display = 'none';
+        if (!data.success) return;
+        btn.textContent = data.disabled ? 'Turn on commenting' : 'Turn off commenting';
+
+        const commentBtn = document.getElementById('detail-comment-btn');
+        const inputArea   = document.getElementById('detail-comment-input-area');
+
+        if (data.disabled) {
+            if (commentBtn) commentBtn.style.display = 'none';
+            if (inputArea) inputArea.style.display = 'none';
+        } else {
+            if (commentBtn) commentBtn.style.display = '';
+            if (inputArea) inputArea.style.display = 'block';
         }
+        closeAllPostMenus();
     });
 }
+
 // ── SHARE MODAL ──
 var _sharePostId = null;
 var _allShareConvs = [];
@@ -1512,6 +1569,24 @@ function toggleDetailCaption(btn) {
         items[idx].classList.add('active');
     }, 2500);
 })();
+function copyFeedPostLink(postId) {
+    const url = window.location.origin + '/Post/Detail/' + postId;
+    navigator.clipboard.writeText(url).then(() => showShareToast('Link copied!'));
+    closeAllPostMenus();
+}
 
+function addArtisanFromFeed(artisanId, btn) {
+    fetch('/Post/AddArtisanFromFeed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'artisanId=' + artisanId
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) { btn.textContent = 'Added to your artisans'; btn.disabled = true; }
+        else if (data.error) { alert(data.error); }
+    });
+    closeAllPostMenus();
+}
 
 </script>

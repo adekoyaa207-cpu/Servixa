@@ -4,11 +4,11 @@ using Servixa.Models.Data;
 
 namespace Servixa.Controllers
 {
-    public class HomeController : Controller
+    public class HomeController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public HomeController(AppDbContext context)
+        public HomeController(AppDbContext context) : base(context)
         {
             _context = context;
         }

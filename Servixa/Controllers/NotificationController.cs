@@ -4,11 +4,11 @@ using Servixa.Models.Data;
 
 namespace Servixa.Controllers
 {
-    public class NotificationController : Controller
+    public class NotificationController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public NotificationController(AppDbContext context)
+        public NotificationController(AppDbContext context) : base(context)
         {
             _context = context;
         }

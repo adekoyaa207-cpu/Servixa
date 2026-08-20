@@ -6,13 +6,13 @@ using Servixa.Services;
 
 namespace Servixa.Controllers
 {
-    public class MessageController : Controller
+    public class MessageController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
         private readonly Microsoft.AspNetCore.SignalR.IHubContext<Servixa.Hubs.ChatHub> _hub;
 
-        public MessageController(AppDbContext context, ServixaEngine engine, Microsoft.AspNetCore.SignalR.IHubContext<Servixa.Hubs.ChatHub> hub)
+        public MessageController(AppDbContext context, ServixaEngine engine, Microsoft.AspNetCore.SignalR.IHubContext<Servixa.Hubs.ChatHub> hub) : base(context)
         {
             _context = context;
             _engine = engine;

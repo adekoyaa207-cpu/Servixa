@@ -6,12 +6,12 @@ using Servixa.Services;
 
 namespace Servixa.Controllers
 {
-    public class JobController : Controller
+    public class JobController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
 
-        public JobController(AppDbContext context, ServixaEngine engine)
+        public JobController(AppDbContext context, ServixaEngine engine) : base(context)
         {
             _context = context;
             _engine = engine;
@@ -308,19 +308,26 @@ namespace Servixa.Controllers
         public IActionResult RemoveArtisanContact(int artisanId)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
-            if (userId == null) return RedirectToAction("Login", "Auth");
+            if (userId == null) return Unauthorized();
 
             var contact = _context.ArtisanContacts
-                .FirstOrDefault(c => c.CustomerId == userId && c.ArtisanId == artisanId);
+                .FirstOrDefault(ac => ac.CustomerId == userId.Value && ac.ArtisanId == artisanId);
 
             if (contact != null)
             {
                 _context.ArtisanContacts.Remove(contact);
                 _context.SaveChanges();
-                TempData["Success"] = "Artisan removed from your contacts.";
             }
 
-            return RedirectToAction("History");
+            // Return JSON if AJAX request, redirect if form post
+            if (Request.Headers["Content-Type"].ToString().Contains("application/x-www-form-urlencoded")
+                && Request.Headers["X-Requested-With"].ToString() != "XMLHttpRequest"
+                && !Request.Headers.ContainsKey("Fetch-Purpose"))
+            {
+                return RedirectToAction("History");
+            }
+
+            return Json(new { success = true });
         }
 
         [HttpPost]

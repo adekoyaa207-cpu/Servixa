@@ -3,11 +3,11 @@ using Servixa.Models.Data;
 
 namespace Servixa.Controllers
 {
-    public class ArtisanController : Controller
+    public class ArtisanController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public ArtisanController(AppDbContext context)
+        public ArtisanController(AppDbContext context) : base(context)
         {
             _context = context;
         }

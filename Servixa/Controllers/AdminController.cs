@@ -4,13 +4,13 @@ using Servixa.Models.Data;
 using Servixa.Services;
 namespace Servixa.Controllers
 {
-    public class AdminController : Controller
+    public class AdminController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly EmailService _emailService;
         private readonly ServixaEngine _engine;
 
-        public AdminController(AppDbContext context, EmailService emailService, ServixaEngine engine)
+        public AdminController(AppDbContext context, EmailService emailService, ServixaEngine engine) : base(context)
         {
             _context = context;
             _emailService = emailService;
@@ -506,6 +506,36 @@ namespace Servixa.Controllers
             }
 
             return RedirectToAction("Messages");
+        }
+
+        public IActionResult WithdrawalRequests()
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin") return RedirectToAction("Login", "Auth");
+
+            var requests = _context.Transactions
+                .Where(t => t.Type == "Withdrawal" && t.Description.Contains("processing"))
+                .OrderBy(t => t.CreatedAt)
+                .ToList();
+
+            ViewBag.Requests = requests;
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult MarkWithdrawalPaid(int transactionId)
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin") return RedirectToAction("Login", "Auth");
+
+            var tx = _context.Transactions.Find(transactionId);
+            if (tx != null)
+            {
+                tx.Description = tx.Description.Replace("processing", "completed — paid manually");
+                _context.SaveChanges();
+                TempData["Success"] = "Marked as paid.";
+            }
+            return RedirectToAction("WithdrawalRequests");
         }
     }
 }

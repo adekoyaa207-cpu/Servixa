@@ -2,15 +2,17 @@
 using Microsoft.EntityFrameworkCore;
 using Servixa.Models.Data;
 using PayStack.Net;
+using System.Text.Json;
+using System.Net.Http.Json;
 
 namespace Servixa.Controllers
 {
-    public class WalletController : Controller
+    public class WalletController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly IConfiguration _config;
 
-        public WalletController(AppDbContext context, IConfiguration config)
+        public WalletController(AppDbContext context, IConfiguration config) : base(context)
         {
             _context = context;
             _config = config;
@@ -109,7 +111,7 @@ namespace Servixa.Controllers
         }
 
         [HttpPost]
-        public IActionResult Withdraw(decimal amount, string bankName, string accountNumber, string accountName)
+        public IActionResult Withdraw(decimal amount, string bankCode, string bankName, string accountNumber, string accountName)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return RedirectToAction("Login", "Auth");
@@ -117,41 +119,58 @@ namespace Servixa.Controllers
             var user = _context.Users.Find(userId);
             if (user == null) return NotFound();
 
-            if (amount < 500)
-            {
-                TempData["Error"] = "Minimum withdrawal is ₦500";
-                return RedirectToAction("Index");
-            }
-
-            if (user.WalletBalance < amount)
-            {
-                TempData["Error"] = $"Insufficient balance. You have ₦{user.WalletBalance:N0}";
-                return RedirectToAction("Index");
-            }
-
-            if (string.IsNullOrWhiteSpace(bankName) || string.IsNullOrWhiteSpace(accountNumber) || string.IsNullOrWhiteSpace(accountName))
-            {
-                TempData["Error"] = "Please fill in all bank details";
-                return RedirectToAction("Index");
-            }
+            if (amount < 500) { TempData["Error"] = "Minimum withdrawal is ₦500"; return RedirectToAction("Index"); }
+            if (user.WalletBalance < amount) { TempData["Error"] = "Insufficient balance"; return RedirectToAction("Index"); }
 
             user.WalletBalance -= amount;
+            var reference = $"WD-{userId}-{DateTime.UtcNow.Ticks}";
 
             _context.Transactions.Add(new Transaction
             {
                 UserId = userId.Value,
                 Amount = -amount,
                 Type = "Withdrawal",
-                Description = $"Withdrawal of ₦{amount:N0} to {bankName} — {accountName} ({accountNumber})",
+                Description = $"Withdrawal request [ref: {reference}] — processing",
+                WithdrawBankName = bankName,
+                WithdrawAccountNumber = accountNumber,
+                WithdrawAccountName = accountName,
                 CreatedAt = DateTime.UtcNow
             });
 
             _context.SaveChanges();
 
-            TempData["Success"] = $"₦{amount:N0} withdrawal request submitted to {bankName}!";
+            TempData["Success"] = "Withdrawal requested — funds are sent within 24 hours.";
             return RedirectToAction("Index");
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetBanks()
+        {
+            var secretKey = _config["Paystack:SecretKey"];
+            var httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secretKey);
+
+            var response = await httpClient.GetAsync("https://api.paystack.co/bank?country=nigeria");
+            var content = await response.Content.ReadAsStringAsync();
+
+            return Content(content, "application/json");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ResolveAccount(string accountNumber, string bankCode)
+        {
+            var secretKey = _config["Paystack:SecretKey"];
+            var httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secretKey);
+
+            var response = await httpClient.GetAsync(
+                $"https://api.paystack.co/bank/resolve?account_number={accountNumber}&bank_code={bankCode}");
+            var content = await response.Content.ReadAsStringAsync();
+
+            return Content(content, "application/json");
+        }
         [HttpPost]
         public IActionResult PayForJob(int jobId, decimal amount)
         {

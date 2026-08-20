@@ -4,11 +4,11 @@ using Servixa.Models.Data;
 
 namespace Servixa.Controllers
 {
-    public class ClipsController : Controller
+    public class ClipsController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public ClipsController(AppDbContext context)
+        public ClipsController(AppDbContext context) : base(context)
         {
             _context = context;
         }

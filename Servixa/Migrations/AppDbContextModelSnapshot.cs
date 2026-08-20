@@ -550,6 +550,15 @@ namespace Servixa.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("WithdrawAccountName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WithdrawAccountNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WithdrawBankName")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");

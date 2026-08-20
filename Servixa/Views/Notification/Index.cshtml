@@ -201,7 +201,7 @@ html, body {
             <div class="notif-icon">@notif.Icon</div>
             <div class="notif-body">
                 <div class="notif-text">@notif.Message</div>
-                <div class="notif-time">@notif.CreatedAt.ToString("MMM dd, h:mm tt")</div>
+               <div class="notif-time">@notif.CreatedAt.ToLocalTime().ToString("MMM dd, h:mm tt")</div>
             </div>
             <div class="notif-arrow">›</div>
         </a>

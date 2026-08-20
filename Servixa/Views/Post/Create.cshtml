@@ -292,6 +292,128 @@
 }
 
 @@keyframes igSpin { to { transform: rotate(360deg); } }
+
+/* ── MOBILE: Full-screen IG-style flow ── */
+@@media (max-width: 768px) {
+    .ig-create {
+        left: 0 !important;
+        inset: 0 !important;
+        background: #000 !important;
+    }
+
+    .ig-modal {
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+        border: none !important;
+    }
+
+    .ig-modal-header {
+        padding: 14px 16px !important;
+        border-bottom: 1px solid #2a2a2a !important;
+    }
+
+    .ig-modal-title {
+        font-size: 17px !important;
+    }
+
+    /* Step 1: full-bleed select zone */
+    .ig-select-zone {
+        min-height: unset !important;
+        flex: 1 !important;
+    }
+
+    .ig-select-icon {
+        width: 80px !important;
+        height: 80px !important;
+    }
+
+    #selectPlaceholder > div:nth-child(2) {
+        font-size: 18px !important;
+    }
+
+    /* Step 2: edit/filter screen */
+    .ig-preview-wrap {
+        aspect-ratio: 1 !important;
+        max-height: 55vh !important;
+    }
+
+    .ig-filter-list {
+        padding: 12px !important;
+        gap: 10px !important;
+    }
+
+    .ig-filter-thumb {
+        width: 56px !important;
+        height: 56px !important;
+    }
+
+    /* Step 3: caption + settings, scrollable with fixed share button */
+   #step3.active {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+}
+
+    .ig-caption-scroll {
+        flex: 1 !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .ig-caption-header {
+        padding: 14px !important;
+    }
+
+    .ig-caption-media-thumb {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    .ig-share-btn {
+        position: sticky !important;
+        bottom: 0 !important;
+        border-radius: 24px !important;
+        margin: 10px 16px !important;
+        width: calc(100% - 32px) !important;
+        padding: 14px !important;
+    }
+
+    /* Tag overlay adapts too */
+    #tagOverlay > div {
+        width: 92% !important;
+        border-radius: 20px !important;
+    }
+}
+
+/* Extra small phones */
+@@media (max-width: 380px) {
+    .ig-select-icon {
+        width: 64px !important;
+        height: 64px !important;
+    }
+
+    .ig-modal-title {
+        font-size: 15px !important;
+    }
+}
+
+/* ── MOBILE: hide the top header + bottom nav bar on Create Post ── */
+@@media (max-width: 768px) {
+    .mobile-header {
+        display: none !important;
+    }
+
+    .sidebar {
+        display: none !important;
+    }
+
+    .ig-create {
+        left: 0 !important;
+        top: 0 !important;
+        height: 100vh !important;
+    }
+}
 </style>
 
 <form method="post" action="/Post/Create" enctype="multipart/form-data" id="createPostForm">

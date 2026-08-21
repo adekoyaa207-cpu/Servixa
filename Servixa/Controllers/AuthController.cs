@@ -30,15 +30,38 @@ namespace Servixa.Controllers
         {
             var user = _context.Users.FirstOrDefault(u => u.Email == email || u.Username == email);
 
-            // ❌ unified error (like Instagram)
-            if (user == null || user.Password != password)
+            bool passwordOk = false;
+            if (user != null)
+            {
+                // New-style: hashed password
+                if (user.Password.StartsWith("$2"))
+                {
+                    passwordOk = BCrypt.Net.BCrypt.Verify(password, user.Password);
+                }
+                else
+                {
+                    // Legacy: plain-text password from before hashing was added.
+                    // If it matches, upgrade it to a hash right now.
+                    passwordOk = user.Password == password;
+                    if (passwordOk)
+                    {
+                        user.Password = BCrypt.Net.BCrypt.HashPassword(password);
+                        _context.SaveChanges();
+                    }
+                }
+            }
+
+            if (user == null || !passwordOk)
             {
                 ViewBag.Error = "The login information you entered is incorrect.";
                 return View();
             }
 
-            // ✅ login success
-            HttpContext.Session.SetString("UserName", user.Name);
+            // ... rest of your existing Login logic unchanged
+        
+
+        // ✅ login success
+        HttpContext.Session.SetString("UserName", user.Name);
             HttpContext.Session.SetString("UserRole", user.Role);
             HttpContext.Session.SetInt32("UserId", user.Id);
 
@@ -224,7 +247,7 @@ namespace Servixa.Controllers
                 Name = name,
                 Username = username,
                 Email = email,
-                Password = password,
+                Password = BCrypt.Net.BCrypt.HashPassword(password),
                 Role = role,
                 Skill = skill,
                 State = state,
@@ -380,7 +403,7 @@ namespace Servixa.Controllers
                 return RedirectToAction("ForgotPassword");
             }
 
-            user.Password = newPassword;
+            user.Password = BCrypt.Net.BCrypt.HashPassword(newPassword);
             _context.SaveChanges();
 
             ClearPendingResetSession();

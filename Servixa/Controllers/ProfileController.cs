@@ -10,11 +10,13 @@ namespace Servixa.Controllers
     {
         private readonly AppDbContext _context;
         private readonly ServixaEngine _engine;
+        private readonly EmailService _emailService;
 
-        public ProfileController(AppDbContext context, ServixaEngine engine) : base(context)
+        public ProfileController(AppDbContext context, ServixaEngine engine, EmailService emailService) : base(context)
         {
             _context = context;
             _engine = engine;
+            _emailService = emailService;
         }
 
         public IActionResult Index()
@@ -120,7 +122,7 @@ namespace Servixa.Controllers
                 .ToList();
 
             ViewBag.TaggedItems = _context.PostTags
-     .Where(t => t.UserId == id)   
+     .Where(t => t.UserId == id)
      .Include(t => t.Post)
      .Where(t => t.Post != null)
      .Select(t => t.Post!)
@@ -191,46 +193,7 @@ namespace Servixa.Controllers
             return View(user);
         }
 
-        [HttpPost]
-        public IActionResult Edit(string name, string email, string bio,
-     string gender, string phone, string website,
-     string state, string lga, string area, string skill,
-     string username, bool isPrivate = false)
-        {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (userId == null) return RedirectToAction("Login", "Auth");
-            var user = _context.Users.Find(userId);
-            if (user == null) return RedirectToAction("Login", "Auth");
 
-            user.Name = name;
-            user.Email = email;
-            // Username — must be unique
-            if (!string.IsNullOrWhiteSpace(username))
-            {
-                var clean = username.ToLower().Trim().Replace(" ", "");
-                var taken = _context.Users.Any(u => u.Username == clean && u.Id != user.Id);
-                if (taken)
-                {
-                    TempData["Error"] = "That username is already taken. Please choose another.";
-                    return RedirectToAction("Edit");
-                }
-                user.Username = clean;
-            }
-            user.Bio = bio ?? "";
-            user.Gender = gender ?? "";
-            user.Phone = phone ?? "";
-            user.Website = website ?? "";
-            user.State = state ?? "";
-            user.LGA = lga ?? "";
-            user.Area = area ?? "";
-            user.Skill = skill ?? "";
-            user.IsPrivate = isPrivate;
-
-            _context.SaveChanges();
-            HttpContext.Session.SetString("UserName", user.Name);
-            TempData["Success"] = "Profile updated!";
-            return RedirectToAction("Index");
-        }
 
         [HttpPost]
         public IActionResult RateArtisan(int artisanId, int stars, string review)
@@ -306,6 +269,354 @@ namespace Servixa.Controllers
             user.IsAvailable = !user.IsAvailable;
             _context.SaveChanges();
             return RedirectToAction("Index");
+        }
+
+        // ── EDIT PROFILE (email removed from here — it now goes through OTP flow) ──
+        [HttpPost]
+        public IActionResult Edit(string name, string bio,
+            string gender, string phone, string website,
+            string state, string lga, string area, string skill,
+            string username, bool isPrivate = false)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            user.Name = name;
+
+            if (!string.IsNullOrWhiteSpace(username))
+            {
+                var clean = username.ToLower().Trim().Replace(" ", "");
+                var taken = _context.Users.Any(u => u.Username == clean && u.Id != user.Id);
+                if (taken)
+                {
+                    TempData["Error"] = "That username is already taken. Please choose another.";
+                    return RedirectToAction("Edit");
+                }
+                user.Username = clean;
+            }
+            user.Bio = bio ?? "";
+            user.Gender = gender ?? "";
+            user.Phone = phone ?? "";
+            user.Website = website ?? "";
+            user.State = state ?? "";
+            user.LGA = lga ?? "";
+            user.Area = area ?? "";
+            user.Skill = skill ?? "";
+            user.IsPrivate = isPrivate;
+
+            _context.SaveChanges();
+            HttpContext.Session.SetString("UserName", user.Name);
+            TempData["Success"] = "Profile updated!";
+            return RedirectToAction("Index");
+        }
+
+        // ═══════════════════════════════════════════
+        // EMAIL CHANGE (OTP sent to the NEW email)
+        // ═══════════════════════════════════════════
+
+        [HttpPost]
+        public async Task<IActionResult> RequestEmailChange(string newEmail)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            var normalized = newEmail?.Trim().ToLower();
+            TempData["ActiveTab"] = "edit";
+
+            if (string.IsNullOrWhiteSpace(normalized))
+            {
+                TempData["EmailError"] = "Please enter a valid email address.";
+                return RedirectToAction("Edit");
+            }
+
+            if (normalized == user.Email.ToLower())
+            {
+                TempData["EmailError"] = "That's already your current email.";
+                return RedirectToAction("Edit");
+            }
+
+            if (_context.Users.Any(u => u.Email.ToLower() == normalized && u.Id != user.Id))
+            {
+                TempData["EmailError"] = "That email is already in use by another account.";
+                return RedirectToAction("Edit");
+            }
+
+            var otp = new Random().Next(100000, 999999).ToString();
+            HttpContext.Session.SetString("EmailChangeNew", normalized);
+            HttpContext.Session.SetString("EmailChangeOtp", otp);
+            HttpContext.Session.SetString("EmailChangeOtpExpiry", DateTime.Now.AddMinutes(10).ToString("o"));
+
+            try
+            {
+                await _emailService.SendOtpAsync(normalized, otp);
+            }
+            catch (Exception)
+            {
+                TempData["EmailError"] = "Could not send verification code. Please check the email address and try again.";
+                return RedirectToAction("Edit");
+            }
+
+            return RedirectToAction("VerifyEmailChangeOtp");
+        }
+
+        [HttpGet]
+        public IActionResult VerifyEmailChangeOtp()
+        {
+            var pendingEmail = HttpContext.Session.GetString("EmailChangeNew");
+            if (pendingEmail == null) return RedirectToAction("Edit");
+
+            ViewBag.NewEmail = pendingEmail;
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult VerifyEmailChangeOtp(string otp)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+
+            var pendingEmail = HttpContext.Session.GetString("EmailChangeNew");
+            var pendingOtp = HttpContext.Session.GetString("EmailChangeOtp");
+            var expiryStr = HttpContext.Session.GetString("EmailChangeOtpExpiry");
+
+            TempData["ActiveTab"] = "edit";
+
+            if (pendingEmail == null || pendingOtp == null || expiryStr == null)
+            {
+                TempData["EmailError"] = "Your session expired. Please try again.";
+                return RedirectToAction("Edit");
+            }
+
+            var expiry = DateTime.Parse(expiryStr);
+            if (DateTime.Now > expiry)
+            {
+                TempData["EmailError"] = "This code has expired. Please request a new one.";
+                ClearEmailChangeSession();
+                return RedirectToAction("Edit");
+            }
+
+            if (otp?.Trim() != pendingOtp)
+            {
+                ViewBag.Error = "Incorrect code. Please try again.";
+                ViewBag.NewEmail = pendingEmail;
+                return View();
+            }
+
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            // Re-check uniqueness in case it was taken while OTP was pending
+            if (_context.Users.Any(u => u.Email.ToLower() == pendingEmail && u.Id != user.Id))
+            {
+                ClearEmailChangeSession();
+                TempData["EmailError"] = "That email was just taken by another account. Please try a different one.";
+                return RedirectToAction("Edit");
+            }
+
+            user.Email = pendingEmail;
+            _context.SaveChanges();
+            ClearEmailChangeSession();
+
+            TempData["EmailSuccess"] = "Your email has been updated!";
+            return RedirectToAction("Edit");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResendEmailChangeOtp()
+        {
+            var pendingEmail = HttpContext.Session.GetString("EmailChangeNew");
+            if (pendingEmail == null) return RedirectToAction("Edit");
+
+            var otp = new Random().Next(100000, 999999).ToString();
+            HttpContext.Session.SetString("EmailChangeOtp", otp);
+            HttpContext.Session.SetString("EmailChangeOtpExpiry", DateTime.Now.AddMinutes(10).ToString("o"));
+
+            try
+            {
+                await _emailService.SendOtpAsync(pendingEmail, otp);
+                TempData["Info"] = "A new code has been sent.";
+            }
+            catch (Exception)
+            {
+                TempData["Error"] = "Could not resend code.";
+            }
+
+            return RedirectToAction("VerifyEmailChangeOtp");
+        }
+
+        private void ClearEmailChangeSession()
+        {
+            HttpContext.Session.Remove("EmailChangeNew");
+            HttpContext.Session.Remove("EmailChangeOtp");
+            HttpContext.Session.Remove("EmailChangeOtpExpiry");
+        }
+
+        // ═══════════════════════════════════════════
+        // PASSWORD CHANGE (verify current pw, 5-attempt lockout,
+        // OTP sent to REGISTERED email before applying)
+        // ═══════════════════════════════════════════
+
+        [HttpPost]
+        public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword, string confirmPassword)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            TempData["ActiveTab"] = "password";
+
+            int failCount = HttpContext.Session.GetInt32("PwdFailCount") ?? 0;
+
+            if (failCount >= 5)
+            {
+                TempData["PasswordError"] = "Too many incorrect attempts. Please reset your password instead.";
+                TempData["ShowForgotPassword"] = true;
+                return RedirectToAction("Edit");
+            }
+
+            bool currentOk;
+            if (user.Password.StartsWith("$2"))
+            {
+                currentOk = BCrypt.Net.BCrypt.Verify(currentPassword ?? "", user.Password);
+            }
+            else
+            {
+                currentOk = currentPassword == user.Password;
+            }
+
+            if (!currentOk)
+            {
+                failCount++;
+                HttpContext.Session.SetInt32("PwdFailCount", failCount);
+
+                if (failCount >= 5)
+                {
+                    TempData["PasswordError"] = "Too many incorrect attempts. Please reset your password instead.";
+                    TempData["ShowForgotPassword"] = true;
+                }
+                else
+                {
+                    TempData["PasswordError"] = $"Current password is incorrect. ({5 - failCount} attempt(s) left)";
+                }
+                return RedirectToAction("Edit");
+            }
+
+            if (string.IsNullOrWhiteSpace(newPassword) || newPassword != confirmPassword)
+            {
+                TempData["PasswordError"] = "New passwords do not match.";
+                return RedirectToAction("Edit");
+            }
+
+            HttpContext.Session.Remove("PwdFailCount");
+
+            var otp = new Random().Next(100000, 999999).ToString();
+            HttpContext.Session.SetString("PwdChangeNew", newPassword); // still plain in session temporarily — hashed on final save below
+            HttpContext.Session.SetString("PwdChangeOtp", otp);
+            HttpContext.Session.SetString("PwdChangeOtpExpiry", DateTime.Now.AddMinutes(10).ToString("o"));
+
+            try
+            {
+                await _emailService.SendOtpAsync(user.Email, otp);
+            }
+            catch (Exception)
+            {
+                TempData["PasswordError"] = "Could not send verification code. Please try again.";
+                return RedirectToAction("Edit");
+            }
+
+            return RedirectToAction("VerifyPasswordChangeOtp");
+        }
+
+        [HttpGet]
+        public IActionResult VerifyPasswordChangeOtp()
+        {
+            var pending = HttpContext.Session.GetString("PwdChangeNew");
+            if (pending == null) return RedirectToAction("Edit");
+
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult VerifyPasswordChangeOtp(string otp)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+
+            var pendingPassword = HttpContext.Session.GetString("PwdChangeNew");
+            var pendingOtp = HttpContext.Session.GetString("PwdChangeOtp");
+            var expiryStr = HttpContext.Session.GetString("PwdChangeOtpExpiry");
+
+            TempData["ActiveTab"] = "password";
+
+            if (pendingPassword == null || pendingOtp == null || expiryStr == null)
+            {
+                TempData["PasswordError"] = "Your session expired. Please try again.";
+                return RedirectToAction("Edit");
+            }
+
+            var expiry = DateTime.Parse(expiryStr);
+            if (DateTime.Now > expiry)
+            {
+                TempData["PasswordError"] = "This code has expired. Please request a new one.";
+                ClearPasswordChangeSession();
+                return RedirectToAction("Edit");
+            }
+
+            if (otp?.Trim() != pendingOtp)
+            {
+                ViewBag.Error = "Incorrect code. Please try again.";
+                return View();
+            }
+
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            user.Password = BCrypt.Net.BCrypt.HashPassword(pendingPassword);
+            _context.SaveChanges();
+            ClearPasswordChangeSession();
+
+            TempData["PasswordSuccess"] = "Your password has been changed!";
+            return RedirectToAction("Edit");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResendPasswordChangeOtp()
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+            var user = _context.Users.Find(userId);
+            if (user == null) return RedirectToAction("Login", "Auth");
+
+            var pending = HttpContext.Session.GetString("PwdChangeNew");
+            if (pending == null) return RedirectToAction("Edit");
+
+            var otp = new Random().Next(100000, 999999).ToString();
+            HttpContext.Session.SetString("PwdChangeOtp", otp);
+            HttpContext.Session.SetString("PwdChangeOtpExpiry", DateTime.Now.AddMinutes(10).ToString("o"));
+
+            try
+            {
+                await _emailService.SendOtpAsync(user.Email, otp);
+                TempData["Info"] = "A new code has been sent.";
+            }
+            catch (Exception)
+            {
+                TempData["Error"] = "Could not resend code.";
+            }
+
+            return RedirectToAction("VerifyPasswordChangeOtp");
+        }
+
+        private void ClearPasswordChangeSession()
+        {
+            HttpContext.Session.Remove("PwdChangeNew");
+            HttpContext.Session.Remove("PwdChangeOtp");
+            HttpContext.Session.Remove("PwdChangeOtpExpiry");
         }
     }
 }

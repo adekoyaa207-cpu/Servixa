@@ -1071,6 +1071,48 @@ Func<DateTime, string> timeAgoClip = (dt) =>
     .post-menu-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:499; }
     .post-menu-backdrop.show { display:block; }
 }
+
+@@media (max-width: 768px) {
+    /* Turn the share dialog into a bottom sheet on mobile */
+    #shareModal {
+        align-items: flex-end !important;
+        padding: 0 !important;
+    }
+    #shareModal > div {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 85vh !important;
+        border-radius: 20px 20px 0 0 !important;
+        overflow-y: auto !important;   /* whole card can scroll as a fallback
+                                           so nothing — like Copy link — ever
+                                           ends up unreachable below the fold */
+    }
+
+    /* Slightly smaller so the whole card is more likely to fit without scrolling */
+    #shareConvList {
+        gap: 10px !important;
+        padding: 14px !important;
+        max-height: 200px !important;
+    }
+    #shareConvList img {
+        width: 50px !important;
+        height: 50px !important;
+    }
+    #shareConvList span {
+        max-width: 60px !important;
+        font-size: 11px !important;
+    }
+
+    /* Prevents iOS Safari auto-zoom on focus */
+    #shareSearchInput {
+        font-size: 16px !important;
+    }
+}
     </style>
 </head>
 <body>
@@ -2218,6 +2260,15 @@ function openShareModal(postId) {
     _sharePostId = postId;
     _selectedShareUserIds.clear();
     const modal = document.getElementById('shareModal');
+
+    // Reparent to <body> so position:fixed anchors to the real viewport,
+    // not a transformed/animated ancestor further up the tree — same fix
+    // already used for post-options-menu. Without this, on mobile the
+    // sheet gets silently clipped above the bottom nav and "Copy link"
+    // ends up unreachable no matter how tall we make max-height.
+    if (modal.parentNode !== document.body) {
+        document.body.appendChild(modal);
+    }
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     document.getElementById('shareSearchInput').value = '';

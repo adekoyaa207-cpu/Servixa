@@ -14,7 +14,6 @@
 
     <style>
 
-
             * {
                 margin: 0;
                 padding: 0;
@@ -263,26 +262,45 @@
                 align-items: center;
                 gap: 8px;
             }
-            .message-box.success {
-                background: rgba(34,197,94,0.1);
-                border: 1px solid rgba(34,197,94,0.4);
-                color: #4ade80;
-            }
-            .message-box.error {
-                background: #2a0000;
-                border: 1px solid #ff4444;
-                color: #ff6666;
-            }
-            .message-box.hiding {
-                animation: slideOut 0.5s ease forwards;
-            }
+
+                .message-box.success {
+                    background: rgba(34,197,94,0.1);
+                    border: 1px solid rgba(34,197,94,0.4);
+                    color: #4ade80;
+                }
+
+                .message-box.error {
+                    background: #2a0000;
+                    border: 1px solid #ff4444;
+                    color: #ff6666;
+                }
+
+                .message-box.hiding {
+                    animation: slideOut 0.5s ease forwards;
+                }
+
             @@keyframes slideIn {
-                from { opacity: 0; transform: translateY(-10px); }
-                to { opacity: 1; transform: translateY(0); }
+                from {
+                    opacity: 0;
+                    transform: translateY(-10px);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
             }
+
             @@keyframes slideOut {
-                from { opacity: 1; transform: translateY(0); }
-                to { opacity: 0; transform: translateY(-10px); }
+                from {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+
+                to {
+                    opacity: 0;
+                    transform: translateY(-10px);
+                }
             }
 
             /* ── MOBILE RESPONSIVE FIXES ── */
@@ -462,6 +480,52 @@
                     font-size: 28px !important;
                 }
             }
+
+            .skill-dropdown {
+                display: none;
+                position: absolute;
+                top: calc(100% + 6px);
+                left: 0;
+                right: 0;
+                background: #171717;
+                border: 1px solid #262626;
+                border-radius: 12px;
+                max-height: 220px;
+                overflow-y: auto;
+                z-index: 50;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            }
+
+                .skill-dropdown::-webkit-scrollbar {
+                    width: 4px;
+                }
+
+                .skill-dropdown::-webkit-scrollbar-thumb {
+                    background: #333;
+                    border-radius: 4px;
+                }
+
+            .skill-option {
+                padding: 12px 16px;
+                font-size: 14px;
+                color: #eee;
+                cursor: pointer;
+                border-bottom: 1px solid #1e1e1e;
+            }
+
+                .skill-option:last-child {
+                    border-bottom: none;
+                }
+
+                .skill-option:hover, .skill-option.active {
+                    background: rgba(220,38,38,0.1);
+                    color: #ff6b6b;
+                }
+
+                .skill-option.add-new {
+                    color: #4ade80;
+                    font-weight: 600;
+                }
     </style>
 </head>
 
@@ -570,7 +634,7 @@
             <div class="form-sub">
                 Fill in your details to get started
             </div>
-                        @if (TempData["Success"] != null)
+            @if (TempData["Success"] != null)
             {
                 <div class="message-box success">
                     ✅ @TempData["Success"]
@@ -692,58 +756,48 @@
                 <input type="hidden" name="lng" id="lngInput" />
                 <input type="hidden" name="locationName" id="locationNameInput" />
 
-                <!-- ARTISAN FIELDS -->
+                <!-- ARTISAN-ONLY: SKILL -->
 
                 <div id="artisanFields" class="artisan-fields">
 
                     <div class="field">
                         <label>Skill</label>
-
-                        <div class="input-wrap">
-
-                            <select name="skill">
-                                <option value="">Select your skill</option>
-                                <option selected="@(ViewBag.Skill == "Plumber")">Plumber</option>
-                                <option selected="@(ViewBag.Skill == "Electrician")">Electrician</option>
-                                <option selected="@(ViewBag.Skill == "Carpenter")">Carpenter</option>
-                                <option selected="@(ViewBag.Skill == "Painter")">Painter</option>
-                                <option selected="@(ViewBag.Skill == "Welder")">Welder</option>
-                                <option selected="@(ViewBag.Skill == "Tailor")">Tailor</option>
-                                <option selected="@(ViewBag.Skill == "Mason")">Mason</option>
-                                <option selected="@(ViewBag.Skill == "Tiler")">Tiler</option>
-                                <option selected="@(ViewBag.Skill == "AC Technician")">AC Technician</option>
-                                <option selected="@(ViewBag.Skill == "Generator Technician")">Generator Technician</option>
-                                <option selected="@(ViewBag.Skill == "Barber")">Barber</option>
-                                <option selected="@(ViewBag.Skill == "Makeup Artist")">Makeup Artist</option>
-                                <option selected="@(ViewBag.Skill == "Cleaner")">Cleaner</option>
-                                <option selected="@(ViewBag.Skill == "Driver")">Driver</option>
-                                <option selected="@(ViewBag.Skill == "Security")">Security</option>
-                                <option selected="@(ViewBag.Skill == "Other")">Other</option>
-                            </select>
-
+                        <div class="input-wrap" style="position:relative;">
+                            <input type="text"
+                                   name="skill"
+                                   id="skillInput"
+                                   value="@ViewBag.Skill"
+                                   placeholder="e.g. Tailor, Electrician..."
+                                   autocomplete="off" />
+                            <div id="skillDropdown" class="skill-dropdown"></div>
                         </div>
-                    </div>
-               </div>
-                    <div class="field">
-                        <label>State</label>
-                        <div class="input-wrap">
-                            <input type="text" name="state" id="stateInput" value="@ViewBag.State" placeholder="e.g Lagos" />
-                        </div>
+                        <div id="skillHint" style="font-size:12px; margin-top:6px; color:#666;"></div>
                     </div>
 
-                    <div class="field">
-                        <label>LGA</label>
-                        <div class="input-wrap">
-                            <input type="text" name="lga" id="lgaInput" value="@ViewBag.Lga" placeholder="e.g Ikorodu" />
-                        </div>
-                    </div>
+                </div>
 
-                    <div class="field">
-                        <label>Area</label>
-                        <div class="input-wrap">
-                            <input type="text" name="area" id="areaInput" value="@ViewBag.Area" placeholder="e.g Agric" />
-                        </div>
+                <!-- VISIBLE TO EVERYONE: STATE / LGA / AREA -->
+
+                <div class="field">
+                    <label>State</label>
+                    <div class="input-wrap">
+                        <input type="text" name="state" id="stateInput" value="@ViewBag.State" placeholder="e.g Lagos" />
                     </div>
+                </div>
+
+                <div class="field">
+                    <label>LGA</label>
+                    <div class="input-wrap">
+                        <input type="text" name="lga" id="lgaInput" value="@ViewBag.Lga" placeholder="e.g Ikorodu" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Area</label>
+                    <div class="input-wrap">
+                        <input type="text" name="area" id="areaInput" value="@ViewBag.Area" placeholder="e.g Agric" />
+                    </div>
+                </div>
 
                 <!-- BUTTON -->
 
@@ -754,7 +808,7 @@
             </form>
 
             <div class="login-link">
-                Already have an account?B
+                Already have an account?
                 <a href="/Auth/Login">Log in</a>
             </div>
 
@@ -829,7 +883,7 @@
             }
 
             const customerRadio = document.getElementById("customer");
-            const artisanRadio  = document.getElementById("artisan");
+            const artisanRadio = document.getElementById("artisan");
             const artisanFields = document.getElementById("artisanFields");
 
             function toggleArtisanFields() {
@@ -840,105 +894,214 @@
             artisanRadio.addEventListener("change", toggleArtisanFields);
             toggleArtisanFields();
 
-                                                            // ── LOCATION (GPS-based, autofills State/LGA/Area too) ──
-                const locationDisplay   = document.getElementById('locationNameDisplay');
-                const locationStatus    = document.getElementById('locationStatus');
-                const latInput          = document.getElementById('latInput');
-                const lngInput          = document.getElementById('lngInput');
-                const locationNameInput = document.getElementById('locationNameInput');
-                const stateInput        = document.getElementById('stateInput');
-                const lgaInput          = document.getElementById('lgaInput');
-                const areaInput         = document.getElementById('areaInput');
+            // ── SKILL AUTOCOMPLETE (searchable + custom entry + normalization) ──
+            const SKILLS = [
+                "Plumber", "Electrician", "Carpenter", "Painter", "Welder", "Tailor", "Fashion Designer",
+                "Mason", "Bricklayer", "Tiler", "POP Ceiling Installer", "AC Technician",
+                "Refrigerator Repair Technician", "Generator Technician", "Solar Installer",
+                "Barber", "Hair Stylist", "Makeup Artist", "Nail Technician", "Lash Technician",
+                "Cleaner", "Fumigation Specialist", "Laundry Service", "Dry Cleaner", "Driver",
+                "Dispatch Rider", "Security Guard", "Gardener", "Landscaper", "Interior Decorator",
+                "Furniture Maker", "Upholsterer", "Auto Mechanic", "Auto Electrician", "Panel Beater",
+                "Vulcanizer", "Car Wash Operator", "Photographer", "Videographer", "DJ",
+                "Event Planner", "Caterer", "Baker", "Chef", "Cook", "MC / Compere",
+                "Sound Engineer", "Graphic Designer", "Web Developer", "Software Developer",
+                "Phone Repair Technician", "Laptop Repair Technician", "CCTV Installer",
+                "Satellite Dish Installer", "Network Technician (IT)", "Signage / Branding Expert",
+                "Sign Writer", "Screen Printer", "Embroidery Specialist", "Shoe Maker / Cobbler",
+                "Bag Maker", "Jewelry Maker", "Blacksmith", "Metal Fabricator", "Aluminum Fabricator",
+                "Glass Installer", "Roofing Specialist", "Plasterer", "Painter & Decorator",
+                "Borehole Driller", "Water Treatment Technician", "Pest Control Specialist",
+                "Movers / Logistics", "Home Nurse / Caregiver", "Babysitter / Nanny",
+                "Personal Trainer", "Massage Therapist", "Physiotherapist", "Tutor",
+                "Music Teacher", "Driving Instructor", "Locksmith", "Upholstery Cleaner",
+                "Pool Cleaner / Maintenance", "Elevator Technician", "Solar Panel Cleaner",
+                "Event Decorator", "Balloon Decorator", "Cake Designer", "Printer / Press Operator",
+                "Tent & Canopy Rental", "Chair Cover Specialist", "Videography Editor"
+            ];
 
-                const LOCATIONIQ_KEY = 'pk.3c4abb136897cf3a337a731db5cd016f';
+            const skillInput = document.getElementById('skillInput');
+            const skillDropdown = document.getElementById('skillDropdown');
+            const skillHint = document.getElementById('skillHint');
 
-                function detectLocation() {
-                    if (!navigator.geolocation) {
-                        locationStatus.textContent = 'Geolocation not supported by your browser.';
-                        locationStatus.style.color = '#888';
-                        locationDisplay.placeholder = 'Enter your location';
-                        return;
-                    }
+            function capitalize(word) {
+                if (!word) return word;
+                return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+            }
 
-                    locationStatus.textContent = 'Detecting your location...';
-                    locationStatus.style.color = '#888';
+            function normalizeSkill(value) {
+                const trimmed = value.trim().replace(/\s+/g, ' ');
+                if (!trimmed) return '';
 
-                    navigator.geolocation.getCurrentPosition(
-                        async (position) => {
-                            const { latitude, longitude } = position.coords;
-                            latInput.value = latitude;
-                            lngInput.value = longitude;
+                // If it matches an existing skill (case-insensitive), snap to the canonical spelling
+                const exact = SKILLS.find(s => s.toLowerCase() === trimmed.toLowerCase());
+                if (exact) return exact;
 
-                            try {
-                                const res = await fetch(
-                                    `https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
-                                );
-                                if (!res.ok) throw new Error('API failed');
+                // Otherwise title-case the custom entry, handling "/" and "-" properly
+                return trimmed
+                    .split(' ')
+                    .map(word => {
+                        if (word.includes('/')) return word.split('/').map(capitalize).join('/');
+                        if (word.includes('-')) return word.split('-').map(capitalize).join('-');
+                        return capitalize(word);
+                    })
+                    .join(' ');
+            }
 
-                                const data = await res.json();
-                                const addr = data.address || {};
+            function renderSkillOptions(query) {
+                const q = query.trim().toLowerCase();
+                let matches = q
+                    ? SKILLS.filter(s => s.toLowerCase().includes(q))
+                    : SKILLS;
 
-                                // Nigeria-specific breakdown:
-                                // state           -> e.g. "Lagos"
-                                // city/county     -> often the LGA (e.g. "Ikeja")
-                                // suburb/quarter  -> the specific area (e.g. "Ogba")
-                                const state = addr.state || '';
-                                const lga   = addr.county || addr.city_district || addr.city || '';
-                                const area  = addr.suburb || addr.neighbourhood || addr.quarter || addr.residential || '';
+                matches = matches.slice(0, 30);
 
-                                // Fill the main location display field
-                                let place = '';
-                                if (area && lga) place = `${lga}, ${area}`;
-                                else if (lga) place = lga;
-                                else place = data.display_name || '';
+                skillDropdown.innerHTML = '';
 
-                                locationDisplay.value   = place;
-                                locationNameInput.value = place;
-
-                                // Auto-fill State / LGA / Area boxes
-                                if (stateInput) stateInput.value = state;
-                                if (lgaInput)   lgaInput.value   = lga;
-                                if (areaInput)  areaInput.value  = area;
-
-                                locationStatus.textContent = '📍 Location detected — you can edit any field';
-                                locationStatus.style.color = '#22c55e';
-
-                            } catch {
-                                const fallback = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                                locationDisplay.value   = fallback;
-                                locationNameInput.value = fallback;
-                                locationDisplay.placeholder = 'Enter your location';
-                                locationStatus.textContent = 'Could not resolve address — you can edit.';
-                                locationStatus.style.color = '#f59e0b';
-                            }
-                        },
-                        (err) => {
-                            const msgs = {
-                                1: 'Location access denied — please type your location.',
-                                2: 'Location unavailable — please type your location.',
-                                3: 'Location timed out — please type your location.'
-                            };
-                            locationStatus.textContent = msgs[err.code] || 'Location unavailable.';
-                            locationStatus.style.color = '#888';
-                            locationDisplay.placeholder = 'Enter your location manually';
-                        },
-                        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-                    );
+                if (matches.length === 0 && q) {
+                    skillHint.textContent = 'No match found — your typed skill will be used as-is.';
+                    skillHint.style.color = '#4ade80';
+                } else {
+                    skillHint.textContent = '';
                 }
 
-                detectLocation();
-
-                locationDisplay.addEventListener('input', () => {
-                    locationNameInput.value = locationDisplay.value;
+                matches.forEach(function(skill) {
+                    const item = document.createElement('div');
+                    item.className = 'skill-option';
+                    item.textContent = skill;
+                    item.addEventListener('mousedown', function(e) {
+                        e.preventDefault();
+                        skillInput.value = skill;
+                        skillDropdown.style.display = 'none';
+                        skillHint.textContent = '';
+                    });
+                    skillDropdown.appendChild(item);
                 });
 
-                            // Hide State, LGA, Area fields on mobile
+                const exactMatch = SKILLS.some(s => s.toLowerCase() === q);
+                if (q && !exactMatch) {
+                    const addItem = document.createElement('div');
+                    addItem.className = 'skill-option add-new';
+                    addItem.textContent = `+ Use "${query.trim()}" as your skill`;
+                    addItem.addEventListener('mousedown', function(e) {
+                        e.preventDefault();
+                        skillInput.value = normalizeSkill(query);
+                        skillDropdown.style.display = 'none';
+                    });
+                    skillDropdown.appendChild(addItem);
+                }
+
+                skillDropdown.style.display = matches.length > 0 || q ? 'block' : 'none';
+            }
+
+            if (skillInput) {
+                skillInput.addEventListener('focus', function() {
+                    renderSkillOptions(skillInput.value);
+                });
+                skillInput.addEventListener('input', function() {
+                    renderSkillOptions(skillInput.value);
+                });
+                skillInput.addEventListener('blur', function() {
+                    // Normalize casing/spacing even if they typed and clicked away
+                    // without picking a suggestion or the "add new" option.
+                    skillInput.value = normalizeSkill(skillInput.value);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!skillInput.contains(e.target) && !skillDropdown.contains(e.target)) {
+                        skillDropdown.style.display = 'none';
+                    }
+                });
+            }
+
+            // ── LOCATION (GPS-based, autofills State/LGA/Area too) ──
+            const locationDisplay = document.getElementById('locationNameDisplay');
+            const locationStatus = document.getElementById('locationStatus');
+            const latInput = document.getElementById('latInput');
+            const lngInput = document.getElementById('lngInput');
+            const locationNameInput = document.getElementById('locationNameInput');
+            const stateInput = document.getElementById('stateInput');
+            const lgaInput = document.getElementById('lgaInput');
+            const areaInput = document.getElementById('areaInput');
+
+            const LOCATIONIQ_KEY = 'pk.3c4abb136897cf3a337a731db5cd016f';
+
+            function detectLocation() {
+                if (!navigator.geolocation) {
+                    locationStatus.textContent = 'Geolocation not supported by your browser.';
+                    locationStatus.style.color = '#888';
+                    locationDisplay.placeholder = 'Enter your location';
+                    return;
+                }
+
+                locationStatus.textContent = 'Detecting your location...';
+                locationStatus.style.color = '#888';
+
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+                        latInput.value = latitude;
+                        lngInput.value = longitude;
+
+                        try {
+                            const res = await fetch(
+                                `https://us1.locationiq.com/v1/reverse?key=${LOCATIONIQ_KEY}&lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
+                            );
+                            if (!res.ok) throw new Error('API failed');
+
+                            const data = await res.json();
+                            const addr = data.address || {};
+
+                            const state = addr.state || '';
+                            const lga = addr.county || addr.city_district || addr.city || '';
+                            const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.residential || '';
+
+                            let place = '';
+                            if (area && lga) place = `${lga}, ${area}`;
+                            else if (lga) place = lga;
+                            else place = data.display_name || '';
+
+                            locationDisplay.value = place;
+                            locationNameInput.value = place;
+
+                            if (stateInput) stateInput.value = state;
+                            if (lgaInput) lgaInput.value = lga;
+                            if (areaInput) areaInput.value = area;
+
+                            locationStatus.textContent = '📍 Location detected — you can edit any field';
+                            locationStatus.style.color = '#22c55e';
+
+                        } catch {
+                            const fallback = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                            locationDisplay.value = fallback;
+                            locationNameInput.value = fallback;
+                            locationDisplay.placeholder = 'Enter your location';
+                            locationStatus.textContent = 'Could not resolve address — you can edit.';
+                            locationStatus.style.color = '#f59e0b';
+                        }
+                    },
+                    (err) => {
+                        const msgs = {
+                            1: 'Location access denied — please type your location.',
+                            2: 'Location unavailable — please type your location.',
+                            3: 'Location timed out — please type your location.'
+                        };
+                        locationStatus.textContent = msgs[err.code] || 'Location unavailable.';
+                        locationStatus.style.color = '#888';
+                        locationDisplay.placeholder = 'Enter your location manually';
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                );
+            }
+
+            detectLocation();
+
+            locationDisplay.addEventListener('input', () => {
+                locationNameInput.value = locationDisplay.value;
+            });
+
+            // Hide State, LGA, Area fields on mobile
             (function() {
                 if (window.innerWidth <= 768) {
-                    const stateInput = document.getElementById('stateInput');
-                    const lgaInput = document.getElementById('lgaInput');
-                    const areaInput = document.getElementById('areaInput');
-        
                     [stateInput, lgaInput, areaInput].forEach(input => {
                         if (input) {
                             const fieldDiv = input.closest('.field');
@@ -948,7 +1111,7 @@
                         }
                     });
                 }
-                      })();
+            })();
 
             // ── AUTO-HIDE MESSAGE BOXES (5 seconds) ──
             document.querySelectorAll('.message-box').forEach(function(box) {

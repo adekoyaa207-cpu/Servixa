@@ -648,6 +648,18 @@ Func<string, string> renderCommentText = (text) =>
         font-size: 16px !important;
     }
 }
+
+    .post-image-wrap {
+        position: relative;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .double-tap-heart {
+        pointer-events: none !important;
+    }
 </style>
 
 @if (Model != null && Model.Any())
@@ -737,7 +749,10 @@ Func<string, string> renderCommentText = (text) =>
     </div>
 </div>
 
-           <div class="post-image-wrap" ondblclick="handleDoubleTapLike(@post.Id, this)">
+            <div class="post-image-wrap"
+                 data-post-id="@post.Id"
+                 ontouchend="handleMobileDoubleTap(event, @post.Id, this)"
+                 ondblclick="handleDoubleTapLike(@post.Id, this)">
 @if (!string.IsNullOrEmpty(post.VideoUrl))
 {
     <div style="position:relative; width:100%; background:#000;">
@@ -751,7 +766,8 @@ Func<string, string> renderCommentText = (text) =>
        onvolumechange="saveVolumeState(this)">
     <source src="@post.VideoUrl" type="video/mp4" />
 </video>
-        <button onclick="toggleFeedMute(@post.Id, this)"
+                        <button type="button"
+                                onclick="event.stopPropagation(); toggleFeedMute(@post.Id, this)"
                 id="feed-mute-btn-@post.Id"
                 style="position:absolute; bottom:10px; right:10px;
                        background:rgba(0,0,0,0.55); border:none; color:white;
@@ -1286,18 +1302,131 @@ function loadMoreReplies(commentId, btn) {
         btn.innerHTML = line + ' View ' + stillLeft + ' more ' + (stillLeft === 1 ? 'reply' : 'replies');
     }
 }
-function handleDoubleTapLike(postId, wrapEl) {
-    const btn = document.getElementById('like-btn-' + postId);
-    const alreadyLiked = btn.classList.contains('liked');
+   
 
-    // Show the burst heart regardless (IG does this even if already liked)
-    showBurstHeart(wrapEl);
+    let lastTapTime = 0;
+let lastTapPostId = null;
+let lastTapTimer = null;
 
-    // Only actually like it if not already liked (double-tap never unlikes)
-    if (!alreadyLiked) {
-        toggleLike(postId, btn);
+function handleMobileDoubleTap(event, postId, wrapEl) {
+
+    // IMPORTANT:
+    // Do not treat buttons/links/inputs as double-tap gestures.
+    // This allows the mute button to receive its normal click.
+    const interactive = event.target.closest(
+        'button, a, input, textarea, select'
+    );
+
+    if (interactive) {
+        return;
     }
+
+    const now = Date.now();
+
+    // Prevent the normal browser touch behavior ONLY
+    // when we are actually handling the media gesture.
+    event.preventDefault();
+
+    if (
+        lastTapPostId === postId &&
+        now - lastTapTime < 350
+    ) {
+        clearTimeout(lastTapTimer);
+
+        lastTapTime = 0;
+        lastTapPostId = null;
+
+        handleDoubleTapLike(postId, wrapEl);
+        return;
+    }
+
+    lastTapTime = now;
+    lastTapPostId = postId;
+
+    clearTimeout(lastTapTimer);
+
+    lastTapTimer = setTimeout(() => {
+        lastTapTime = 0;
+        lastTapPostId = null;
+    }, 350);
 }
+
+    function handleDoubleTapLike(postId, wrapEl) {
+        const btn = document.getElementById('like-btn-' + postId);
+
+        if (!btn) return;
+
+        // Show heart every time, even when already liked
+        showBurstHeart(wrapEl);
+
+        // Double-tap should NEVER unlike
+        if (!btn.classList.contains('liked')) {
+            toggleLike(postId, btn);
+        }
+    }
+
+    function showBurstHeart(wrapEl) {
+        const heart = document.createElement('div');
+
+        heart.className = 'double-tap-heart';
+
+        heart.innerHTML = `
+            <svg width="90" height="90"
+                 viewBox="0 0 24 24"
+                 fill="#ed4956"
+                 stroke="#ed4956"
+                 stroke-width="0.8">
+                <path d="M12 21.593l-1.318-1.202
+                         C5.403 15.388 2 12.173 2 8.309
+                         2 5.366 4.322 3 7.2 3
+                         c1.666 0 3.265.81 4.8 2.432
+                         C13.535 3.81 15.134 3
+                         16.8 3
+                         19.678 3 22 5.366 22 8.309
+                         c0 3.864-3.403 7.079-8.682 12.082
+                         L12 21.593z"/>
+            </svg>
+        `;
+
+        heart.style.cssText = `
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 9999;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transition:
+                transform 0.25s ease,
+                opacity 0.25s ease;
+        `;
+
+        // Make sure the heart is positioned relative to the post media
+        const position = getComputedStyle(wrapEl).position;
+        if (position === 'static') {
+            wrapEl.style.position = 'relative';
+        }
+
+        wrapEl.appendChild(heart);
+
+        requestAnimationFrame(() => {
+            heart.style.transform =
+                'translate(-50%, -50%) scale(1)';
+        });
+
+        setTimeout(() => {
+            heart.style.transform =
+                'translate(-50%, -50%) scale(1.35)';
+            heart.style.opacity = '0';
+        }, 400);
+
+        setTimeout(() => {
+            heart.remove();
+        }, 750);
+    }
 
 function addQuickReaction(postId, emoji) {
         const input = document.getElementById('comment-input-' + postId);
@@ -1307,16 +1436,7 @@ function addQuickReaction(postId, emoji) {
         toggleSendBtn(postId);
     }
 
-function showBurstHeart(wrapEl) {
-    const heart = document.createElement('div');
-    heart.className = 'double-tap-heart';
-    heart.innerHTML = `<svg width="90" height="90" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="0.5" style="filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));">
-        <path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/>
-    </svg>`;
-    wrapEl.appendChild(heart);
 
-    setTimeout(() => heart.remove(), 900);
-}
 
     function toggleSave(postId, btn) {
         fetch('/Post/Save', {

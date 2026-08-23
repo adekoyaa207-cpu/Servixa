@@ -80,9 +80,9 @@ void SeedData(WebApplication app)
     {
         db.Users.Add(new User
         {
-            Name = "SuperAdmin",
+            Name = "Servixa",
             Email = "admin@servixa.com",
-            Password = "admin123",
+            Password = "servixaadmin",
             Role = "Admin"
         });
         db.SaveChanges();

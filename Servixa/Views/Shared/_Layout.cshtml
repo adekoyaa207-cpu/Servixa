@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="~/css/responsive.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/emoji-mart@5.6.0/css/emoji-mart.css" />
     <script src="https://cdn.jsdelivr.net/npm/emoji-mart@5.6.0/dist/browser.js"></script>
+   <link rel="icon" type="image/png" href="~/images/servixa-icon-192.png" />
+<link rel="apple-touch-icon" href="~/images/apple-touch-icon.png" />
+<link rel="manifest" href="~/manifest.json" />
+<meta name="theme-color" content="#050711" />
 
     <style>
         * {
@@ -76,22 +80,14 @@
         color: white;
         }
 
-        .logo-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #0095f6, #00c6ff);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        font-weight: 900;
-        color: white;
-        font-style: italic;
-        flex-shrink: 0;
-        font-family: Georgia, serif;
-        line-height: 1;
-        }
+            .logo-image {
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                object-fit: cover;
+                flex-shrink: 0;
+                display: block;
+            }
 
         .logo .logo-text {
         opacity: 0;
@@ -402,7 +398,7 @@ html.light-mode textarea::placeholder { color: #888 !important; }
         <!-- Navigation Bar (Desktop Left Sidebar, Mobile Fixed Bottom Navigation Bar) -->
         <div class="sidebar">
             <div class="logo">
-                <div class="logo-icon">S</div>
+                <img src="~/images/servixa-logo.png" class="logo-image" alt="Servixa" />
                 <span class="logo-text">Servixa</span>
             </div>
             <div class="menu">
@@ -645,13 +641,10 @@ html.light-mode textarea::placeholder { color: #888 !important; }
                         </button>
                     </div>
                     <div style="padding:24px 20px;text-align:center;">
-                        <div style="width:64px;height:64px;border-radius:16px;
-                            background:linear-gradient(135deg,#0095f6,#00c6ff);
-                            display:flex;align-items:center;justify-content:center;
-                            font-size:36px;font-weight:900;color:white;font-style:italic;
-                            font-family:Georgia,serif;margin:0 auto 16px;">
-                            S
-                        </div>
+                        <img src="~/images/servixa-logo.png"
+                             alt="Servixa"
+                             style="width:64px;height:64px;border-radius:16px;
+                        object-fit:cover;display:block;margin:0 auto 16px;" />
                         <div style="font-size:20px;font-weight:700;margin-bottom:6px;">Servixa</div>
                         <div style="font-size:13px;color:#555;margin-bottom:20px;">Version 1.0.0</div>
                         <div style="font-size:14px;color:#aaa;line-height:1.7;margin-bottom:20px;">
@@ -1025,6 +1018,18 @@ html.light-mode textarea::placeholder { color: #888 !important; }
         });
     </script>
 
-
+    <script>
+            if ("serviceWorker" in navigator) {
+                window.addEventListener("load", function () {
+                    navigator.serviceWorker.register("/service-worker.js")
+                        .then(function (registration) {
+                            console.log("Servixa service worker registered:", registration.scope);
+                        })
+                        .catch(function (error) {
+                            console.error("Servixa service worker registration failed:", error);
+                        });
+                });
+            }
+    </script>
 </body>
 </html>

@@ -668,12 +668,13 @@ Func<string, string> renderCommentText = (text) =>
     <div style="display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:6px;">
             <a class="username" href="/Profile/View/@post.UserId">@post.User?.Name</a>
-            @if (post.User?.IsVerified == true)
-            {
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0095f6">
-                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            }
+                        @if (post.User?.IsVerified == true)
+                        {
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#0095f6">
+                                <path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z" />
+                                <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        }
             <span style="color:#555;font-size:13px;">·</span>
             <span style="color:#888;font-size:13px;">@timeAgo(post.CreatedAt)</span>
         </div>
@@ -910,8 +911,17 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
                         <div class="comment-body" style="flex:1;">
                             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                                 <div style="flex:1;">
-                                   <a href="/Profile/View/@comment.UserId">@comment.User?.Username</a>
-                                   <p id="comment-text-@comment.Id">@Html.Raw(renderCommentText(comment.Content))</p>
+                                            <a href="/Profile/View/@comment.UserId" style="display:inline-flex;align-items:center;gap:4px;">
+                                                @comment.User?.Username
+                                                @if (comment.User?.IsVerified == true)
+                                                {
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#0095f6">
+                                                        <path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z" />
+                                                        <path d="M9 12l2 2 4-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                                                    </svg>
+                                                }
+                                            </a>
+                                            <p id="comment-text-@comment.Id">@Html.Raw(renderCommentText(comment.Content))</p>
                                     <div class="edited-label" id="edited-label-@comment.Id"
                                          style="display:@(comment.IsEdited ? "block" : "none");">Edited</div>
                                 </div>
@@ -985,8 +995,17 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
             <div class="comment-body" style="flex:1;">
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                     <div style="flex:1;">
-                        <a href="/Profile/View/@reply.UserId">@reply.User?.Username</a>
-                        <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
+                                                    <a href="/Profile/View/@reply.UserId" style="display:inline-flex;align-items:center;gap:4px;">
+                                                        @reply.User?.Username
+                                                        @if (reply.User?.IsVerified == true)
+                                                        {
+                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="#0095f6">
+                                                                <path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z" />
+                                                                <path d="M9 12l2 2 4-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                                                            </svg>
+                                                        }
+                                                    </a>
+                                                    <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
                         <div class="edited-label" id="edited-label-@reply.Id"
                              style="display:@(reply.IsEdited ? "block" : "none");">Edited</div>
                     </div>
@@ -1046,8 +1065,17 @@ else if (!string.IsNullOrEmpty(post.ImageUrl))
                     <div class="comment-body" style="flex:1;">
                         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                             <div style="flex:1;">
-                                <a href="/Profile/View/@reply.UserId">@reply.User?.Username</a>
-                                <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
+                                                            <a href="/Profile/View/@reply.UserId" style="display:inline-flex;align-items:center;gap:4px;">
+                                                                @reply.User?.Username
+                                                                @if (reply.User?.IsVerified == true)
+                                                                {
+                                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#0095f6">
+                                                                        <path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z" />
+                                                                        <path d="M9 12l2 2 4-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                                                                    </svg>
+                                                                }
+                                                            </a>
+                                                            <p id="comment-text-@reply.Id">@Html.Raw(renderCommentText(reply.Content))</p>
                                 <div class="edited-label" id="edited-label-@reply.Id"
                                      style="display:@(reply.IsEdited ? "block" : "none");">Edited</div>
                             </div>

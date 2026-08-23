@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   <NoWarn>NU1902;NU1903</NoWarn>
+    <UserSecretsId>25ac494c-9bdf-4d0d-bc4c-340706568f2a</UserSecretsId>
   </PropertyGroup>
 
   

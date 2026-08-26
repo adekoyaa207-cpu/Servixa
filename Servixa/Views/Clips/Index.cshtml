@@ -595,18 +595,21 @@ Func<DateTime, string> timeAgoClip = (dt) =>
     object-fit: cover;
     flex-shrink: 0;
 }
-.clip-comment-body { flex: 1; }
+.clip-comment-body { flex: 1; min-width: 0; }
 .clip-comment-body a {
     font-weight: bold;
     color: white;
     text-decoration: none;
     font-size: 13px;
 }
-.clip-comment-body p {
-    font-size: 14px;
-    color: #ddd;
-    margin: 2px 0 4px;
-}
+
+                .clip-comment-body p {
+                    font-size: 14px;
+                    color: #ddd;
+                    margin: 2px 0 4px;
+                    word-break: break-word;
+                    overflow-wrap: anywhere;
+                }
 .clip-comment-actions {
     display: flex;
     gap: 12px;
@@ -1189,6 +1192,37 @@ html.light-mode .comment-item-panel .ctext {
 html.light-mode .comment-item-panel .ctime {
     color: #666 !important;
 }
+
+.pull-refresh-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 0;
+    overflow: hidden;
+    transition: height 0.2s ease;
+    flex-shrink: 0;
+}
+.pull-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid #333;
+    border-top-color: #0095f6;
+    border-radius: 50%;
+}
+.pull-spinner.spinning {
+    animation: pullSpin 0.7s linear infinite;
+}
+@@keyframes pullSpin {
+    to { transform: rotate(360deg); }
+}
+
+                .clips-container .pull-refresh-indicator {
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    z-index: 500;
+                }
     </style>
 </head>
 <body>
@@ -1650,6 +1684,11 @@ html.light-mode .comment-item-panel .ctime {
 </div>
 
 <div class="clips-container" id="clipsContainer">
+
+    <div class="pull-refresh-indicator" id="pullRefreshIndicator">
+        <div class="pull-spinner" id="pullSpinner"></div>
+    </div>
+
     <div id="clipIdsData" data-ids="@Html.Raw(string.Join(",", Model?.Select(p => p.Id) ?? new List<int>()))" style="display:none;"></div>
 
     @if (Model == null || !Model.Any())
@@ -1875,15 +1914,23 @@ html.light-mode .comment-item-panel .ctime {
     const H_GAP = 32;
     const V_GAP = 24;
 
-    // ── Scroll to a specific clip if we arrived filtered from a profile ──
-(function() {
-    var scrollToId = @(ViewBag.ScrollToClipId ?? 0);
-    if (!scrollToId) return;
-    setTimeout(function() {
-        var target = document.getElementById('clip-' + scrollToId);
-        if (target) target.scrollIntoView({ behavior: 'instant' });
-    }, 150);
-})();
+                // ── Scroll to a specific clip if we arrived filtered from a profile ──
+                (function () {
+                    const scrollToId = parseInt('@(ViewBag.ScrollToClipId ?? 0)', 10);
+
+                    if (!scrollToId) return;
+
+                    window.addEventListener('load', function () {
+                        const target = document.getElementById('clip-' + scrollToId);
+
+                        if (target) {
+                            target.scrollIntoView({
+                                behavior: 'instant',
+                                block: 'start'
+                            });
+                        }
+                    });
+                })();
 
     function isMobileClipsView() {
         return window.innerWidth <= 768;
@@ -2128,31 +2175,120 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     });
 
     // ── LIKE ──
-    function likeClip(postId, btn) {
-    fetch('/Post/Like', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'postId=' + postId
-    })
-    .then(r => r.json())
-    .then(data => {
-        const countEl = document.getElementById('like-count-' + postId);
-        const svg = btn.querySelector('svg');
-        if (data.liked) {
-            btn.classList.add('liked');
-            svg.setAttribute('fill', '#ed4956');
-            svg.setAttribute('stroke', '#ed4956');
-            // Heart pop animation
-            btn.style.transform = 'scale(1.3)';
-            setTimeout(() => btn.style.transform = 'scale(1)', 200);
-        } else {
-            btn.classList.remove('liked');
-            svg.setAttribute('fill', 'none');
-            svg.setAttribute('stroke', 'white');
-        }
-        if (countEl) countEl.textContent = data.count;
-    });
-}
+                function likeClip(postId, btn) {
+
+                    // Prevent double-clicking while one request is already syncing
+                    if (!btn || btn.dataset.likeBusy === 'true') return;
+
+                    const countEl = document.getElementById('like-count-' + postId);
+
+                    const wasLiked = btn.classList.contains('liked');
+
+                    const oldCount = countEl
+                        ? parseInt(countEl.textContent || '0', 10)
+                        : 0;
+
+                    const nowLiked = !wasLiked;
+
+                    const newCount = Math.max(
+                        0,
+                        oldCount + (nowLiked ? 1 : -1)
+                    );
+
+                    const svgLiked = `
+                        <svg width="28"
+                             height="28"
+                             viewBox="0 0 24 24"
+                             fill="#ed4956"
+                             stroke="#ed4956"
+                             stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67
+                                     l-1.06-1.06a5.5 5.5 0 00-7.78 7.78
+                                     l1.06 1.06L12 21.23l7.78-7.78
+                                     1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                        </svg>`;
+
+                    const svgUnliked = `
+                        <svg width="28"
+                             height="28"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="white"
+                             stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67
+                                     l-1.06-1.06a5.5 5.5 0 00-7.78 7.78
+                                     l1.06 1.06L12 21.23l7.78-7.78
+                                     1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                        </svg>`;
+
+                    // ─────────────────────────────
+                    // INSTANT UI UPDATE
+                    // ─────────────────────────────
+
+                    btn.classList.toggle('liked', nowLiked);
+
+                    btn.innerHTML =
+                        (nowLiked ? svgLiked : svgUnliked) +
+                        (countEl
+                            ? `<span id="like-count-${postId}">${newCount}</span>`
+                            : '');
+
+                    // Instant pop
+                    btn.style.transform = 'scale(1.3)';
+
+                    setTimeout(() => {
+                        btn.style.transform = 'scale(1)';
+                    }, 150);
+
+                    btn.dataset.likeBusy = 'true';
+
+                    // ─────────────────────────────
+                    // SERVER SYNC IN BACKGROUND
+                    // ─────────────────────────────
+
+                    fetch('/Post/Like', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'postId=' + encodeURIComponent(postId)
+                    })
+                        .then(r => {
+                            if (!r.ok) {
+                                throw new Error('Like request failed');
+                            }
+
+                            return r.json();
+                        })
+                        .then(data => {
+
+                            // Server is authoritative
+                            btn.classList.toggle('liked', data.liked);
+
+                            btn.innerHTML =
+                                (data.liked ? svgLiked : svgUnliked) +
+                                (countEl
+                                    ? `<span id="like-count-${postId}">${data.count}</span>`
+                                    : '');
+
+                        })
+                        .catch(err => {
+
+                            console.error('Clip like failed:', err);
+
+                            // Roll back if server request failed
+                            btn.classList.toggle('liked', wasLiked);
+
+                            btn.innerHTML =
+                                (wasLiked ? svgLiked : svgUnliked) +
+                                (countEl
+                                    ? `<span id="like-count-${postId}">${oldCount}</span>`
+                                    : '');
+                        })
+                        .finally(() => {
+                            btn.dataset.likeBusy = 'false';
+                        });
+                }
 
                 function doubleTapLikeClip(postId) {
                     const btn = document.getElementById('like-btn-' + postId);
@@ -2225,27 +2361,96 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
                     }, 700);
                 }
     // ── SAVE ──
-    function saveClip(postId, btn) {
-        fetch('/Post/Save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'postId=' + postId
-        })
-        .then(r => r.json())
-        .then(data => {
-            const svg   = btn.querySelector('svg');
-            const label = btn.querySelector('span');
-            if (data.saved) {
-                btn.classList.add('saved');
-                svg.setAttribute('fill', 'white');
-                if (label) label.textContent = 'Saved';
-            } else {
-                btn.classList.remove('saved');
-                svg.setAttribute('fill', 'none');
-                if (label) label.textContent = 'Save';
-            }
-        });
-    }
+                function saveClip(postId, btn) {
+
+                    if (!btn || btn.dataset.saveBusy === 'true') return;
+
+                    const svg = btn.querySelector('svg');
+                    const label = btn.querySelector('span');
+
+                    if (!svg) return;
+
+                    const wasSaved = btn.classList.contains('saved');
+                    const newSaved = !wasSaved;
+
+                    // ─────────────────────────────────
+                    // INSTANT UI
+                    // ─────────────────────────────────
+
+                    btn.classList.toggle('saved', newSaved);
+
+                    svg.setAttribute(
+                        'fill',
+                        newSaved ? 'white' : 'none'
+                    );
+
+                    if (label) {
+                        label.textContent = newSaved ? 'Saved' : 'Save';
+                    }
+
+                    btn.style.transform = 'scale(1.12)';
+
+                    setTimeout(() => {
+                        btn.style.transform = 'scale(1)';
+                    }, 140);
+
+                    btn.dataset.saveBusy = 'true';
+
+                    // ─────────────────────────────────
+                    // SERVER SYNC
+                    // ─────────────────────────────────
+
+                    fetch('/Post/Save', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'postId=' + encodeURIComponent(postId)
+                    })
+                        .then(r => {
+                            if (!r.ok) {
+                                throw new Error('Save failed');
+                            }
+
+                            return r.json();
+                        })
+                        .then(data => {
+
+                            btn.classList.toggle('saved', data.saved);
+
+                            svg.setAttribute(
+                                'fill',
+                                data.saved ? 'white' : 'none'
+                            );
+
+                            if (label) {
+                                label.textContent =
+                                    data.saved ? 'Saved' : 'Save';
+                            }
+
+                        })
+                        .catch(err => {
+
+                            console.error('Clip save failed:', err);
+
+                            // Rollback
+                            btn.classList.toggle('saved', wasSaved);
+
+                            svg.setAttribute(
+                                'fill',
+                                wasSaved ? 'white' : 'none'
+                            );
+
+                            if (label) {
+                                label.textContent =
+                                    wasSaved ? 'Saved' : 'Save';
+                            }
+
+                        })
+                        .finally(() => {
+                            btn.dataset.saveBusy = 'false';
+                        });
+                }
 
     // ── EMOJI ──
     function addClipEmoji(emoji) {
@@ -2255,30 +2460,118 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
     }
 
     // ── COMMENT LIKE ──
-    function toggleClipCommentLike(commentId, btn) {
-        fetch('/Post/LikeComment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'commentId=' + commentId
-        })
-        .then(r => r.json())
-        .then(data => {
-            const countEl = document.getElementById('clike-count-' + commentId);
-            if (data.liked) {
-    btn.classList.add('liked');
-    btn.querySelector('svg').setAttribute('fill', '#ed4956');
-    btn.querySelector('svg').setAttribute('stroke', '#ed4956');
-    // Pop animation
-    btn.style.transform = 'scale(1.4)';
-    setTimeout(() => btn.style.transform = 'scale(1)', 200);
-} else {
-    btn.classList.remove('liked');
-    btn.querySelector('svg').setAttribute('fill', 'none');
-    btn.querySelector('svg').setAttribute('stroke', 'currentColor');
-}
-            if (countEl) countEl.textContent = data.count > 0 ? data.count : '';
-        });
-    }
+                function toggleClipCommentLike(commentId, btn) {
+
+                    if (!btn || btn.dataset.likeBusy === 'true') return;
+
+                    const countEl = document.getElementById('clike-count-' + commentId);
+                    const svg = btn.querySelector('svg');
+
+                    const wasLiked = btn.classList.contains('liked');
+
+                    const oldCount = countEl
+                        ? parseInt(countEl.textContent || '0', 10)
+                        : 0;
+
+                    const nowLiked = !wasLiked;
+
+                    const newCount = Math.max(
+                        0,
+                        oldCount + (nowLiked ? 1 : -1)
+                    );
+
+                    // Instant UI
+                    btn.classList.toggle('liked', nowLiked);
+
+                    if (svg) {
+                        svg.setAttribute(
+                            'fill',
+                            nowLiked ? '#ed4956' : 'none'
+                        );
+
+                        svg.setAttribute(
+                            'stroke',
+                            nowLiked ? '#ed4956' : 'currentColor'
+                        );
+                    }
+
+                    if (countEl) {
+                        countEl.textContent = newCount > 0 ? newCount : '';
+                    }
+
+                    btn.style.transform = 'scale(1.4)';
+
+                    setTimeout(() => {
+                        btn.style.transform = 'scale(1)';
+                    }, 150);
+
+                    btn.dataset.likeBusy = 'true';
+
+                    fetch('/Post/LikeComment', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'commentId=' + encodeURIComponent(commentId)
+                    })
+                        .then(r => {
+                            if (!r.ok) {
+                                throw new Error('Comment like failed');
+                            }
+
+                            return r.json();
+                        })
+                        .then(data => {
+
+                            btn.classList.toggle('liked', data.liked);
+
+                            if (svg) {
+                                svg.setAttribute(
+                                    'fill',
+                                    data.liked ? '#ed4956' : 'none'
+                                );
+
+                                svg.setAttribute(
+                                    'stroke',
+                                    data.liked ? '#ed4956' : 'currentColor'
+                                );
+                            }
+
+                            if (countEl) {
+                                countEl.textContent =
+                                    data.count > 0 ? data.count : '';
+                            }
+
+                        })
+                        .catch(err => {
+
+                            console.error('Clip comment like failed:', err);
+
+                            // Roll back
+                            btn.classList.toggle('liked', wasLiked);
+
+                            if (svg) {
+                                svg.setAttribute(
+                                    'fill',
+                                    wasLiked ? '#ed4956' : 'none'
+                                );
+
+                                svg.setAttribute(
+                                    'stroke',
+                                    wasLiked ? '#ed4956' : 'currentColor'
+                                );
+                            }
+
+                            if (countEl) {
+                                countEl.textContent =
+                                    oldCount > 0 ? oldCount : '';
+                            }
+
+                        })
+                        .finally(() => {
+                            btn.dataset.likeBusy = 'false';
+                        });
+                }
 
     // ── REPLY ──
     function showClipReplyForm(commentId, username) {
@@ -2374,7 +2667,7 @@ function scheduleClipEditExpiry(commentId, createdAtIso) {
                 (data.isVerified ? ' <svg width="12" height="12" viewBox="0 0 24 24" fill="#0095f6" style="flex-shrink:0;"><path d="M12 1l2.6 1.4 2.9-.2 1.3 2.6 2.6 1.4-.2 2.9L22 12l-1.4 2.6.2 2.9-2.6 1.3-1.3 2.6-2.9-.2L12 23l-2.6-1.4-2.9.2-1.3-2.6-2.6-1.4.2-2.9L2 12l1.4-2.6-.2-2.9 2.6-1.3 1.3-2.6 2.9.2z"/><path d="M9 12l2 2 4-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
             '</a>' +
                     '<p id="clip-ctext-' + data.id + '">' + linkifyMentions(data.content) + '</p>' +
-                    '<span id="clip-edited-' + data.id + '" style="display:none;font-size:11px;color:#888;font-style:italic;">Edited</span>' +
+                        '<span id="clip-edited-' + data.id + '" style="display:' + (data.isEdited ? 'block' : 'none') + ';font-size:11px;color:#888;font-style:italic;">Edited</span>' +
                 '</div>' +
                 '<button class="' + likeBtnClass + '" id="clike-btn-' + data.id + '" onclick="toggleClipCommentLike(' + data.id + ', this)">' +
                     '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + likeFill + '" stroke="' + likeStroke + '" stroke-width="2"><path d="M12 21.593l-1.318-1.202C5.403 15.388 2 12.173 2 8.309 2 5.366 4.322 3 7.2 3c1.666 0 3.265.81 4.8 2.432C13.535 3.81 15.134 3 16.8 3 19.678 3 22 5.366 22 8.309c0 3.864-3.403 7.079-8.682 12.082L12 21.593z"/></svg>' +
@@ -2528,35 +2821,159 @@ function loadMoreClipReplies(commentId, btn) {
     activePostId = null;
 }
 
-    // ── POST COMMENT ──
-   function submitComment() {
-    if (!activePostId) return;
-    const input   = document.getElementById('commentInput');
-    const content = input.value.trim();
-    if (!content) return;
+                // ── POST COMMENT ──
+                function submitComment() {
+                    if (!activePostId) return;
 
-    fetch('/Post/Comment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'postId=' + activePostId + '&content=' + encodeURIComponent(content)
-    })
-    .then(r => r.json())
-    .then(data => {
-        input.value = '';
-        toggleSendBtnClip();
-        const list = document.getElementById('commentsList');
-        const noComment = list.querySelector('[style*="No comments"]');
-        if (noComment) noComment.remove();
+                    const postId = activePostId;
+                    const input = document.getElementById('commentInput');
+                    const list = document.getElementById('commentsList');
+                    const countEl = document.getElementById('comment-count-' + postId);
 
-        const el = buildClipCommentEl(data, false, null);
-        list.insertBefore(el, list.firstChild);
-        list.scrollTop = 0;
+                    if (!input || !list) return;
 
-        const countEl = document.getElementById('comment-count-' + activePostId);
-        if (countEl) countEl.textContent = data.totalCommentCount !== undefined ? data.totalCommentCount : (parseInt(countEl.textContent || '0') + 1);
-    })
-    .catch(() => alert('Could not post comment.'));
-}
+                    const content = input.value.trim();
+                    if (!content) return;
+
+                    // Prevent duplicate submissions
+                    if (input.dataset.posting === 'true') return;
+                    input.dataset.posting = 'true';
+
+                    const oldCount = countEl
+                        ? parseInt(countEl.textContent || '0', 10)
+                        : 0;
+
+                    // Temporary client-side ID
+                    const tempId = 'clip-temp-comment-' + Date.now();
+
+                    // Remove "No comments yet..." immediately
+                    const noComment = list.querySelector('[style*="No comments"]');
+                    if (noComment) noComment.remove();
+
+                    // ==========================================
+                    // SHOW COMMENT IMMEDIATELY
+                    // ==========================================
+                    const tempComment = document.createElement('div');
+
+                    tempComment.className = 'clip-comment-item';
+                    tempComment.id = tempId;
+
+                    tempComment.innerHTML = `
+                        <a href="/Profile/View/@myId">
+                            <img src="@(currentUserAvatar ?? "/images/default.png")"
+                                 onerror="this.src='/images/default.png'"
+                                 style="width:32px;height:32px;border-radius:50%;
+                                        object-fit:cover;flex-shrink:0;" />
+                        </a>
+
+                        <div class="clip-comment-body" style="flex:1;min-width:0;">
+
+                            <div style="display:flex;align-items:flex-start;
+                                        justify-content:space-between;gap:8px;">
+
+                                <div style="flex:1;min-width:0;">
+
+                                    <a href="/Profile/View/@myId"
+                                       style="color:white;text-decoration:none;
+                                              font-weight:700;display:inline-flex;
+                                              align-items:center;gap:4px;">
+                                        You
+                                    </a>
+
+                                    <p>
+                                        ${linkifyMentions(content)}
+                                    </p>
+
+                                </div>
+
+                                <span class="clip-posting-status"
+                                      style="font-size:11px;color:#777;
+                                             white-space:nowrap;flex-shrink:0;">
+                                    Posting...
+                                </span>
+
+                            </div>
+
+                            <div class="clip-comment-actions">
+                                <span style="font-size:11px;color:#888;">
+                                    just now
+                                </span>
+                            </div>
+
+                        </div>
+                    `;
+
+                    // Put comment at the top immediately
+                    list.insertBefore(tempComment, list.firstChild);
+                    list.scrollTop = 0;
+
+                    // Update count immediately
+                    if (countEl) {
+                        countEl.textContent = oldCount + 1;
+                    }
+
+                    // Clear input immediately
+                    input.value = '';
+                    toggleSendBtnClip();
+
+                    // ==========================================
+                    // SEND TO SERVER IN BACKGROUND
+                    // ==========================================
+                    fetch('/Post/Comment', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body:
+                            'postId=' + encodeURIComponent(postId) +
+                            '&content=' + encodeURIComponent(content)
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Failed to post comment.');
+                            }
+
+                            return response.json();
+                        })
+                        .then(data => {
+
+                            const existingTemp = document.getElementById(tempId);
+
+                            if (!existingTemp) return;
+
+                            // Replace temporary comment with the real server comment
+                            const realComment = buildClipCommentEl(data, false, null);
+                            existingTemp.replaceWith(realComment);
+
+                            // Server-authoritative count
+                            if (countEl && data.totalCommentCount !== undefined) {
+                                countEl.textContent = data.totalCommentCount;
+                            }
+                        })
+                        .catch(error => {
+
+                            console.error('Could not post clip comment:', error);
+
+                            // Remove temporary comment if saving failed
+                            const existingTemp = document.getElementById(tempId);
+
+                            if (existingTemp) {
+                                existingTemp.remove();
+                            }
+
+                            // Restore old count
+                            if (countEl) {
+                                countEl.textContent = oldCount;
+                            }
+
+                            alert('Could not post comment. Please try again.');
+                        })
+                        .finally(() => {
+
+                            // Allow another comment
+                            input.dataset.posting = 'false';
+                        });
+                }
 
     document.getElementById('commentInput').addEventListener('keydown', e => {
         if (e.key === 'Enter') submitComment();
@@ -3177,6 +3594,78 @@ function copyFeedPostLink(postId) {
                     if (panel) panel.style.display = 'none';
                     if (modal) modal.style.display = 'flex';
                 }
+                // ── PULL TO REFRESH - CLIPS MOBILE ──
+                (function() {
+
+                    if (window.innerWidth > 768) return;
+
+                    var container = document.getElementById('clipsContainer');
+                    var indicator = document.getElementById('pullRefreshIndicator');
+                    var spinner = document.getElementById('pullSpinner');
+
+                    if (!container || !indicator || !spinner) return;
+
+                    var startY = 0;
+                    var pulling = false;
+                    var dist = 0;
+                    var threshold = 70;
+
+                    container.addEventListener('touchstart', function(e) {
+
+                        // Only allow pull-to-refresh when at the very top
+                        if (container.scrollTop <= 1) {
+                            startY = e.touches[0].clientY;
+                            pulling = true;
+                            dist = 0;
+                        }
+
+                    }, { passive: true });
+
+
+                    container.addEventListener('touchmove', function(e) {
+
+                        if (!pulling) return;
+
+                        dist = e.touches[0].clientY - startY;
+
+                        if (dist > 0 && container.scrollTop <= 1) {
+
+                            var clamped = Math.min(dist, threshold);
+
+                            indicator.style.height = clamped + 'px';
+
+                            spinner.style.transform =
+                                'rotate(' + ((dist / threshold) * 360) + 'deg)';
+                        }
+
+                    }, { passive: true });
+
+
+                    container.addEventListener('touchend', function() {
+
+                        if (!pulling) return;
+
+                        if (dist > threshold) {
+
+                            spinner.classList.add('spinning');
+                            spinner.style.transform = '';
+
+                            // Refresh Clips from the server
+                            window.location.reload();
+
+                        } else {
+
+                            indicator.style.height = '0';
+                            spinner.style.transform = '';
+
+                        }
+
+                        pulling = false;
+                        dist = 0;
+
+                    });
+
+                })();
 </script>
 
 <div id="feedEditCaptionModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center;">
@@ -3257,5 +3746,15 @@ function copyFeedPostLink(postId) {
         </div>
     </div>
 </div>
+        <!-- SERVICE WORKER / OFFLINE FALLBACK -->
+        <script>
+                if ("serviceWorker" in navigator) {
+                    navigator.serviceWorker.register("/service-worker.js")
+                        .catch(function (error) {
+                            console.error("Service worker registration failed:", error);
+                        });
+                }
+        </script>
+
 </body>
 </html>

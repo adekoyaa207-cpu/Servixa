@@ -172,9 +172,38 @@
 html, body {
     overflow-x: hidden !important;
 }
+    .pull-refresh-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 0;
+        overflow: hidden;
+        transition: height 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .pull-spinner {
+        width: 22px;
+        height: 22px;
+        border: 2.5px solid #333;
+        border-top-color: #0095f6;
+        border-radius: 50%;
+    }
+
+        .pull-spinner.spinning {
+            animation: pullSpin 0.7s linear infinite;
+        }
+    @@keyframes pullSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
 </style>
 
 <div class="notif-wrapper">
+    <div class="pull-refresh-indicator" id="pullRefreshIndicator">
+        <div class="pull-spinner" id="pullSpinner"></div>
+    </div>
     <div class="notif-header">
         <div class="notif-title">Notifications</div>
         @if (ViewBag.UnreadCount != null && (int)ViewBag.UnreadCount > 0)
@@ -207,3 +236,41 @@ html, body {
         </a>
     }
 </div>
+<script>
+    (function() {
+        if (window.innerWidth > 768) return;
+        var container = document.querySelector('.feed');
+        var indicator = document.getElementById('pullRefreshIndicator');
+        var spinner = document.getElementById('pullSpinner');
+        if (!container || !indicator || !spinner) return;
+
+        var startY = 0, pulling = false, dist = 0;
+        var threshold = 70;
+
+        container.addEventListener('touchstart', function(e) {
+            if (container.scrollTop === 0) { startY = e.touches[0].clientY; pulling = true; }
+        }, { passive: true });
+
+        container.addEventListener('touchmove', function(e) {
+            if (!pulling) return;
+            dist = e.touches[0].clientY - startY;
+            if (dist > 0 && container.scrollTop === 0) {
+                var clamped = Math.min(dist, threshold);
+                indicator.style.height = clamped + 'px';
+                spinner.style.transform = 'rotate(' + ((dist / threshold) * 360) + 'deg)';
+            }
+        }, { passive: true });
+
+        container.addEventListener('touchend', function() {
+            if (pulling && dist > threshold) {
+                spinner.classList.add('spinning');
+                spinner.style.transform = '';
+                location.reload();
+            } else {
+                indicator.style.height = '0';
+                spinner.style.transform = '';
+            }
+            pulling = false; dist = 0;
+        });
+    })();
+</script>

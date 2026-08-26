@@ -205,9 +205,9 @@ namespace Servixa.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ArtisanId");
-
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("ArtisanId", "CustomerId");
 
                     b.ToTable("Jobs");
                 });
@@ -298,13 +298,15 @@ namespace Servixa.Migrations
 
                     b.HasIndex("JobId");
 
-                    b.HasIndex("ReceiverId");
-
                     b.HasIndex("ReplyToId");
 
-                    b.HasIndex("SenderId");
-
                     b.HasIndex("SharedPostId");
+
+                    b.HasIndex("ReceiverId", "IsRead");
+
+                    b.HasIndex("ReceiverId", "SenderId", "CreatedAt");
+
+                    b.HasIndex("SenderId", "ReceiverId", "CreatedAt");
 
                     b.ToTable("Messages");
                 });

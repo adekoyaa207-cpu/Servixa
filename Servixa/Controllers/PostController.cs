@@ -415,6 +415,7 @@ namespace Servixa.Controllers
                 userHandle = saved.User.Username,
                 userAvatar = saved.User.ProfileImageUrl,
                 userId = saved.UserId,
+                isVerified = saved.User.IsVerified,
                 createdAt = saved.CreatedAt.ToString("o"),
                 parentCommentId = saved.ParentCommentId,
                 isOwn = true,
@@ -449,6 +450,7 @@ namespace Servixa.Controllers
                 likeCount = c.Likes.Count,
                 liked = c.Likes.Any(l => l.UserId == currentUserId),
                 canEdit = c.UserId == currentUserId && (DateTime.UtcNow - c.CreatedAt).TotalMinutes <= 15,
+                isEdited = c.IsEdited,
                 replies = c.Replies
          .OrderByDescending(r => r.CreatedAt)
          .Select(r => new
@@ -464,7 +466,8 @@ namespace Servixa.Controllers
              likeCount = r.Likes.Count,
              liked = r.Likes.Any(l => l.UserId == currentUserId),
              parentCommentId = r.ParentCommentId,
-             canEdit = r.UserId == currentUserId && (DateTime.UtcNow - r.CreatedAt).TotalMinutes <= 15
+             canEdit = r.UserId == currentUserId && (DateTime.UtcNow - r.CreatedAt).TotalMinutes <= 15,
+             isEdited = r.IsEdited
          })
          .ToList()
             })

@@ -28,14 +28,15 @@ namespace Servixa.Controllers
             if (user == null) return RedirectToAction("Login", "Auth");
 
             var posts = _context.Posts
+                .AsNoTracking()
                 .Where(p => p.UserId == userId)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
 
-            var ratings = _context.Ratings.Where(r => r.ArtisanId == userId).ToList();
-            ViewBag.ArtisanRating = ratings.Any() ? Math.Round(ratings.Average(r => r.Stars), 1) : 0;
-            ViewBag.RatingCount = ratings.Count;
-            ViewBag.Reviews = ratings.OrderByDescending(r => r.CreatedAt).ToList();
+            var ratingsQuery = _context.Ratings.AsNoTracking().Where(r => r.ArtisanId == userId);
+            ViewBag.ArtisanRating = ratingsQuery.Any() ? Math.Round(ratingsQuery.Average(r => r.Stars), 1) : 0;
+            ViewBag.RatingCount = ratingsQuery.Count();
+            ViewBag.Reviews = ratingsQuery.OrderByDescending(r => r.CreatedAt).ToList();
             ViewBag.CanRate = false;
             ViewBag.TotalJobs = _context.Jobs
                 .Count(j => j.CustomerId == userId || j.ArtisanId == userId);
@@ -44,6 +45,7 @@ namespace Servixa.Controllers
             ViewBag.IsOwnProfile = true;
 
             ViewBag.LikedVideos = _context.Likes
+                .AsNoTracking()
                 .Where(l => l.UserId == userId)
                 .Include(l => l.Post)
                 .Where(l => l.Post != null)
@@ -52,6 +54,7 @@ namespace Servixa.Controllers
                 .ToList();
 
             ViewBag.SavedItems = _context.Saves
+                .AsNoTracking()
                 .Where(s => s.UserId == userId)
                 .Include(s => s.Post)
                 .Where(s => s.Post != null)
@@ -60,12 +63,13 @@ namespace Servixa.Controllers
                 .ToList();
 
             ViewBag.TaggedItems = _context.PostTags
-    .Where(t => t.UserId == userId)   // use `id` instead of `userId` in View()
-    .Include(t => t.Post)
-    .Where(t => t.Post != null)
-    .Select(t => t.Post!)
-    .OrderByDescending(p => p.CreatedAt)
-    .ToList();
+                .AsNoTracking()
+                .Where(t => t.UserId == userId)   // use `id` instead of `userId` in View()
+                .Include(t => t.Post)
+                .Where(t => t.Post != null)
+                .Select(t => t.Post!)
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
             ViewBag.IsAvailable = user.IsAvailable;
             return View(user);
         }
@@ -78,10 +82,11 @@ namespace Servixa.Controllers
             var user = _context.Users.Find(id);
             if (user == null) return NotFound();
 
-            var services = _context.Services.Where(s => s.ArtisanId == id).ToList();
+            var services = _context.Services.AsNoTracking().Where(s => s.ArtisanId == id).ToList();
             ViewBag.Services = services;
 
             var posts = _context.Posts
+                .AsNoTracking()
                 .Where(p => p.UserId == id)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
@@ -90,10 +95,10 @@ namespace Servixa.Controllers
             ViewBag.IsOwnProfile = myId == id;
             ViewBag.CurrentUserId = myId;
 
-            var ratings = _context.Ratings.Where(r => r.ArtisanId == id).ToList();
-            ViewBag.ArtisanRating = ratings.Any() ? Math.Round(ratings.Average(r => r.Stars), 1) : 0;
-            ViewBag.RatingCount = ratings.Count;
-            ViewBag.Reviews = ratings.OrderByDescending(r => r.CreatedAt).ToList();
+            var ratingsQuery = _context.Ratings.AsNoTracking().Where(r => r.ArtisanId == id);
+            ViewBag.ArtisanRating = ratingsQuery.Any() ? Math.Round(ratingsQuery.Average(r => r.Stars), 1) : 0;
+            ViewBag.RatingCount = ratingsQuery.Count();
+            ViewBag.Reviews = ratingsQuery.OrderByDescending(r => r.CreatedAt).ToList();
             ViewBag.TotalJobs = _context.Jobs
                 .Count(j => j.CustomerId == id || j.ArtisanId == id);
 
@@ -106,6 +111,7 @@ namespace Servixa.Controllers
                 !_context.Ratings.Any(r => r.JobId == j.Id));
 
             ViewBag.LikedVideos = _context.Likes
+                .AsNoTracking()
                 .Where(l => l.UserId == id)
                 .Include(l => l.Post)
                 .Where(l => l.Post != null)
@@ -114,6 +120,7 @@ namespace Servixa.Controllers
                 .ToList();
 
             ViewBag.SavedItems = _context.Saves
+                .AsNoTracking()
                 .Where(s => s.UserId == id)
                 .Include(s => s.Post)
                 .Where(s => s.Post != null)
@@ -122,12 +129,13 @@ namespace Servixa.Controllers
                 .ToList();
 
             ViewBag.TaggedItems = _context.PostTags
-     .Where(t => t.UserId == id)
-     .Include(t => t.Post)
-     .Where(t => t.Post != null)
-     .Select(t => t.Post!)
-     .OrderByDescending(p => p.CreatedAt)
-     .ToList();
+                .AsNoTracking()
+                .Where(t => t.UserId == id)
+                .Include(t => t.Post)
+                .Where(t => t.Post != null)
+                .Select(t => t.Post!)
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
 
             return View("Index", user);
         }

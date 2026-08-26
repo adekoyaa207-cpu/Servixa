@@ -4,7 +4,7 @@
   "description": "Connect with trusted artisans and customers for professional services.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121212",
+  "background_color": "#632fb1",
   "theme_color": "#0095f6",
   "orientation": "portrait-primary",
   "icons": [

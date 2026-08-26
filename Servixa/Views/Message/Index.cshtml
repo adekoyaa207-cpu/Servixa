@@ -46,6 +46,33 @@
         border-bottom: 1px solid #262626;
     }
 
+    .pull-refresh-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 0;
+        overflow: hidden;
+        transition: height 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .pull-spinner {
+        width: 22px;
+        height: 22px;
+        border: 2.5px solid #333;
+        border-top-color: #0095f6;
+        border-radius: 50%;
+    }
+
+        .pull-spinner.spinning {
+            animation: pullSpin 0.7s linear infinite;
+        }
+
+    @@keyframes pullSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
     .conversation {
         display: flex;
         align-items: center;
@@ -133,29 +160,88 @@
 
 <div class="msg-layout">
     <div class="msg-sidebar">
+        <div class="pull-refresh-indicator" id="pullRefreshIndicator">
+            <div class="pull-spinner" id="pullSpinner"></div>
+        </div>
        <div class="msg-sidebar-header">Messages</div>
-<div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-         stroke="#555" stroke-width="2"
-         style="position:absolute; left:22px; top:50%; transform:translateY(-50%);">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-    </svg>
-    <input type="text" id="convSearch" placeholder="Search"
-           oninput="filterConversations(this.value)"
-           style="width:100%; background:#1a1a1a; border:none; border-radius:22px;
-                  padding:8px 12px 8px 36px; color:white; font-size:14px; outline:none;" />
-           <script>
-    function filterConversations(val) {
-        const convs = document.querySelectorAll('.conversation');
-        const lower = val.toLowerCase();
-        convs.forEach(conv => {
-            const name = conv.querySelector('.conv-name')?.textContent.toLowerCase() ?? '';
-            conv.style.display = name.includes(lower) ? 'flex' : 'none';
-        });
-    }
-</script>
-</div>
+        <div style="padding:8px 12px; border-bottom:1px solid #262626; position:relative;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="#555" stroke-width="2"
+                 style="position:absolute; left:22px; top:50%; transform:translateY(-50%);">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="text" id="convSearch" placeholder="Search"
+                   oninput="filterConversations(this.value)"
+                   style="width:100%; background:#1a1a1a; border:none; border-radius:22px;
+            padding:8px 12px 8px 36px; color:white; font-size:14px; outline:none;" />
+        </div>
+
+        <script>
+                    function filterConversations(val) {
+                        const convs = document.querySelectorAll('.conversation');
+                        const lower = val.toLowerCase();
+                        convs.forEach(conv => {
+                            const name = conv.querySelector('.conv-name')?.textContent.toLowerCase() ?? '';
+                            conv.style.display = name.includes(lower) ? 'flex' : 'none';
+                        });
+                    }
+
+                                          (function () {
+                        var navEntry = performance.getEntriesByType('navigation')[0];
+                        if (navEntry && navEntry.type === 'back_forward') {
+                                 location.reload();
+                        }
+                    })();
+                    window.addEventListener('pageshow', function (event) {
+                        if (event.persisted) {
+                            location.reload();
+                        }
+                    });
+
+                                            (function () {
+                        if (window.innerWidth > 768) return; // mobile only
+
+                        var sidebar = document.querySelector('.msg-sidebar');
+                        var indicator = document.getElementById('pullRefreshIndicator');
+                        var spinner = document.getElementById('pullSpinner');
+                        if (!sidebar || !indicator || !spinner) return;
+
+                        var startY = 0, pulling = false, dist = 0;
+                        var threshold = 70;
+
+                        sidebar.addEventListener('touchstart', function (e) {
+                            if (sidebar.scrollTop === 0) {
+                                startY = e.touches[0].clientY;
+                                pulling = true;
+                            }
+                        }, { passive: true });
+
+                        sidebar.addEventListener('touchmove', function (e) {
+                            if (!pulling) return;
+                            dist = e.touches[0].clientY - startY;
+                            if (dist > 0 && sidebar.scrollTop === 0) {
+                                var clamped = Math.min(dist, threshold);
+                                indicator.style.height = clamped + 'px';
+                                spinner.style.transform = 'rotate(' + ((dist / threshold) * 360) + 'deg)';
+                            }
+                        }, { passive: true });
+
+                        sidebar.addEventListener('touchend', function () {
+                            if (pulling && dist > threshold) {
+                                spinner.classList.add('spinning');
+                                spinner.style.transform = '';
+                                location.reload();
+                            } else {
+                                indicator.style.height = '0';
+                                spinner.style.transform = '';
+                            }
+                            pulling = false;
+                            dist = 0;
+                        });
+                    })();
+        </script>
+
 
         @if (ViewBag.Conversations == null ||
              !((IEnumerable<dynamic>)ViewBag.Conversations).Any())

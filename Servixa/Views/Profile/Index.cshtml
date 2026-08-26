@@ -405,10 +405,39 @@
         font-size: 12px !important;
     }
 }
-   
+   .pull-refresh-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 0;
+        overflow: hidden;
+        transition: height 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .pull-spinner {
+        width: 22px;
+        height: 22px;
+        border: 2.5px solid #333;
+        border-top-color: #0095f6;
+        border-radius: 50%;
+    }
+
+        .pull-spinner.spinning {
+            animation: pullSpin 0.7s linear infinite;
+        }
+    @@keyframes pullSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
 </style>
 
 <div class="profile-wrapper">
+
+    <div class="pull-refresh-indicator" id="pullRefreshIndicator">
+        <div class="pull-spinner" id="pullSpinner"></div>
+    </div>
 
     @if (isOwn && Model.Role == "Artisan")
     {
@@ -721,7 +750,7 @@
         </svg>
     </div>
     <div class="empty-title">No posts yet</div>
-    <div class="empty-sub">When you share photos, they will appear here.</div>
+    <div class="empty-sub">photos will appear here.</div>
 </div>
             }
         </div>
@@ -761,7 +790,7 @@
                 </svg>
             </div>
             <div class="empty-title">No Clips yet</div>
-            <div class="empty-sub">Videos you post will appear here.</div>
+            <div class="empty-sub">Videos will appear here.</div>
         </div>
     }
 </div>
@@ -1244,4 +1273,61 @@ function toggleBio() {
         });
     });
 })();
+
+    // ── PULL TO REFRESH - PROFILE MOBILE (window-scroll version) ──
+    (function() {
+
+        if (window.innerWidth > 768) return;
+
+        var indicator = document.getElementById('pullRefreshIndicator');
+        var spinner = document.getElementById('pullSpinner');
+
+        if (!indicator || !spinner) return;
+
+        var startY = 0;
+        var pulling = false;
+        var dist = 0;
+        var threshold = 70;
+
+        function getScrollTop() {
+            return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        }
+
+        document.addEventListener('touchstart', function(e) {
+            if (getScrollTop() <= 1) {
+                startY = e.touches[0].clientY;
+                pulling = true;
+                dist = 0;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function(e) {
+            if (!pulling) return;
+
+            dist = e.touches[0].clientY - startY;
+
+            if (dist > 0 && getScrollTop() <= 1) {
+                var clamped = Math.min(dist, threshold);
+                indicator.style.height = clamped + 'px';
+                spinner.style.transform = 'rotate(' + ((dist / threshold) * 360) + 'deg)';
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', function() {
+            if (!pulling) return;
+
+            if (dist > threshold) {
+                spinner.classList.add('spinning');
+                spinner.style.transform = '';
+                window.location.reload();
+            } else {
+                indicator.style.height = '0';
+                spinner.style.transform = '';
+            }
+
+            pulling = false;
+            dist = 0;
+        });
+
+    })();
 </script>

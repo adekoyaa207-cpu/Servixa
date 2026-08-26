@@ -47,6 +47,17 @@ public class AppDbContext : DbContext
     .HasForeignKey(m => m.JobId)
     .OnDelete(DeleteBehavior.SetNull);
 
+        modelBuilder.Entity<Message>()
+    .HasIndex(m => new { m.SenderId, m.ReceiverId, m.CreatedAt });
+
+        modelBuilder.Entity<Message>()
+            .HasIndex(m => new { m.ReceiverId, m.SenderId, m.CreatedAt });
+
+        modelBuilder.Entity<Message>()
+            .HasIndex(m => new { m.ReceiverId, m.IsRead });
+
+        modelBuilder.Entity<Job>()
+            .HasIndex(j => new { j.ArtisanId, j.CustomerId });
         // ── Force every DateTime / DateTime? column to be treated as UTC ──
         // Prevents "Cannot write DateTime with Kind=Local" crashes forever,
         // even if a model default or a future controller ever forgets UtcNow.

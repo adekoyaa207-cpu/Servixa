@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
 using Servixa.Models.Data;
+using System.Threading.Tasks;
 
 namespace Servixa.Controllers
 {
@@ -13,50 +15,41 @@ namespace Servixa.Controllers
             _context = context;
         }
 
-        // ── Runs BEFORE the action — ban check ──
-        public override void OnActionExecuting(ActionExecutingContext context)
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
+
+            // ── Ban check (before the action runs) ──
             if (userId.HasValue)
             {
-                var user = _context.Users.Find(userId.Value);
+                var user = await _context.Users.FindAsync(userId.Value);
                 if (user != null && user.IsBanned)
                 {
                     var controllerName = (context.RouteData.Values["controller"]?.ToString() ?? "").ToLower();
+                    bool isAllowed = controllerName == "wallet" || controllerName == "auth";
 
-                    bool isAllowed = controllerName == "wallet" ||
-                                     controllerName == "auth";
-
-                    if (!isAllowed)
+                    if (!isAllowed && HttpContext.Request.Method == "POST")
                     {
-                        // Block POST requests (like/comment/save etc)
-                        if (HttpContext.Request.Method == "POST")
+                        context.Result = new JsonResult(new { error = "Account suspended." })
                         {
-                            context.Result = new JsonResult(new { error = "Account suspended." })
-                            {
-                                StatusCode = 403
-                            };
-                            return;
-                        }
-                        // GET requests — let through, layout overlay handles the UI
+                            StatusCode = 403
+                        };
+                        return; // short-circuits — action never runs, next() never called
                     }
+                    // GET requests still fall through, same as before — layout overlay handles the UI
                 }
             }
 
-            base.OnActionExecuting(context);
-        }
+            var executedContext = await next(); // runs the actual action
 
-        // ── Runs AFTER the action — unread counts ──
-        public override void OnActionExecuted(ActionExecutedContext context)
-        {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (userId != null)
+            // ── Unread/notif counts — only needed when we're rendering a full page ──
+            if (userId.HasValue && executedContext.Result is ViewResult)
             {
-                var unreadMessages = _context.Messages
-                    .Count(m => m.ReceiverId == userId && !m.IsRead);
+                var unreadMessages = await _context.Messages
+                    .CountAsync(m => m.ReceiverId == userId && !m.IsRead);
 
-                var pendingJobs = _context.Jobs
-                    .Count(j =>
+                var pendingJobs = await _context.Jobs
+                    .CountAsync(j =>
                         (j.ArtisanId == userId && j.Status == Servixa.Models.Enums.JobStatus.Pending) ||
                         (j.CustomerId == userId && j.Status == Servixa.Models.Enums.JobStatus.Accepted) ||
                         (j.CustomerId == userId && j.Status == Servixa.Models.Enums.JobStatus.Cancelled));
@@ -64,7 +57,6 @@ namespace Servixa.Controllers
                 ViewBag.UnreadMessages = unreadMessages;
                 ViewBag.PendingNotifs = pendingJobs;
             }
-            base.OnActionExecuted(context);
         }
     }
 }

@@ -1,15 +1,37 @@
 ﻿const CACHE_NAME = "servixa-v1";
+const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then(cache => cache.add(OFFLINE_URL))
+    );
+
     self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches.keys().then(keys =>
+            Promise.all(
+                keys
+                    .filter(key => key !== CACHE_NAME)
+                    .map(key => caches.delete(key))
+            )
+        )
+    );
+
+    self.clients.claim();
 });
 
 self.addEventListener("fetch", event => {
-    // Let the browser handle requests normally.
-    // This keeps Servixa working normally while still
-    // allowing the site to be installed as a PWA.
+
+    // Only provide the offline page for navigation requests.
+    if (event.request.mode === "navigate") {
+        event.respondWith(
+            fetch(event.request)
+                .catch(() => caches.match(OFFLINE_URL))
+        );
+    }
+
 });

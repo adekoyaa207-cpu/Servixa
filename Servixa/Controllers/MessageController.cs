@@ -25,6 +25,7 @@ namespace Servixa.Controllers
             if (userId == null) return RedirectToAction("Login", "Auth");
 
             var conversations = _context.Messages
+                .AsNoTracking()
                 .Include(m => m.Sender)
                 .Include(m => m.Receiver)
                 .Where(m => m.SenderId == userId || m.ReceiverId == userId)
@@ -55,22 +56,25 @@ namespace Servixa.Controllers
             var myId = HttpContext.Session.GetInt32("UserId");
             if (myId == null) return RedirectToAction("Login", "Auth");
 
-            var otherUser = _context.Users.Find(id);
+            var otherUser = _context.Users.AsNoTracking().FirstOrDefault(u => u.Id == id);
             if (otherUser == null) return NotFound();
 
             var messages = _context.Messages
+                .AsNoTracking()
                 .Include(m => m.ReplyTo)
                 .Include(m => m.SharedPost).ThenInclude(p => p!.User)
                 .Where(m =>
                     (m.SenderId == myId && m.ReceiverId == id) ||
                     (m.SenderId == id && m.ReceiverId == myId))
                 .OrderBy(m => m.CreatedAt)
+                .ThenBy(m => m.Id)
                 .ToList();
 
             var jobIds = messages.Where(m => m.JobId.HasValue).Select(m => m.JobId!.Value).Distinct().ToList();
-            var jobsById = _context.Jobs.Where(j => jobIds.Contains(j.Id)).ToDictionary(j => j.Id);
+            var jobsById = _context.Jobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).ToDictionary(j => j.Id);
             ViewBag.JobsById = jobsById;
 
+            // NOTE: kept tracked (no AsNoTracking) — these rows get modified and saved below
             var unread = _context.Messages
                 .Where(m => m.SenderId == id && m.ReceiverId == myId && !m.IsRead)
                 .ToList();
@@ -78,6 +82,7 @@ namespace Servixa.Controllers
             _context.SaveChanges();
 
             var existingJob = _context.Jobs
+                .AsNoTracking()
                 .Where(j =>
                     (j.ArtisanId == myId && j.CustomerId == id) ||
                     (j.ArtisanId == id && j.CustomerId == myId))
@@ -93,6 +98,7 @@ namespace Servixa.Controllers
 
             ViewBag.PinnedMessage = pinnedMessage;
             var conversations = _context.Messages
+                .AsNoTracking()
                 .Include(m => m.Sender)
                 .Include(m => m.Receiver)
                 .Where(m => m.SenderId == myId || m.ReceiverId == myId)
@@ -318,7 +324,7 @@ namespace Servixa.Controllers
             {
                 SenderId = artisanId.Value,
                 ReceiverId = customerId,
-                Content =  "✅ I've accepted your request! I will set a price shortly after we conclude about the work.",
+                Content = "✅ I've accepted your request! I will set a price shortly after we conclude about the work.",
                 CreatedAt = DateTime.UtcNow,
                 IsRead = false
             });
@@ -561,6 +567,7 @@ namespace Servixa.Controllers
             if (userId == null) return Unauthorized();
 
             var convs = _context.Messages
+                .AsNoTracking()
                 .Where(m => m.SenderId == userId || m.ReceiverId == userId)
                 .GroupBy(m => m.SenderId == userId ? m.ReceiverId : m.SenderId)
                 .Select(g => new {

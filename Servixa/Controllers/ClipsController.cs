@@ -19,11 +19,13 @@ namespace Servixa.Controllers
             if (userId == null) return RedirectToAction("Login", "Auth");
 
             IQueryable<Post> baseQuery = _context.Posts
-                .Include(p => p.User)
-                .Include(p => p.Likes)
-                .Include(p => p.Comments)
-                .Include(p => p.PostTags).ThenInclude(t => t.User)
-                .Where(p => p.VideoUrl != null && p.VideoUrl != "");
+     .AsNoTracking()
+     .AsSplitQuery()
+     .Include(p => p.User)
+     .Include(p => p.Likes)
+     .Include(p => p.Comments)
+     .Include(p => p.PostTags).ThenInclude(t => t.User)
+     .Where(p => p.VideoUrl != null && p.VideoUrl != "");
 
             var clips = profileUserId.HasValue
                 ? baseQuery.Where(p => p.UserId == profileUserId.Value)

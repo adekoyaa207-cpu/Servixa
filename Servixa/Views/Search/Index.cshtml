@@ -265,6 +265,33 @@ html, body {
         display: none !important;
     }
 }
+
+    .pull-refresh-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 0;
+        overflow: hidden;
+        transition: height 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .pull-spinner {
+        width: 22px;
+        height: 22px;
+        border: 2.5px solid #333;
+        border-top-color: #0095f6;
+        border-radius: 50%;
+    }
+
+        .pull-spinner.spinning {
+            animation: pullSpin 0.7s linear infinite;
+        }
+    @@keyframes pullSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
 </style>
 
 <div class="search-panel">
@@ -295,6 +322,11 @@ html, body {
     </div>
 
     <div class="search-results" id="results">
+
+        <div class="pull-refresh-indicator" id="pullRefreshIndicator">
+            <div class="pull-spinner" id="pullSpinner"></div>
+        </div>
+
         @if (Model.Count == 0 && !string.IsNullOrEmpty(ViewBag.Query as string))
         {
             <div class="no-results">
@@ -353,19 +385,23 @@ html, body {
         clearTimeout(timer);
         timer = setTimeout(() => {
             const q = input.value.trim();
-            if (q.length === 0) {
-                document.getElementById('results').innerHTML =
-                    '<div class="hint">Try:<br/><strong style="color:#a8a8a8;">Plumber in Ikeja</strong><br/><strong style="color:#a8a8a8;">@@username</strong><br/><strong style="color:#a8a8a8;">Electrician Lagos</strong></div>';
-                return;
-            }
+          if (q.length === 0) {
+    document.getElementById('results').innerHTML =
+        '<div class="pull-refresh-indicator" id="pullRefreshIndicator">' +
+            '<div class="pull-spinner" id="pullSpinner"></div>' +
+        '</div>' +
+        '<div class="hint">Try:<br/><strong style="color:#a8a8a8;">Plumber in Ikeja</strong><br/><strong style="color:#a8a8a8;">@@username</strong><br/><strong style="color:#a8a8a8;">Electrician Lagos</strong></div>';
+    return;
+}
             fetch('/Search/Index?q=' + encodeURIComponent(q))
                 .then(r => r.text())
-                .then(html => {
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    const newResults = doc.getElementById('results');
-                    document.getElementById('results').innerHTML = newResults.innerHTML;
-                });
+               .then(html => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const newResults = doc.getElementById('results');
+
+   document.getElementById('results').innerHTML = newResults.innerHTML;
+});
         }, 350);
     });
 
@@ -394,10 +430,15 @@ html, body {
                 .then(html => {
                     const parser = new DOMParser();
                     const doc = parser.parseFromString(html, 'text/html');
-                    const newResults = doc.getElementById('results');
-                    document.getElementById('results').innerHTML =
-                        '<div class="section-label">Artisans near you</div>' +
-                        newResults.innerHTML;
+                   const newResults = doc.getElementById('results');
+
+document.getElementById('results').innerHTML = newResults.innerHTML;
+
+const sectionLabel = document.querySelector('#results .section-label');
+
+if (sectionLabel) {
+    sectionLabel.textContent = 'Artisans near you';
+}
                     btn.classList.remove('loading');
                     btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg> Artisans near me`;
                 });
@@ -408,7 +449,77 @@ html, body {
         });
     }
 
-    input.focus();
+   input.focus();
+
+(function () {
+    if (window.innerWidth > 768) return;
+
+    var container = document.querySelector('.search-results');
+    if (!container) return;
+
+    var startY = 0;
+    var pulling = false;
+    var dist = 0;
+    var threshold = 70;
+
+    container.addEventListener('touchstart', function (e) {
+        if (container.scrollTop === 0) {
+            startY = e.touches[0].clientY;
+            pulling = true;
+        }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', function (e) {
+        if (!pulling) return;
+
+        dist = e.touches[0].clientY - startY;
+
+        if (dist > 0 && container.scrollTop === 0) {
+
+            var indicator = document.getElementById('pullRefreshIndicator');
+            var spinner = document.getElementById('pullSpinner');
+
+            if (!indicator || !spinner) return;
+
+            var clamped = Math.min(dist, threshold);
+
+            indicator.style.height = clamped + 'px';
+
+            spinner.style.transform =
+                'rotate(' + ((dist / threshold) * 360) + 'deg)';
+        }
+    }, { passive: true });
+
+    container.addEventListener('touchend', function () {
+
+        var indicator = document.getElementById('pullRefreshIndicator');
+        var spinner = document.getElementById('pullSpinner');
+
+        if (pulling && dist > threshold) {
+
+            if (spinner) {
+                spinner.classList.add('spinning');
+                spinner.style.transform = '';
+            }
+
+            location.reload();
+
+        } else {
+
+            if (indicator) {
+                indicator.style.height = '0';
+            }
+
+            if (spinner) {
+                spinner.style.transform = '';
+            }
+        }
+
+        pulling = false;
+        dist = 0;
+    });
+
+})();
 </script>
 @await Html.PartialAsync("_MyArtisansWidget")
 <script src="/js/myArtisansWidget.js"></script>

@@ -933,6 +933,20 @@
     }
 }
 }
+
+    @@media (max-width: 768px) {
+        .chat-layout {
+            bottom: 56px !important;
+        }
+
+        body.keyboard-open .chat-layout {
+            bottom: 0 !important;
+        }
+
+        body.keyboard-open .sidebar {
+            display: none !important;
+        }
+    }
 </style>
 
 <!-- Lightbox -->
@@ -1046,7 +1060,7 @@
     </span>
     <span class="pinned-text" id="pinnedBannerText">@pinnedPreview</span>
 </div>
-        <div class="chat-messages" id="chatMessages">
+       <div class="chat-messages" id="chatMessages" data-last-time="@(Model.Any() ? Model.Last().CreatedAt.ToString("o") : "")">
             @if (!Model.Any())
             {
                 <div id="sayHiMsg" style="text-align:center; color:#555; margin:auto; font-size:14px;">
@@ -1066,9 +1080,7 @@
 
    if (showTime)
     {
-        <div style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;">
-            @msg.CreatedAt.ToLocalTime().ToString("ddd h:mm tt")
-        </div>
+                    <div class="time-divider" data-utc="@msg.CreatedAt.ToString("o")" style="text-align:center; color:#555; font-size:12px; margin:12px 0 4px;"></div>
     }
 
     var isDeleted = msg.IsDeleted;
@@ -1108,7 +1120,7 @@ else { replyPreviewLabel = msg.Content; }
 
        <div class="msg-options-menu" id="opts-@msg.Id">
     <div class="msg-options-header">
-       <span>@msg.CreatedAt.ToLocalTime().ToString("MM/dd/yy, h:mm tt")</span>
+                                <span class="opt-time" data-utc="@msg.CreatedAt.ToString("o")"></span>
     </div>
     <button class="msg-options-item" onclick="forwardMessage(@msg.Id)">
         <span>Forward</span>
@@ -1477,8 +1489,56 @@ else { replyPreviewLabel = msg.Content; }
 <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
 
 <script>
+
+    function formatLocalTime(utcIsoString, withDate) {
+    const d = new Date(utcIsoString);
+    if (withDate) {
+        return d.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: '2-digit' }) +
+               ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    return d.toLocaleDateString([], { weekday: 'short' }) + ' ' +
+           d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function applyLocalTimes() {
+    document.querySelectorAll('.time-divider[data-utc]').forEach(function (el) {
+        el.textContent = formatLocalTime(el.dataset.utc, false);
+    });
+    document.querySelectorAll('.opt-time[data-utc]').forEach(function (el) {
+        el.textContent = formatLocalTime(el.dataset.utc, true);
+    });
+}
+document.addEventListener('DOMContentLoaded', applyLocalTimes);
+
+(function () {
+    var navEntry = performance.getEntriesByType('navigation')[0];
+    if (navEntry && navEntry.type === 'back_forward') {
+        location.reload();
+    }
+})();
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+        location.reload();
+    }
+});
     const msgs = document.getElementById('chatMessages');
     msgs.scrollTop = msgs.scrollHeight;
+
+        // ── track last message time so we can insert dividers on new messages ──
+    let lastMsgTime = msgs.dataset.lastTime ? new Date(msgs.dataset.lastTime) : null;
+
+    function insertTimeDividerIfNeeded(date) {
+        const needDivider = !lastMsgTime || (date - lastMsgTime) / 60000 > 15;
+        if (needDivider) {
+            const div = document.createElement('div');
+            div.className = 'time-divider';
+            div.dataset.utc = date.toISOString();
+            div.style.cssText = 'text-align:center;color:#555;font-size:12px;margin:12px 0 4px;';
+            div.textContent = formatLocalTime(date.toISOString(), false);
+            msgs.appendChild(div);
+        }
+        lastMsgTime = date;
+    }
 
   // ── SIGNALR ──
     const chatUserIdsEl = document.getElementById('chatUserIds');
@@ -1493,6 +1553,15 @@ else { replyPreviewLabel = msg.Content; }
     connection.start()
         .then(function() { return connection.invoke("JoinUserGroup", CURRENT_USER_ID); })
         .catch(function(err) { console.error('SignalR connection error:', err); });
+
+        document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' &&
+        connection.state === signalR.HubConnectionState.Disconnected) {
+        connection.start()
+            .then(function () { return connection.invoke("JoinUserGroup", CURRENT_USER_ID); })
+            .catch(function (err) { console.error('Reconnect failed:', err); });
+    }
+});
 
     connection.on("ReceiveMessage", function(data) {
     // Only render it inline if it's part of THIS open conversation
@@ -1530,7 +1599,8 @@ else { replyPreviewLabel = msg.Content; }
     updateActiveConversationPreview(data.preview || '');
 });
 
-    function appendIncomingBubble(data) {
+   function appendIncomingBubble(data) {
+        insertTimeDividerIfNeeded(new Date());
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap theirs';
         wrap.id = 'msg-' + data.id;
@@ -2074,7 +2144,8 @@ panel.appendChild(row);
         document.body.appendChild(overlay);
     }
 
-   function appendTextBubble(content, replyText, replyToMsgId) {
+  function appendTextBubble(content, replyText, replyToMsgId) {
+    insertTimeDividerIfNeeded(new Date());
     const wrap = document.createElement('div');
     wrap.className = 'bubble-wrap mine';
 
@@ -2100,7 +2171,8 @@ panel.appendChild(row);
         return wrap;
     }
 
-   function appendMediaBubble(file, replyText, replyToMsgId) {
+  function appendMediaBubble(file, replyText, replyToMsgId) {
+    insertTimeDividerIfNeeded(new Date());
     const url  = URL.createObjectURL(file);
     const wrap = document.createElement('div');
     wrap.className = 'bubble-wrap mine';
@@ -2145,7 +2217,8 @@ panel.appendChild(row);
         return wrap;
     }
 
-    function appendVoiceBubble(audioUrl, duration) {
+   function appendVoiceBubble(audioUrl, duration) {
+    insertTimeDividerIfNeeded(new Date());
     const wrap = document.createElement('div');
     wrap.className = 'bubble-wrap mine';
 
@@ -2865,6 +2938,59 @@ function attachLongPress(wrap, msgId) {
     });
 }
 
+function attachDoubleTapOptions(wrap, msgId) {
+    if (!wrap || wrap._dtapAttached) return;
+    wrap._dtapAttached = true;
+
+    let tapCount = 0;
+    let tapTimer = null;
+    let lastTarget = null;
+    let startX = 0, startY = 0, moved = false;
+
+    wrap.addEventListener('touchstart', function(e) {
+        if (window.innerWidth > 768) return;
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        moved = false;
+    }, { passive: true });
+
+    wrap.addEventListener('touchmove', function(e) {
+        if (window.innerWidth > 768) return;
+        const t = e.touches[0];
+        if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) {
+            moved = true; // this is a scroll/swipe, not a tap
+        }
+    }, { passive: true });
+
+    wrap.addEventListener('touchend', function(e) {
+        if (window.innerWidth > 768) return;
+        if (moved) return;
+        if (e.target.closest('.reaction-bar, .msg-options-menu')) return; // let popup buttons act instantly
+
+        tapCount++;
+        lastTarget = e.target;
+
+        if (tapCount === 1) {
+            if (e.cancelable) e.preventDefault(); // hold off the normal click (open lightbox/play voice)
+            tapTimer = setTimeout(function() {
+                // no second tap arrived in time — do the normal single-tap action
+                if (lastTarget && typeof lastTarget.click === 'function') {
+                    lastTarget.click();
+                }
+                tapCount = 0;
+            }, 280);
+        } else if (tapCount >= 2) {
+            clearTimeout(tapTimer);
+            tapCount = 0;
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            showMobileActions(msgId, wrap); // opens the options/reaction bar
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+    }, { passive: false });
+}
+
 // ── MOBILE: SWIPE-TO-REPLY (own msg = swipe left, theirs = swipe right) ──
 function attachSwipeToReply(wrap, msgId) {
     if (!wrap || wrap._swipeAttached) return;
@@ -2905,7 +3031,7 @@ function attachSwipeToReply(wrap, msgId) {
 }
 
 function initBubbleGestures(wrap, msgId) {
-    attachLongPress(wrap, msgId);
+    attachDoubleTapOptions(wrap, msgId);
     attachSwipeToReply(wrap, msgId);
 }
 
@@ -2931,4 +3057,30 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 5000);
     });
 })();
+
+    // ── MOBILE KEYBOARD DETECTION ──
+    (function () {
+        if (window.innerWidth > 768) return;
+
+        const root = document.documentElement;
+
+        function checkKeyboard() {
+            const viewport = window.visualViewport;
+            if (!viewport) return;
+
+            const keyboardOpen =
+                (window.innerHeight - viewport.height) > 120;
+
+            document.body.classList.toggle('keyboard-open', keyboardOpen);
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', checkKeyboard);
+            window.visualViewport.addEventListener('scroll', checkKeyboard);
+        }
+
+        window.addEventListener('resize', checkKeyboard);
+
+        checkKeyboard();
+    })();
 </script>
